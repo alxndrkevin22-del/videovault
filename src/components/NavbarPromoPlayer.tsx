@@ -13,10 +13,12 @@ interface PublicBgmSettings {
 
 const DEFAULT_PUBLIC_BGM: PublicBgmSettings = {
   bgmEnabled: true,
-  bgmCaption: "PROMO · OFFICIAL SOUNDTRACK",
-  bgmTitle: "HAHAHA Corp Theme — Studio Vault Mix",
-  bgmAudioUrl: null,
-  bgmLogoUrl: null,
+  bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
+  bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
+  bgmAudioUrl:
+    "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/54/c6/2a/54c62aa0-7562-75f5-54ac-6b3375e7df97/mzaf_13350326652603089935.plus.aac.p.m4a",
+  bgmLogoUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6a/d4/d7/6ad4d7b6-891f-def3-7171-d8ca997136fd/26UM1IM46598.rgb.jpg/300x300bb.jpg",
 };
 
 export function NavbarPromoPlayer() {
@@ -175,7 +177,7 @@ export function NavbarPromoPlayer() {
   if (!settings.bgmEnabled) return null;
 
   return (
-    <div className="flex min-w-0 max-w-[175px] shrink items-center gap-2 border border-white/15 bg-[#121212] px-2 py-1 sm:max-w-[240px] sm:px-2.5 md:max-w-[280px]">
+    <div className="flex min-w-0 max-w-[190px] shrink items-center gap-2 border border-white/15 bg-[#121212] px-2 py-1 sm:max-w-[260px] sm:px-2.5 md:max-w-[310px]">
       {settings.bgmAudioUrl && (
         <audio
           ref={audioRef}

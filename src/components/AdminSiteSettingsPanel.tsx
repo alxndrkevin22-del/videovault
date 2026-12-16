@@ -27,10 +27,12 @@ interface SiteSettingsForm {
 
 const DEFAULT_FORM: SiteSettingsForm = {
   bgmEnabled: true,
-  bgmCaption: "PROMO · OFFICIAL SOUNDTRACK",
-  bgmTitle: "HAHAHA Corp Theme — Studio Vault Mix",
-  bgmAudioUrl: "",
-  bgmLogoUrl: "",
+  bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
+  bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
+  bgmAudioUrl:
+    "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/54/c6/2a/54c62aa0-7562-75f5-54ac-6b3375e7df97/mzaf_13350326652603089935.plus.aac.p.m4a",
+  bgmLogoUrl:
+    "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6a/d4/d7/6ad4d7b6-891f-def3-7171-d8ca997136fd/26UM1IM46598.rgb.jpg/300x300bb.jpg",
   otpEmailSenderName: "HAHAHA Digital",
   otpEmailSenderAddress: "onboarding@resend.dev",
   otpWhatsappSenderName: "HAHAHA Corp Official WA",
@@ -281,7 +283,7 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, bgmCaption: e.target.value }))
                   }
-                  placeholder="PROMO · OFFICIAL SOUNDTRACK"
+                  placeholder="TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT"
                   className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
                 />
               </div>
@@ -299,7 +301,7 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, bgmTitle: e.target.value }))
                   }
-                  placeholder="HAHAHA Corp Theme — Studio Vault Mix"
+                  placeholder="Pulo Samosir — Axelo Nababan (OST Pulang Kampung)"
                   className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
                 />
               </div>
