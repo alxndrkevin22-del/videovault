@@ -14,29 +14,30 @@ export async function fulfillOrderByCode(orderCode: string) {
     return null;
   }
 
-  const ops = [
-    prisma.order.update({
-      where: { id: order.id },
-      data: {
-        status: "PAID",
-        paidAt: order.paidAt ?? new Date(),
-      },
-      include: { items: { include: { video: true } } },
-    }),
-    ...(order.items.length > 0
-      ? [
-          prisma.entitlement.createMany({
-            data: order.items.map((item) => ({
-              userId: order.userId,
-              videoId: item.videoId,
-              orderId: order.id,
-            })),
-            skipDuplicates: true,
-          }),
-        ]
-      : []),
-  ];
+  const updateOrder = prisma.order.update({
+    where: { id: order.id },
+    data: {
+      status: "PAID",
+      paidAt: order.paidAt ?? new Date(),
+    },
+    include: { items: { include: { video: true } } },
+  });
 
-  const [updatedOrder] = await prisma.$transaction(ops);
+  if (order.items.length === 0) {
+    return updateOrder;
+  }
+
+  const [updatedOrder] = await prisma.$transaction([
+    updateOrder,
+    prisma.entitlement.createMany({
+      data: order.items.map((item) => ({
+        userId: order.userId,
+        videoId: item.videoId,
+        orderId: order.id,
+      })),
+      skipDuplicates: true,
+    }),
+  ]);
+
   return updatedOrder;
 }
