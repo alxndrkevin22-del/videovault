@@ -65,6 +65,8 @@ export function SecureFullscreenPlayer({
   const [watermarkPos, setWatermarkPos] = useState({ top: 18, left: 14 });
   const [liveTime, setLiveTime] = useState("");
   const [tamperAlert, setTamperAlert] = useState(false);
+  const [captureBlackout, setCaptureBlackout] = useState(false);
+  const [blackoutReason, setBlackoutReason] = useState<string | null>(null);
   const [watermarkNonce, setWatermarkNonce] = useState(0);
   const [fsError, setFsError] = useState<string | null>(null);
 
@@ -173,6 +175,15 @@ export function SecureFullscreenPlayer({
     }
   }, [isYouTube, sendYouTubeCommand]);
 
+  const triggerBlackout = useCallback(
+    (reason: string) => {
+      pausePlayback();
+      setCaptureBlackout(true);
+      setBlackoutReason(reason);
+    },
+    [pausePlayback]
+  );
+
   useEffect(() => {
     const handleFsChange = () => {
       const active =
@@ -245,7 +256,21 @@ export function SecureFullscreenPlayer({
   useEffect(() => {
     if (!isFullscreen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && ["s", "u", "p"].includes(e.key.toLowerCase())) {
+      const lower = e.key.toLowerCase();
+      if (
+        e.key === "PrintScreen" ||
+        e.key === "F12" ||
+        (e.metaKey && e.shiftKey && ["3", "4", "5"].includes(e.key)) ||
+        (e.ctrlKey && e.shiftKey && ["s", "i", "j", "c"].includes(lower)) ||
+        (e.metaKey && e.altKey && ["i", "j", "c"].includes(lower))
+      ) {
+        e.preventDefault();
+        triggerBlackout(
+          "Shortcut screenshot / developer tools terdeteksi. Layar otomatis digelapkan."
+        );
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && ["s", "u", "p"].includes(lower)) {
         e.preventDefault();
       }
       if (e.code === "Space") {
@@ -253,8 +278,29 @@ export function SecureFullscreenPlayer({
         togglePlayPause();
       }
     };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        triggerBlackout(
+          "Tab disembunyikan atau berpindah aplikasi terdeteksi. Video otomatis digelapkan."
+        );
+      }
+    };
+
+    const onWindowBlur = () => {
+      triggerBlackout(
+        "Fokus window berpindah (kemungkinan screenshare / perekam layar). Video otomatis digelapkan."
+      );
+    };
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("blur", onWindowBlur);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("blur", onWindowBlur);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   });
 
   const enterFullscreenAndPlay = async () => {
@@ -387,6 +433,7 @@ export function SecureFullscreenPlayer({
               src={session.streamUrl}
               playsInline
               disablePictureInPicture
+              disableRemotePlayback
               controlsList="nodownload noplaybackrate noremoteplayback"
               onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
               onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
@@ -398,7 +445,9 @@ export function SecureFullscreenPlayer({
                 }
                 setIsPlaying(true);
               }}
-              className="h-full w-full object-contain"
+              className={`h-full w-full object-contain ${
+                captureBlackout ? "invisible opacity-0" : ""
+              }`}
             />
           ) : youtubeEmbedSrc ? (
             <>
@@ -407,7 +456,9 @@ export function SecureFullscreenPlayer({
                 src={youtubeEmbedSrc}
                 title={session.video.title}
                 allow="autoplay; encrypted-media"
-                className="h-full w-full border-0"
+                className={`h-full w-full border-0 ${
+                  captureBlackout ? "invisible opacity-0" : ""
+                }`}
               />
               {/* Transparent click-shield prevents clicking YouTube logo/context menu */}
               <div
@@ -460,6 +511,34 @@ export function SecureFullscreenPlayer({
               {liveTime}
             </p>
           </div>
+
+          {/* Anti-Capture / Anti-Screenshare Blackout Shield */}
+          {captureBlackout && (
+            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#000000] p-6 text-center">
+              <ShieldCheck className="h-12 w-12 text-[#FF6228]" />
+              <h3 className="font-heading mt-4 text-xl font-bold uppercase tracking-wide text-white">
+                ANTI-CAPTURE BLACKOUT ACTIVE
+              </h3>
+              <p className="mt-2 max-w-md text-xs leading-relaxed text-[#9A9A9A]">
+                {blackoutReason ||
+                  "Aktivitas screenshare atau pindah window terdeteksi. Video otomatis digelapkan untuk melindungi hak cipta."}
+              </p>
+              <p className="mt-3 font-mono text-[11px] text-[#C4C4C4]">
+                Licensed to {session.watermark.email} · {session.watermark.code}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCaptureBlackout(false);
+                  setBlackoutReason(null);
+                  togglePlayPause();
+                }}
+                className="font-heading mt-6 bg-[#FDFDFD] px-6 py-3 text-xs font-bold uppercase tracking-wider text-[#060606] hover:bg-[#E5E5E5] cursor-pointer"
+              >
+                Lanjutkan Menonton
+              </button>
+            </div>
+          )}
 
           {/* Tamper Alert Overlay */}
           {tamperAlert && (

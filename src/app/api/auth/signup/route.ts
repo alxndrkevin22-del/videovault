@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
+import {
+  checkRateLimit,
+  getClientIp,
+  recordRateLimitAttempt,
+} from "@/lib/rate-limit";
 
 const signupSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters"),
@@ -12,6 +18,17 @@ const signupSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rateKey = `signup:${ip}`;
+    const limit = await checkRateLimit(rateKey, 5, 15 * 60_000);
+    if (!limit.allowed) {
+      const mins = Math.max(1, Math.ceil((limit.retryAfterSec || 60) / 60));
+      return NextResponse.json(
+        { error: `Terlalu banyak pendaftaran dari IP ini. Coba lagi dalam ${mins} menit.` },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const parsed = signupSchema.safeParse(body);
 
@@ -30,13 +47,17 @@ export async function POST(request: Request) {
       );
     }
 
+    await recordRateLimitAttempt(rateKey, 5, 15 * 60_000);
+
     const passwordHash = await hashPassword(password);
+    const sessionId = crypto.randomUUID();
     const user = await prisma.user.create({
       data: {
         fullName,
         email,
         phone: phone || null,
         passwordHash,
+        activeSessionId: sessionId,
       },
       select: {
         id: true,
@@ -52,6 +73,7 @@ export async function POST(request: Request) {
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      sessionId,
     });
 
     return NextResponse.json({ user }, { status: 201 });

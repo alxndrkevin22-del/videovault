@@ -27,6 +27,7 @@ export interface SessionPayload {
   email: string;
   fullName: string;
   role: string;
+  sessionId?: string;
 }
 
 export async function signSessionToken(payload: SessionPayload): Promise<string> {
@@ -54,6 +55,7 @@ export async function verifySessionToken(
       email: payload.email,
       fullName: payload.fullName,
       role: typeof payload.role === "string" ? payload.role : "MEMBER",
+      sessionId: typeof payload.sessionId === "string" ? payload.sessionId : undefined,
     };
   } catch {
     return null;
@@ -95,9 +97,21 @@ export async function getCurrentUser() {
       role: true,
       adminPermissions: true,
       isRevoked: true,
+      activeSessionId: true,
       createdAt: true,
     },
   });
+
+  if (!user) return null;
+
+  // Single-device session lock for MEMBER accounts
+  if (
+    user.role === "MEMBER" &&
+    user.activeSessionId &&
+    session.sessionId !== user.activeSessionId
+  ) {
+    return null;
+  }
 
   return user;
 }
