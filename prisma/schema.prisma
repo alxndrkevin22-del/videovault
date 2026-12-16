@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  fullName     String
+  phone        String?
+  passwordHash     String
+  role             String        @default("MEMBER")
+  adminPermissions String?       // JSON string array of AdminPermission keys
+  isRevoked        Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  orders       Order[]
+  entitlements Entitlement[]
+  playbackLogs PlaybackLog[]
+}
+
+model Video {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  title        String
+  subtitle     String
+  description  String
+  category     String
+  durationSec  Int
+  fileSizeMb   Int
+  resolution   String        @default("4K UHD")
+  priceIdr     Int
+  thumbnailUrl String
+  storageKey   String
+  youtubeId    String?
+  shortCode    String?       @unique
+  shortClicks  Int           @default(0)
+  isPublished  Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  orderItems   OrderItem[]
+  entitlements Entitlement[]
+  playbackLogs PlaybackLog[]
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderCode       String      @unique
+  userId          String
+  totalIdr        Int
+  status          String      @default("PENDING") // PENDING | PAID | FAILED | EXPIRED
+  paymentProvider String      @default("mock") // mock | midtrans | xendit
+  providerRef     String?
+  paymentUrl      String?
+  paidAt          DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id       String @id @default(cuid())
+  orderId  String
+  videoId  String
+  priceIdr Int
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  video    Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model Entitlement {
+  id        String   @id @default(cuid())
+  userId    String
+  videoId   String
+  orderId   String
+  grantedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+}
+
+model PlaybackLog {
+  id            String   @id @default(cuid())
+  userId        String
+  videoId       String
+  ipAddress     String?
+  userAgent     String?
+  watermarkCode String
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video         Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model Promotion {
+  id              String    @id @default(cuid())
+  name            String
+  type            String    // DATE_BASED | PURCHASE_NTH | REFERRAL_CODE | RANDOM_USER | BUNDLE
+  discountPercent Int
+  code            String?   @unique
+  startsAt        DateTime?
+  endsAt          DateTime?
+  nthPurchase     Int?
+  minItems        Int?      // for BUNDLE (e.g. 2+ videos, 3+ videos)
+  luckyPer100     Int?      // for RANDOM_USER (e.g. 5 winners per 100 new members)
+  targetUserId    String?
+  targetUserEmail String?
+  videoId         String?
+  usageCount      Int       @default(0)
+  maxUses         Int?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model CatalogLabelRule {
+  id                 String   @id @default(cuid())
+  label              String
+  priority           Int      @default(10)
+  isActive           Boolean  @default(true)
+  showAsPopup        Boolean  @default(false)
+  popupIntervalMin   Int      @default(5)
+  resolutionContains String?
+  topSalesRank       Int?
+  minSales           Int?
+  topClicksRank      Int?
+  minClicks          Int?
+  releasedWithinDays Int?
+  maxPriceIdr        Int?
+  scopeType          String   @default("ALL") // ALL | CATEGORY | SELECTED_VIDEOS
+  scopeCategory      String?
+  scopeVideoIds      String?  // JSON string array of video IDs
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}

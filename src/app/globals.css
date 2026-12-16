@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-heading: var(--font-barlow), "Barlow", sans-serif;
+  --font-sans: var(--font-archivo), "Archivo", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --hc-black: #000000;
+  --hc-dark: #111111;
+  --hc-charcoal: #1a1a1a;
+  --hc-surface: #f5f5f5;
+  --hc-white: #fdfdfd;
+  --hc-border: #eeeeee;
+  --hc-muted: #757575;
+  --hc-accent: #ff6228;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background-color: #f5f5f5;
+  color: #121212;
+  font-family: var(--font-archivo), "Archivo", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-barlow), "Barlow", sans-serif;
+}
+
+/* Comika-inspired subtle architectural tech grid for the dark hero */
+.hc-techgrid {
+  background-image: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+}
+
+/* Infinite zero-gap horizontal marquee */
+@keyframes hcMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-hc-marquee {
+  display: flex;
+  width: max-content;
+  animation: hcMarquee 28s linear infinite;
+}
+
+.animate-hc-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Smooth blur-to-sharp entrance */
+@keyframes hcReveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+.animate-hc-reveal {
+  animation: hcReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Prevent accidental text selection on the secure video player */
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f5f5f5;
+}
+::-webkit-scrollbar-thumb {
+  background: #cfcfcf;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #757575;
+}

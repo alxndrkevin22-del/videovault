@@ -1,0 +1,264 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  CreditCard,
+  Landmark,
+  Loader2,
+  QrCode,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import { useApp } from "@/components/AppContext";
+import { formatDuration, formatIdr } from "@/lib/format";
+
+interface OrderDetail {
+  id: string;
+  orderCode: string;
+  totalIdr: number;
+  status: string;
+  paymentProvider: string;
+  items: Array<{
+    id: string;
+    priceIdr: number;
+    video: {
+      id: string;
+      title: string;
+      subtitle: string;
+      resolution: string;
+      durationSec: number;
+    };
+  }>;
+}
+
+const SIMULATED_METHODS = [
+  { id: "qris", label: "QRIS (Instant)", icon: QrCode },
+  { id: "va_bca", label: "BCA / Mandiri VA", icon: Landmark },
+  { id: "card", label: "Credit / Debit Card", icon: CreditCard },
+];
+
+export default function CheckoutOrderPage() {
+  const params = useParams<{ orderCode: string }>();
+  const router = useRouter();
+  const { refreshAuth, clearCart } = useApp();
+
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [method, setMethod] = useState("qris");
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const res = await fetch(`/api/orders/${params.orderCode}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          setError("Order not found or you do not have access to it.");
+          setLoading(false);
+          return;
+        }
+        const data = await res.json();
+        setOrder(data.order);
+      } catch {
+        setError("Failed to load order details.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [params.orderCode]);
+
+  const handleSimulate = async (action: "pay" | "fail") => {
+    if (!order) return;
+    setProcessing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/payments/mock-complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderCode: order.orderCode, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not process simulated payment.");
+        setProcessing(false);
+        return;
+      }
+
+      if (action === "pay") {
+        clearCart();
+        await refreshAuth();
+        router.push(`/library?unlocked=${encodeURIComponent(order.orderCode)}`);
+      } else {
+        setOrder((prev) => (prev ? { ...prev, status: "FAILED" } : prev));
+        setProcessing(false);
+      }
+    } catch {
+      setError("Network error.");
+      setProcessing(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-[#121212]" />
+      </div>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+        <p className="text-sm text-red-700">{error || "Order unavailable."}</p>
+        <Link
+          href="/"
+          className="font-heading mt-4 inline-block bg-[#000000] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
+        >
+          Back to Catalog
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <div className="border border-[#DDDDDD] bg-[#FFFFFF] shadow-[0_12px_32px_rgba(0,0,0,0.06)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-5 text-[#FDFDFD]">
+          <div>
+            <p className="font-heading text-xs font-semibold uppercase tracking-[0.12em] text-[#C4C4C4]">
+              Payment Gateway · {order.paymentProvider.toUpperCase()} Sandbox
+            </p>
+            <h1 className="font-heading mt-1 text-2xl font-bold uppercase">
+              ORDER {order.orderCode}
+            </h1>
+          </div>
+          <span
+            className={`font-heading px-3 py-1 text-xs font-bold uppercase tracking-wider ${
+              order.status === "PAID"
+                ? "bg-emerald-500 text-black"
+                : order.status === "FAILED"
+                ? "bg-red-500 text-white"
+                : "bg-[#FF6228] text-white"
+            }`}
+          >
+            {order.status}
+          </span>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <div className="space-y-3">
+            {order.items.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-4 border border-[#EEEEEE] bg-[#F5F5F5] p-4"
+              >
+                <div>
+                  <p className="font-heading text-sm font-bold uppercase text-[#121212]">
+                    {item.video.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#646463]">
+                    {item.video.resolution} · {formatDuration(item.video.durationSec)}
+                  </p>
+                </div>
+                <p className="font-heading text-sm font-bold text-[#060606]">
+                  {formatIdr(item.priceIdr)}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-t border-[#DDDDDD] pt-4">
+            <span className="font-heading text-sm font-semibold uppercase tracking-wider text-[#646463]">
+              Total Due
+            </span>
+            <span className="font-heading text-2xl font-bold text-[#000000]">
+              {formatIdr(order.totalIdr)}
+            </span>
+          </div>
+
+          {order.status === "PAID" ? (
+            <div className="mt-6 border border-emerald-500/40 bg-emerald-50 p-5 text-center">
+              <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-700" />
+              <p className="font-heading mt-2 text-sm font-bold uppercase text-emerald-900">
+                Payment Confirmed — Videos Unlocked!
+              </p>
+              <Link
+                href="/library"
+                className="font-heading mt-4 inline-flex items-center gap-2 bg-[#000000] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#292929]"
+              >
+                Go to My Library
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#646463]">
+                Simulated Midtrans / Xendit Payment Method
+              </p>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                {SIMULATED_METHODS.map((m) => {
+                  const Icon = m.icon;
+                  const active = method === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMethod(m.id)}
+                      className={`font-heading flex items-center gap-2.5 border p-3.5 text-left text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
+                        active
+                          ? "border-[#000000] bg-[#000000] text-[#FDFDFD]"
+                          : "border-[#DDDDDD] bg-[#FFFFFF] text-[#121212] hover:border-[#000000]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 border border-[#EEEEEE] bg-[#F5F5F5] p-4 text-xs text-[#646463]">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6228]" />
+                  <p>
+                    Running in <strong className="text-[#121212]">Mock Sandbox Mode</strong>.
+                    When ready for live payments, set{" "}
+                    <code className="bg-white px-1 py-0.5 text-[#121212]">PAYMENT_PROVIDER=midtrans</code> or{" "}
+                    <code className="bg-white px-1 py-0.5 text-[#121212]">xendit</code> and add your keys in{" "}
+                    <code className="bg-white px-1 py-0.5 text-[#121212]">.env</code>.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button
+                  onClick={() => handleSimulate("pay")}
+                  disabled={processing}
+                  className="font-heading flex flex-1 items-center justify-center gap-2 bg-[#000000] py-3.5 text-xs font-bold uppercase tracking-[0.1em] text-[#FDFDFD] transition hover:bg-[#292929] disabled:opacity-60 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>
+                    {processing ? "CONFIRMING..." : "SIMULATE SUCCESSFUL PAYMENT"}
+                  </span>
+                </button>
+                <button
+                  onClick={() => handleSimulate("fail")}
+                  disabled={processing}
+                  className="font-heading flex items-center justify-center gap-2 border border-[#CFCFCF] bg-[#FFFFFF] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[#646463] transition hover:border-red-500 hover:text-red-700 disabled:opacity-60 cursor-pointer"
+                >
+                  <XCircle className="h-4 w-4" />
+                  <span>Simulate Failure</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
