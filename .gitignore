@@ -1,4 +1,19 @@
-.vercel
-.env*
-
+# dependencies
 node_modules/
+
+# next.js
+.next/
+out/
+
+# vercel
+.vercel
+
+# env files (keep .env.example as template for collaborators)
+.env*
+!.env.example
+
+# local sqlite & build info
+prisma/dev.db
+prisma/dev.db-journal
+tsconfig.tsbuildinfo
+.DS_Store
