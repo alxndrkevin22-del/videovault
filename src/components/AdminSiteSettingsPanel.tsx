@@ -1,0 +1,513 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { upload } from "@vercel/blob/client";
+import {
+  CheckCircle2,
+  Loader2,
+  Mail,
+  Music2,
+  Phone,
+  Play,
+  Save,
+  Upload,
+} from "lucide-react";
+
+interface SiteSettingsForm {
+  bgmEnabled: boolean;
+  bgmCaption: string;
+  bgmTitle: string;
+  bgmAudioUrl: string;
+  bgmLogoUrl: string;
+  otpEmailSenderName: string;
+  otpEmailSenderAddress: string;
+  otpWhatsappSenderName: string;
+  otpWhatsappNumber: string;
+}
+
+const DEFAULT_FORM: SiteSettingsForm = {
+  bgmEnabled: true,
+  bgmCaption: "PROMO · OFFICIAL SOUNDTRACK",
+  bgmTitle: "HAHAHA Corp Theme — Studio Vault Mix",
+  bgmAudioUrl: "",
+  bgmLogoUrl: "",
+  otpEmailSenderName: "HAHAHA Digital",
+  otpEmailSenderAddress: "onboarding@resend.dev",
+  otpWhatsappSenderName: "HAHAHA Corp Official WA",
+  otpWhatsappNumber: "+62 812-3456-7890",
+};
+
+export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
+  const [form, setForm] = useState<SiteSettingsForm>(DEFAULT_FORM);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) {
+          setForm({
+            bgmEnabled: Boolean(d.settings.bgmEnabled),
+            bgmCaption: d.settings.bgmCaption || DEFAULT_FORM.bgmCaption,
+            bgmTitle: d.settings.bgmTitle || DEFAULT_FORM.bgmTitle,
+            bgmAudioUrl: d.settings.bgmAudioUrl || "",
+            bgmLogoUrl: d.settings.bgmLogoUrl || "",
+            otpEmailSenderName:
+              d.settings.otpEmailSenderName || DEFAULT_FORM.otpEmailSenderName,
+            otpEmailSenderAddress:
+              d.settings.otpEmailSenderAddress ||
+              DEFAULT_FORM.otpEmailSenderAddress,
+            otpWhatsappSenderName:
+              d.settings.otpWhatsappSenderName ||
+              DEFAULT_FORM.otpWhatsappSenderName,
+            otpWhatsappNumber:
+              d.settings.otpWhatsappNumber || DEFAULT_FORM.otpWhatsappNumber,
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleUploadFile = async (
+    file: File,
+    kind: "audio" | "logo"
+  ) => {
+    setError(null);
+    setSuccess(null);
+    if (kind === "audio") setUploadingAudio(true);
+    else setUploadingLogo(true);
+
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const folder = kind === "audio" ? "bgm-audio" : "bgm-logo";
+      const blob = await upload(`${folder}/${Date.now()}-${safeName}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload",
+      });
+
+      if (kind === "audio") {
+        setForm((prev) => ({
+          ...prev,
+          bgmAudioUrl: blob.url,
+          bgmTitle:
+            prev.bgmTitle === DEFAULT_FORM.bgmTitle
+              ? file.name.replace(/\.[^.]+$/, "")
+              : prev.bgmTitle,
+        }));
+      } else {
+        setForm((prev) => ({ ...prev, bgmLogoUrl: blob.url }));
+      }
+      setSuccess(
+        kind === "audio"
+          ? "File lagu berhasil diupload! Klik Simpan Pengaturan untuk mengaktifkan."
+          : "Logo kecil berhasil diupload! Klik Simpan Pengaturan untuk mengaktifkan."
+      );
+    } catch (err) {
+      setError((err as Error).message || "Gagal upload file.");
+    } finally {
+      if (kind === "audio") setUploadingAudio(false);
+      else setUploadingLogo(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canEdit) return;
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          bgmAudioUrl: form.bgmAudioUrl.trim() || null,
+          bgmLogoUrl: form.bgmLogoUrl.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Gagal menyimpan pengaturan.");
+        return;
+      }
+      window.dispatchEvent(new Event("hahaha:site-settings-updated"));
+      setSuccess("Pengaturan Promo Musik Navbar & Akun OTP berhasil disimpan!");
+    } catch {
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-[#121212]" />
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSave} className="mt-6 space-y-6">
+      {error && (
+        <div className="border border-red-400 bg-red-50 px-4 py-3 text-xs text-red-800">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="flex items-center gap-2 border border-emerald-500/50 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* Card 1: Navbar Promo Song Player */}
+      <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD]">
+          <div className="flex items-center gap-2.5">
+            <Music2 className="h-4 w-4 text-[#FF6228]" />
+            <div>
+              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                Jendela Promo & Background Song (Navbar)
+              </h2>
+              <p className="text-[11px] text-[#B8B8B8]">
+                Tampil di header atas sebelah logo HAHAHA Digital dengan kontrol Play / Pause.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={!canEdit}
+              checked={form.bgmEnabled}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, bgmEnabled: e.target.checked }))
+              }
+              className="h-4 w-4 accent-[#FF6228]"
+            />
+            <span>{form.bgmEnabled ? "AKTIF DI NAVBAR" : "NONAKTIF"}</span>
+          </label>
+        </div>
+
+        <div className="grid gap-6 p-6 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Caption Promo *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={60}
+                  disabled={!canEdit}
+                  value={form.bgmCaption}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bgmCaption: e.target.value }))
+                  }
+                  placeholder="PROMO · OFFICIAL SOUNDTRACK"
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Judul Lagu / Track *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={100}
+                  disabled={!canEdit}
+                  value={form.bgmTitle}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bgmTitle: e.target.value }))
+                  }
+                  placeholder="HAHAHA Corp Theme — Studio Vault Mix"
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                    Logo Kecil (Icon)
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6228] hover:underline cursor-pointer">
+                    <Upload className="h-3 w-3" />
+                    <span>{uploadingLogo ? "Uploading..." : "Upload Logo"}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      disabled={!canEdit || uploadingLogo}
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadFile(f, "logo");
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  disabled={!canEdit}
+                  value={form.bgmLogoUrl}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bgmLogoUrl: e.target.value }))
+                  }
+                  placeholder="https://... (kosongkan untuk ikon default)"
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                    File Lagu (.MP3 / .WAV / .M4A)
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6228] hover:underline cursor-pointer">
+                    <Upload className="h-3 w-3" />
+                    <span>{uploadingAudio ? "Uploading..." : "Upload Lagu"}</span>
+                    <input
+                      type="file"
+                      accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/x-m4a"
+                      disabled={!canEdit || uploadingAudio}
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadFile(f, "audio");
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  disabled={!canEdit}
+                  value={form.bgmAudioUrl}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bgmAudioUrl: e.target.value }))
+                  }
+                  placeholder="https://... (kosongkan untuk ambient synth preview)"
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {form.bgmAudioUrl && (
+              <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-3">
+                <p className="font-heading mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#646463]">
+                  Preview Audio Terpasang:
+                </p>
+                <audio controls src={form.bgmAudioUrl} className="w-full h-9" />
+              </div>
+            )}
+          </div>
+
+          {/* Live Navbar Pill Preview */}
+          <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4 flex flex-col justify-between">
+            <div>
+              <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
+                Live Navbar Preview
+              </p>
+              <div className="mt-3 bg-[#000000] p-3">
+                {form.bgmEnabled ? (
+                  <div className="flex items-center gap-2 border border-white/15 bg-[#121212] px-2.5 py-1.5">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-white/15 bg-[#1E1E1E]">
+                      {form.bgmLogoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={form.bgmLogoUrl}
+                          alt="Logo preview"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Music2 className="h-3.5 w-3.5 text-[#FF6228]" />
+                      )}
+                    </div>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#FFFFFF] text-[#060606]">
+                      <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+                    </span>
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="font-heading truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
+                        {form.bgmCaption || "CAPTION"}
+                      </p>
+                      <p className="truncate text-[11px] font-medium text-[#FDFDFD]">
+                        {form.bgmTitle || "Judul Lagu"}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-center text-[11px] text-[#7C7C7C]">
+                    Player dinonaktifkan di Navbar
+                  </p>
+                )}
+              </div>
+            </div>
+            <p className="mt-3 text-[11px] text-[#646463] leading-relaxed">
+              Kalau belum upload file MP3, tombol Play tetap jalan memakai audio ambient bawaan studio.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Card 2: OTP Sender Accounts (Email & WhatsApp) */}
+      <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
+        <div className="flex items-center gap-2.5 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD]">
+          <Mail className="h-4 w-4 text-[#FF6228]" />
+          <div>
+            <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+              Akun Pengirim Verifikasi OTP (Email & WhatsApp)
+            </h2>
+            <p className="text-[11px] text-[#B8B8B8]">
+              Identitas pengirim kode OTP saat member baru mendaftar atau verifikasi akun.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-6 p-6 md:grid-cols-2">
+          {/* Email OTP Sender */}
+          <div className="space-y-4 border border-[#EEEEEE] bg-[#FDFDFD] p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#FF6228]" />
+                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Pengirim OTP Email (Resend)
+                </h3>
+              </div>
+              <span className="bg-emerald-100 px-2 py-0.5 font-heading text-[10px] font-bold uppercase text-emerald-800">
+                AKTIF
+              </span>
+            </div>
+
+            <div>
+              <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                Nama Pengirim (Display Name)
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                disabled={!canEdit}
+                value={form.otpEmailSenderName}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, otpEmailSenderName: e.target.value }))
+                }
+                placeholder="HAHAHA Digital"
+                className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                Alamat Email Pengirim (As)
+              </label>
+              <input
+                type="email"
+                required
+                disabled={!canEdit}
+                value={form.otpEmailSenderAddress}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    otpEmailSenderAddress: e.target.value,
+                  }))
+                }
+                placeholder="noreply@hahahacorp.com"
+                className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
+              />
+            </div>
+
+            <div className="border border-[#E5E5E5] bg-[#F5F5F5] px-3 py-2 text-[11px] text-[#4A4A4A]">
+              <span className="font-semibold">Format From:</span>{" "}
+              <code className="text-[#121212]">
+                {form.otpEmailSenderName} &lt;{form.otpEmailSenderAddress}&gt;
+              </code>
+            </div>
+          </div>
+
+          {/* WhatsApp / Phone OTP Sender */}
+          <div className="space-y-4 border border-[#EEEEEE] bg-[#FDFDFD] p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-[#FF6228]" />
+                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Pengirim OTP WhatsApp / SMS
+                </h3>
+              </div>
+              <span className="bg-amber-100 px-2 py-0.5 font-heading text-[10px] font-bold uppercase text-amber-900">
+                READY FOR GO-LIVE
+              </span>
+            </div>
+
+            <div>
+              <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                Nama Akun WhatsApp Official
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                disabled={!canEdit}
+                value={form.otpWhatsappSenderName}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    otpWhatsappSenderName: e.target.value,
+                  }))
+                }
+                placeholder="HAHAHA Corp Official WA"
+                className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                Nomor HP / WhatsApp Pengirim OTP
+              </label>
+              <input
+                type="tel"
+                required
+                maxLength={30}
+                disabled={!canEdit}
+                value={form.otpWhatsappNumber}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, otpWhatsappNumber: e.target.value }))
+                }
+                placeholder="+62 812-3456-7890"
+                className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#000000] focus:outline-none"
+              />
+            </div>
+
+            <div className="border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+              Nomor ini tampil sebagai nomor pengirim resmi saat fase Go-Live (Gateway WA Business / SMS API diaktifkan).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {canEdit && (
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="font-heading inline-flex items-center gap-2 bg-[#000000] px-6 py-3 text-xs font-bold uppercase tracking-[0.1em] text-[#FDFDFD] transition hover:bg-[#292929] disabled:opacity-60 cursor-pointer"
+          >
+            <Save className="h-4 w-4" />
+            <span>{saving ? "MENYIMPAN..." : "SIMPAN PENGATURAN"}</span>
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}

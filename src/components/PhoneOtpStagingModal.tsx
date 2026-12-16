@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, Mail, Phone, X } from "lucide-react";
 
 interface PhoneOtpStagingModalProps {
@@ -12,8 +12,25 @@ export function PhoneOtpStagingModal({
   open,
   onClose,
 }: PhoneOtpStagingModalProps) {
+  const [waSender, setWaSender] = useState<{
+    name: string;
+    number: string;
+  } | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    fetch("/api/site-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.otpWhatsappNumber) {
+          setWaSender({
+            name: d.otpWhatsappSenderName || "HAHAHA Corp Official WA",
+            number: d.otpWhatsappNumber,
+          });
+        }
+      })
+      .catch(() => {});
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -70,6 +87,17 @@ export function PhoneOtpStagingModal({
               <strong>Email OTP</strong> untuk melanjutkan.
             </p>
           </div>
+
+          {waSender && (
+            <div className="mt-3 border border-[#DDDDDD] bg-[#F5F5F5] px-3.5 py-2.5 text-[11px] text-[#4A4A4A]">
+              <p className="font-heading font-bold uppercase tracking-wider text-[#121212]">
+                Nomor Pengirim Go-Live Terdaftar:
+              </p>
+              <p className="mt-0.5 font-mono text-[#121212]">
+                {waSender.name} · {waSender.number}
+              </p>
+            </div>
+          )}
 
           <button
             type="button"

@@ -1,0 +1,17 @@
+import { NextResponse } from "next/server";
+import { getSiteSettings } from "@/lib/site-settings";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const settings = await getSiteSettings();
+  return NextResponse.json({
+    bgmEnabled: settings.bgmEnabled,
+    bgmCaption: settings.bgmCaption,
+    bgmTitle: settings.bgmTitle,
+    bgmAudioUrl: settings.bgmAudioUrl,
+    bgmLogoUrl: settings.bgmLogoUrl,
+    otpWhatsappSenderName: settings.otpWhatsappSenderName,
+    otpWhatsappNumber: settings.otpWhatsappNumber,
+  });
+}

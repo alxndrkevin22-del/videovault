@@ -1,3 +1,5 @@
+import { getSiteSettings } from "./site-settings";
+
 export async function sendVerificationOtpEmail(
   email: string,
   fullName: string,
@@ -12,8 +14,12 @@ export async function sendVerificationOtpEmail(
     };
   }
 
-  const from =
-    process.env.EMAIL_FROM || "HAHAHA Digital <onboarding@resend.dev>";
+  const settings = await getSiteSettings();
+  const senderAddress = settings.otpEmailSenderAddress?.trim();
+  const senderName = settings.otpEmailSenderName?.trim() || "HAHAHA Digital";
+  const from = senderAddress
+    ? `${senderName} <${senderAddress}>`
+    : process.env.EMAIL_FROM || "HAHAHA Digital <onboarding@resend.dev>";
 
   try {
     const res = await fetch("https://api.resend.com/emails", {

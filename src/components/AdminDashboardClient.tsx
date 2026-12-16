@@ -23,6 +23,7 @@ import {
   Hash,
   Link2,
   Loader2,
+  Music2,
   Pencil,
   Plus,
   RefreshCw,
@@ -36,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { formatFileSize, formatIdr } from "@/lib/format";
+import { AdminSiteSettingsPanel } from "@/components/AdminSiteSettingsPanel";
 
 interface AdminVideo {
   id: string;
@@ -253,7 +255,7 @@ function parseSubtitleToFields(raw: string): {
   return { date, venue, talents, guest };
 }
 
-type TabKey = "overview" | "catalog" | "labels" | "promos" | "team" | "api";
+type TabKey = "overview" | "catalog" | "labels" | "promos" | "team" | "settings" | "api";
 
 const PERMISSION_OPTIONS = [
   { key: "analytics:view", label: "Analisa & Laporan (Read)" },
@@ -2639,6 +2641,7 @@ export function AdminDashboardClient({
                 },
               ]
             : []),
+          { key: "settings", label: "Promo Musik & OTP", icon: Music2 },
           { key: "api", label: "Short URL & External API", icon: Code2 },
         ].map((item) => {
           const Icon = item.icon;
@@ -4749,6 +4752,11 @@ export function AdminDashboardClient({
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB 6: PROMO MUSIK NAVBAR & AKUN OTP */}
+      {tab === "settings" && (
+        <AdminSiteSettingsPanel canEdit={can("catalog:edit")} />
       )}
 
       {/* TAB 4: SHORT URL & EXTERNAL PLATFORM API */}

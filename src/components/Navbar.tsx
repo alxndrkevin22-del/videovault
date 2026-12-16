@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, LogOut, Menu, ShoppingBag, X } from "lucide-react";
 import { useApp } from "./AppContext";
 import { HahahaWordmark } from "./HahahaWordmark";
+import { NavbarPromoPlayer } from "./NavbarPromoPlayer";
 
 export function Navbar() {
   const { user, cartIds, ownedVideoIds, loadingAuth, signOut, setCartOpen } = useApp();
@@ -39,6 +40,9 @@ export function Navbar() {
         >
           <HahahaWordmark size="sm" subtitle="DIGITAL" />
         </Link>
+
+        {/* Promo Background Song Window */}
+        <NavbarPromoPlayer />
 
         {/* Center: Desktop Uppercase Barlow Navigation */}
         <nav className="hidden min-w-0 items-center gap-4 lg:flex xl:gap-7">

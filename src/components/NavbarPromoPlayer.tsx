@@ -1,0 +1,218 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Music2, Pause, Play } from "lucide-react";
+
+interface PublicBgmSettings {
+  bgmEnabled: boolean;
+  bgmCaption: string;
+  bgmTitle: string;
+  bgmAudioUrl: string | null;
+  bgmLogoUrl: string | null;
+}
+
+const DEFAULT_PUBLIC_BGM: PublicBgmSettings = {
+  bgmEnabled: true,
+  bgmCaption: "PROMO · OFFICIAL SOUNDTRACK",
+  bgmTitle: "HAHAHA Corp Theme — Studio Vault Mix",
+  bgmAudioUrl: null,
+  bgmLogoUrl: null,
+};
+
+export function NavbarPromoPlayer() {
+  const [settings, setSettings] = useState<PublicBgmSettings>(DEFAULT_PUBLIC_BGM);
+  const [playing, setPlaying] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const synthTimerRef = useRef<number | null>(null);
+
+  const fetchSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/site-settings", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSettings({
+        bgmEnabled: data.bgmEnabled ?? true,
+        bgmCaption: data.bgmCaption || DEFAULT_PUBLIC_BGM.bgmCaption,
+        bgmTitle: data.bgmTitle || DEFAULT_PUBLIC_BGM.bgmTitle,
+        bgmAudioUrl: data.bgmAudioUrl || null,
+        bgmLogoUrl: data.bgmLogoUrl || null,
+      });
+    } catch {
+      // keep current settings
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSettings();
+    const onUpdated = () => {
+      fetchSettings();
+    };
+    window.addEventListener("hahaha:site-settings-updated", onUpdated);
+    return () => {
+      window.removeEventListener("hahaha:site-settings-updated", onUpdated);
+    };
+  }, [fetchSettings]);
+
+  const stopSynthFallback = useCallback(() => {
+    if (synthTimerRef.current !== null) {
+      window.clearInterval(synthTimerRef.current);
+      synthTimerRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+  }, []);
+
+  const startSynthFallback = useCallback(() => {
+    stopSynthFallback();
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    audioCtxRef.current = ctx;
+
+    // Gentle warm lo-fi chord progression (Cmaj9 -> Am9 -> Fmaj7 -> G6)
+    const chords = [
+      [261.63, 329.63, 392.0, 493.88],
+      [220.0, 261.63, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63],
+      [196.0, 246.94, 293.66, 329.63],
+    ];
+    let step = 0;
+
+    const playChord = () => {
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") return;
+      const now = ctx.currentTime;
+      const notes = chords[step % chords.length];
+      step += 1;
+
+      notes.forEach((freq) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.35);
+      });
+    };
+
+    playChord();
+    synthTimerRef.current = window.setInterval(playChord, 2400);
+  }, [stopSynthFallback]);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      stopSynthFallback();
+    };
+  }, [stopSynthFallback]);
+
+  // If audio URL changes or player disabled while playing, reset playback cleanly
+  useEffect(() => {
+    if (!settings.bgmEnabled && playing) {
+      if (audioRef.current) audioRef.current.pause();
+      stopSynthFallback();
+      setPlaying(false);
+    }
+  }, [settings.bgmEnabled, playing, stopSynthFallback]);
+
+  const togglePlay = async () => {
+    if (playing) {
+      if (audioRef.current) audioRef.current.pause();
+      stopSynthFallback();
+      setPlaying(false);
+      return;
+    }
+
+    if (settings.bgmAudioUrl && audioRef.current) {
+      stopSynthFallback();
+      try {
+        await audioRef.current.play();
+        setPlaying(true);
+      } catch {
+        // Fallback to gentle ambient synth if external URL fails to play
+        startSynthFallback();
+        setPlaying(true);
+      }
+    } else {
+      startSynthFallback();
+      setPlaying(true);
+    }
+  };
+
+  if (!settings.bgmEnabled) return null;
+
+  return (
+    <div className="flex min-w-0 max-w-[175px] shrink items-center gap-2 border border-white/15 bg-[#121212] px-2 py-1 sm:max-w-[240px] sm:px-2.5 md:max-w-[280px]">
+      {settings.bgmAudioUrl && (
+        <audio
+          ref={audioRef}
+          src={settings.bgmAudioUrl}
+          loop
+          preload="none"
+          onEnded={() => setPlaying(false)}
+        />
+      )}
+
+      {/* Small Logo */}
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-white/15 bg-[#1E1E1E]">
+        {settings.bgmLogoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={settings.bgmLogoUrl}
+            alt="Promo soundtrack logo"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <Music2 className="h-3.5 w-3.5 text-[#FF6228]" />
+        )}
+      </div>
+
+      {/* Play / Pause Button */}
+      <button
+        type="button"
+        onClick={togglePlay}
+        aria-label={playing ? "Pause background song" : "Play background song"}
+        className={`flex h-7 w-7 shrink-0 items-center justify-center transition cursor-pointer ${
+          playing
+            ? "bg-[#FF6228] text-white hover:bg-[#e5531e]"
+            : "bg-[#FFFFFF] text-[#060606] hover:bg-[#FF6228] hover:text-white"
+        }`}
+      >
+        {playing ? (
+          <Pause className="h-3.5 w-3.5" />
+        ) : (
+          <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+        )}
+      </button>
+
+      {/* Caption & Song Title */}
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="flex items-center gap-1.5">
+          {playing && (
+            <span className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
+          )}
+          <p className="font-heading truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
+            {settings.bgmCaption}
+          </p>
+        </div>
+        <p className="truncate text-[11px] font-medium text-[#FDFDFD]">
+          {settings.bgmTitle}
+        </p>
+      </div>
+    </div>
+  );
+}
