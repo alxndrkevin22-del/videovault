@@ -41,6 +41,7 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
   const [form, setForm] = useState<SiteSettingsForm>(DEFAULT_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [togglingBgm, setTogglingBgm] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +117,59 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
     }
   };
 
+  const handleToggleBgm = async (nextEnabled: boolean) => {
+    if (!canEdit || togglingBgm) return;
+    const prevForm = form;
+    const nextForm = { ...form, bgmEnabled: nextEnabled };
+    setForm(nextForm);
+    setTogglingBgm(true);
+    setError(null);
+    setSuccess(null);
+
+    window.dispatchEvent(
+      new CustomEvent("hahaha:site-settings-updated", { detail: nextForm })
+    );
+
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...nextForm,
+          bgmAudioUrl: nextForm.bgmAudioUrl.trim() || null,
+          bgmLogoUrl: nextForm.bgmLogoUrl.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setForm(prevForm);
+        window.dispatchEvent(
+          new CustomEvent("hahaha:site-settings-updated", { detail: prevForm })
+        );
+        setError(data.error || "Gagal mengubah status player di Navbar.");
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", {
+          detail: data.settings ?? nextForm,
+        })
+      );
+      setSuccess(
+        nextEnabled
+          ? "Jendela Promo & Musik di Navbar berhasil diaktifkan!"
+          : "Jendela Promo & Musik di Navbar berhasil dinonaktifkan!"
+      );
+    } catch {
+      setForm(prevForm);
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", { detail: prevForm })
+      );
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setTogglingBgm(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
@@ -138,7 +192,11 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
         setError(data.error || "Gagal menyimpan pengaturan.");
         return;
       }
-      window.dispatchEvent(new Event("hahaha:site-settings-updated"));
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", {
+          detail: data.settings ?? form,
+        })
+      );
       setSuccess("Pengaturan Promo Musik Navbar & Akun OTP berhasil disimpan!");
     } catch {
       setError("Gagal terhubung ke server.");
@@ -184,18 +242,27 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input
-              type="checkbox"
-              disabled={!canEdit}
-              checked={form.bgmEnabled}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, bgmEnabled: e.target.checked }))
-              }
-              className="h-4 w-4 accent-[#FF6228]"
-            />
+          <button
+            type="button"
+            disabled={!canEdit || togglingBgm}
+            onClick={() => handleToggleBgm(!form.bgmEnabled)}
+            className={`inline-flex items-center gap-2 border px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider transition cursor-pointer disabled:opacity-60 ${
+              form.bgmEnabled
+                ? "border-[#FF6228] bg-[#FF6228] text-white hover:bg-[#e5531e]"
+                : "border-white/25 bg-[#2A2A2A] text-[#C4C4C4] hover:border-white hover:text-white"
+            }`}
+          >
+            {togglingBgm ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  form.bgmEnabled ? "bg-white" : "bg-[#757575]"
+                }`}
+              />
+            )}
             <span>{form.bgmEnabled ? "AKTIF DI NAVBAR" : "NONAKTIF"}</span>
-          </label>
+          </button>
         </div>
 
         <div className="grid gap-6 p-6 lg:grid-cols-3">

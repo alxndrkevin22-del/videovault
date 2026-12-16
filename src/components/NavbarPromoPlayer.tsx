@@ -29,7 +29,9 @@ export function NavbarPromoPlayer() {
 
   const fetchSettings = useCallback(async () => {
     try {
-      const res = await fetch("/api/site-settings", { cache: "no-store" });
+      const res = await fetch(`/api/site-settings?t=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (!res.ok) return;
       const data = await res.json();
       setSettings({
@@ -46,8 +48,25 @@ export function NavbarPromoPlayer() {
 
   useEffect(() => {
     fetchSettings();
-    const onUpdated = () => {
-      fetchSettings();
+    const onUpdated = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail) {
+        const detail = event.detail as Partial<PublicBgmSettings>;
+        setSettings((prev) => ({
+          bgmEnabled: detail.bgmEnabled ?? prev.bgmEnabled,
+          bgmCaption: detail.bgmCaption || prev.bgmCaption,
+          bgmTitle: detail.bgmTitle || prev.bgmTitle,
+          bgmAudioUrl:
+            detail.bgmAudioUrl !== undefined
+              ? detail.bgmAudioUrl || null
+              : prev.bgmAudioUrl,
+          bgmLogoUrl:
+            detail.bgmLogoUrl !== undefined
+              ? detail.bgmLogoUrl || null
+              : prev.bgmLogoUrl,
+        }));
+      } else {
+        fetchSettings();
+      }
     };
     window.addEventListener("hahaha:site-settings-updated", onUpdated);
     return () => {
