@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import { useApp } from "@/components/AppContext";
+import { PhoneOtpStagingModal } from "@/components/PhoneOtpStagingModal";
 
 function GoogleIcon() {
   return (
@@ -55,6 +56,7 @@ export default function SignUpPage() {
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [showPhoneOtpModal, setShowPhoneOtpModal] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,6 +237,14 @@ export default function SignUpPage() {
                       className="w-full border border-[#CFCFCF] bg-[#FDFDFD] py-3 pl-10 pr-3 text-sm text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPhoneOtpModal(true)}
+                    className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#646463] underline underline-offset-2 transition hover:text-[#FF6228] cursor-pointer"
+                  >
+                    <Phone className="h-3 w-3" />
+                    <span>Verifikasi via OTP WhatsApp / SMS?</span>
+                  </button>
                 </div>
 
                 <div>
@@ -279,7 +289,7 @@ export default function SignUpPage() {
                   <p className="mt-1 text-[11px] text-[#646463]">
                     {emailDelivered
                       ? "Cek inbox atau folder Spam kamu, lalu masukkan kode verifikasi di bawah (berlaku 10 menit)."
-                      : "Mode Staging Preview: layanan email belum dikonfigurasi (`RESEND_API_KEY`). Gunakan kode OTP simulasi di bawah ini untuk menyelesaikan pendaftaran:"}
+                      : "Mode Staging Preview: gunakan kode OTP simulasi di bawah ini untuk menyelesaikan pendaftaran:"}
                   </p>
                   {stagingOtp && (
                     <div className="mt-2.5 border border-[#000000] bg-[#FFFFFF] px-3 py-2 text-center font-mono text-lg font-extrabold tracking-[0.35em] text-[#000000]">
@@ -348,6 +358,15 @@ export default function SignUpPage() {
                   Ganti Email
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setShowPhoneOtpModal(true)}
+                className="font-heading mt-4 flex w-full items-center justify-center gap-2 border border-[#CFCFCF] bg-[#FDFDFD] py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] hover:bg-[#F5F5F5] cursor-pointer"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#FF6228]" />
+                <span>Kirim OTP via WhatsApp / SMS</span>
+              </button>
             </>
           )}
 
@@ -362,6 +381,10 @@ export default function SignUpPage() {
           </p>
         </div>
       </div>
+      <PhoneOtpStagingModal
+        open={showPhoneOtpModal}
+        onClose={() => setShowPhoneOtpModal(false)}
+      />
     </div>
   );
 }

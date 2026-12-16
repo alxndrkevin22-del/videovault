@@ -3,8 +3,9 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Lock, Mail, Phone, ShieldCheck } from "lucide-react";
 import { useApp } from "@/components/AppContext";
+import { PhoneOtpStagingModal } from "@/components/PhoneOtpStagingModal";
 
 function GoogleIcon() {
   return (
@@ -51,6 +52,7 @@ function SignInForm() {
       : null
   );
   const [loading, setLoading] = useState(false);
+  const [showPhoneOtpModal, setShowPhoneOtpModal] = useState(false);
 
   const redirectAfterLogin = (role?: string) => {
     const nextParam = searchParams.get("next");
@@ -210,6 +212,15 @@ function SignInForm() {
                 </button>
               </form>
 
+              <button
+                type="button"
+                onClick={() => setShowPhoneOtpModal(true)}
+                className="font-heading mt-3 flex w-full items-center justify-center gap-2 border border-[#CFCFCF] bg-[#FDFDFD] py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] hover:bg-[#F5F5F5] cursor-pointer"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#FF6228]" />
+                <span>Masuk / Verifikasi via OTP WhatsApp / SMS</span>
+              </button>
+
               <div className="mt-5 space-y-2 border border-[#EEEEEE] bg-[#F5F5F5] p-3 text-xs text-[#646463]">
                 <div className="flex items-center justify-between gap-2">
                   <span>Coba sebagai Member:</span>
@@ -275,6 +286,15 @@ function SignInForm() {
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
+
+              <button
+                type="button"
+                onClick={() => setShowPhoneOtpModal(true)}
+                className="font-heading mt-3 flex w-full items-center justify-center gap-2 border border-[#CFCFCF] bg-[#FDFDFD] py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] hover:bg-[#F5F5F5] cursor-pointer"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#FF6228]" />
+                <span>Kirim OTP via WhatsApp / SMS</span>
+              </button>
             </>
           )}
 
@@ -289,6 +309,10 @@ function SignInForm() {
           </p>
         </div>
       </div>
+      <PhoneOtpStagingModal
+        open={showPhoneOtpModal}
+        onClose={() => setShowPhoneOtpModal(false)}
+      />
     </div>
   );
 }

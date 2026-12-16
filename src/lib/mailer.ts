@@ -2,10 +2,14 @@ export async function sendVerificationOtpEmail(
   email: string,
   fullName: string,
   code: string
-): Promise<{ delivered: boolean; provider: "resend" | "staging" }> {
+): Promise<{ delivered: boolean; provider: "resend" | "staging"; note?: string }> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    return { delivered: false, provider: "staging" };
+    return {
+      delivered: false,
+      provider: "staging",
+      note: "Email provider not configured in staging.",
+    };
   }
 
   const from =
@@ -48,8 +52,22 @@ export async function sendVerificationOtpEmail(
     if (res.ok) {
       return { delivered: true, provider: "resend" };
     }
-    return { delivered: false, provider: "staging" };
-  } catch {
-    return { delivered: false, provider: "staging" };
+    const errText = await res.text().catch(() => "");
+    console.warn(
+      `[mailer] Resend returned ${res.status}; falling back to staging OTP preview.`,
+      errText.slice(0, 200)
+    );
+    return {
+      delivered: false,
+      provider: "staging",
+      note: "Fallback to staging OTP preview.",
+    };
+  } catch (err) {
+    console.warn("[mailer] Resend request failed; falling back to staging OTP preview.", err);
+    return {
+      delivered: false,
+      provider: "staging",
+      note: "Fallback to staging OTP preview.",
+    };
   }
 }
