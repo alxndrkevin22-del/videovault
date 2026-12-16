@@ -2297,7 +2297,7 @@ export function AdminDashboardClient({
                         : "border-[#CFCFCF] bg-white text-[#121212] hover:border-[#000000]"
                     }`}
                   >
-                    🔥 Fans Open Mic (WA Blast)
+                    🔥 Fans Open Mic
                   </button>
                   <button
                     type="button"
@@ -2314,7 +2314,7 @@ export function AdminDashboardClient({
                         : "border-[#CFCFCF] bg-white text-[#121212] hover:border-[#000000]"
                     }`}
                   >
-                    👑 VIP High Spender (Gala Premiere)
+                    👑 High Spender
                   </button>
                   <button
                     type="button"

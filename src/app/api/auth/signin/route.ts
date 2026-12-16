@@ -3,6 +3,8 @@ import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, setSessionCookie } from "@/lib/auth";
+import { phoneLookupVariants } from "@/lib/phone";
+import { sendVerificationOtpEmail } from "@/lib/mailer";
 import {
   checkRateLimit,
   clearRateLimit,
@@ -10,10 +12,15 @@ import {
   recordRateLimitAttempt,
 } from "@/lib/rate-limit";
 
-const signinSchema = z.object({
-  email: z.string().trim().email("Please enter a valid email address").toLowerCase(),
-  password: z.string().min(1, "Password is required"),
-});
+const signinSchema = z
+  .object({
+    identifier: z.string().trim().min(1).optional(),
+    email: z.string().trim().min(1).optional(),
+    password: z.string().min(1, "Password is required"),
+  })
+  .refine((d) => Boolean(d.identifier || d.email), {
+    message: "Masukkan Email atau No. HP",
+  });
 
 export async function POST(request: Request) {
   try {
@@ -25,9 +32,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: firstError }, { status: 400 });
     }
 
-    const { email, password } = parsed.data;
+    const rawIdentifier = (parsed.data.identifier || parsed.data.email || "").trim();
+    const password = parsed.data.password;
+    const isEmail = rawIdentifier.includes("@");
     const ip = getClientIp(request);
-    const rateKey = `signin:${ip}:${email}`;
+    const rateKey = `signin:${ip}:${rawIdentifier.toLowerCase()}`;
 
     const limit = await checkRateLimit(rateKey, 5, 15 * 60_000);
     if (!limit.allowed) {
@@ -40,12 +49,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = isEmail
+      ? await prisma.user.findUnique({
+          where: { email: rawIdentifier.toLowerCase() },
+        })
+      : await prisma.user.findFirst({
+          where: {
+            phone: { in: phoneLookupVariants(rawIdentifier) },
+          },
+        });
 
     if (!user) {
       await recordRateLimitAttempt(rateKey, 5, 15 * 60_000);
       return NextResponse.json(
-        { error: "Invalid email or password." },
+        { error: "Email / No. HP atau password salah." },
         { status: 401 }
       );
     }
@@ -54,8 +71,32 @@ export async function POST(request: Request) {
     if (!valid) {
       await recordRateLimitAttempt(rateKey, 5, 15 * 60_000);
       return NextResponse.json(
-        { error: "Invalid email or password." },
+        { error: "Email / No. HP atau password salah." },
         { status: 401 }
+      );
+    }
+
+    if (!user.emailVerified && user.role === "MEMBER") {
+      const code = crypto.randomInt(100000, 999999).toString();
+      await prisma.verificationCode.deleteMany({ where: { email: user.email } });
+      await prisma.verificationCode.create({
+        data: {
+          email: user.email,
+          code,
+          expiresAt: new Date(Date.now() + 10 * 60_000),
+        },
+      });
+      const mail = await sendVerificationOtpEmail(user.email, user.fullName, code);
+
+      return NextResponse.json(
+        {
+          error: "Email belum diverifikasi. Masukkan kode OTP 6 digit untuk melanjutkan.",
+          requiresVerification: true,
+          email: user.email,
+          emailDelivered: mail.delivered,
+          stagingOtp: mail.delivered ? undefined : code,
+        },
+        { status: 403 }
       );
     }
 

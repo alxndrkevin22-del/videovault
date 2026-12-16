@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, setSessionCookie } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth";
+import { normalizePhone } from "@/lib/phone";
+import { sendVerificationOtpEmail } from "@/lib/mailer";
 import {
   checkRateLimit,
   getClientIp,
@@ -24,7 +26,9 @@ export async function POST(request: Request) {
     if (!limit.allowed) {
       const mins = Math.max(1, Math.ceil((limit.retryAfterSec || 60) / 60));
       return NextResponse.json(
-        { error: `Terlalu banyak pendaftaran dari IP ini. Coba lagi dalam ${mins} menit.` },
+        {
+          error: `Terlalu banyak pendaftaran dari IP ini. Coba lagi dalam ${mins} menit.`,
+        },
         { status: 429 }
       );
     }
@@ -38,45 +42,62 @@ export async function POST(request: Request) {
     }
 
     const { fullName, email, phone, password } = parsed.data;
+    const normalizedPhone = normalizePhone(phone);
 
     const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) {
+    if (existing && existing.emailVerified) {
       return NextResponse.json(
-        { error: "An account with this email already exists. Please sign in." },
+        { error: "Email ini sudah terdaftar. Silakan Sign In." },
         { status: 409 }
       );
     }
 
     await recordRateLimitAttempt(rateKey, 5, 15 * 60_000);
-
     const passwordHash = await hashPassword(password);
-    const sessionId = crypto.randomUUID();
-    const user = await prisma.user.create({
+
+    const user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            fullName,
+            phone: normalizedPhone,
+            passwordHash,
+            emailVerified: false,
+          },
+          select: { id: true, email: true, fullName: true },
+        })
+      : await prisma.user.create({
+          data: {
+            fullName,
+            email,
+            phone: normalizedPhone,
+            passwordHash,
+            emailVerified: false,
+          },
+          select: { id: true, email: true, fullName: true },
+        });
+
+    const code = crypto.randomInt(100000, 999999).toString();
+    await prisma.verificationCode.deleteMany({ where: { email: user.email } });
+    await prisma.verificationCode.create({
       data: {
-        fullName,
-        email,
-        phone: phone || null,
-        passwordHash,
-        activeSessionId: sessionId,
-      },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        phone: true,
-        role: true,
+        email: user.email,
+        code,
+        expiresAt: new Date(Date.now() + 10 * 60_000),
       },
     });
 
-    await setSessionCookie({
-      userId: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      sessionId,
-    });
+    const mail = await sendVerificationOtpEmail(user.email, user.fullName, code);
 
-    return NextResponse.json({ user }, { status: 201 });
+    return NextResponse.json(
+      {
+        requiresVerification: true,
+        email: user.email,
+        emailDelivered: mail.delivered,
+        stagingOtp: mail.delivered ? undefined : code,
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Signup error:", err);
     return NextResponse.json(
