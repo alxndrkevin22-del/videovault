@@ -50,6 +50,7 @@ export default function CheckoutOrderPage() {
   const [method, setMethod] = useState("qris");
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -76,16 +77,16 @@ export default function CheckoutOrderPage() {
   const handleSimulate = async (action: "pay" | "fail") => {
     if (!order) return;
     setProcessing(true);
-    setError(null);
+    setActionError(null);
     try {
       const res = await fetch("/api/payments/mock-complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderCode: order.orderCode, action }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not process simulated payment.");
+        setActionError(data.error || "Could not process simulated payment.");
         setProcessing(false);
         return;
       }
@@ -99,7 +100,7 @@ export default function CheckoutOrderPage() {
         setProcessing(false);
       }
     } catch {
-      setError("Network error.");
+      setActionError("Koneksi terputus saat memproses pembayaran. Coba klik lagi.");
       setProcessing(false);
     }
   };
@@ -234,6 +235,12 @@ export default function CheckoutOrderPage() {
                   </p>
                 </div>
               </div>
+
+              {actionError && (
+                <div className="mt-4 border border-red-400 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+                  {actionError}
+                </div>
+              )}
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <button
