@@ -220,19 +220,33 @@ export function NavbarPromoPlayer() {
         )}
       </button>
 
-      {/* Caption & Song Title */}
-      <div className="min-w-0 flex-1 leading-tight">
+      {/* Caption & Song Title (Running Text) */}
+      <div className="min-w-0 flex-1 space-y-0.5 leading-tight">
         <div className="flex items-center gap-1.5">
           {playing && (
             <span className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
           )}
-          <p className="font-heading truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
-            {settings.bgmCaption}
-          </p>
+          <div className="navbar-marquee-mask min-w-0 flex-1">
+            <div className="animate-navbar-marquee font-heading text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
+              <span className="shrink-0 whitespace-nowrap pr-6">
+                {settings.bgmCaption}
+              </span>
+              <span className="shrink-0 whitespace-nowrap pr-6" aria-hidden="true">
+                {settings.bgmCaption}
+              </span>
+            </div>
+          </div>
         </div>
-        <p className="truncate text-[11px] font-medium text-[#FDFDFD]">
-          {settings.bgmTitle}
-        </p>
+        <div className="navbar-marquee-mask w-full">
+          <div className="animate-navbar-marquee text-[11px] font-medium text-[#FDFDFD]">
+            <span className="shrink-0 whitespace-nowrap pr-6">
+              {settings.bgmTitle}
+            </span>
+            <span className="shrink-0 whitespace-nowrap pr-6" aria-hidden="true">
+              {settings.bgmTitle}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

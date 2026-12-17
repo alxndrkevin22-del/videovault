@@ -416,13 +416,27 @@ export function AdminSiteSettingsPanel({
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#FDFDFD]">
                       <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
                     </span>
-                    <div className="min-w-0 flex-1 leading-tight">
-                      <p className="font-heading truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
-                        {form.bgmCaption || "CAPTION"}
-                      </p>
-                      <p className="truncate text-[11px] font-medium text-[#FDFDFD]">
-                        {form.bgmTitle || "Judul Lagu"}
-                      </p>
+                    <div className="min-w-0 flex-1 space-y-0.5 leading-tight">
+                      <div className="navbar-marquee-mask w-full">
+                        <div className="animate-navbar-marquee font-heading text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
+                          <span className="shrink-0 whitespace-nowrap pr-6">
+                            {form.bgmCaption || "CAPTION"}
+                          </span>
+                          <span className="shrink-0 whitespace-nowrap pr-6" aria-hidden="true">
+                            {form.bgmCaption || "CAPTION"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="navbar-marquee-mask w-full">
+                        <div className="animate-navbar-marquee text-[11px] font-medium text-[#FDFDFD]">
+                          <span className="shrink-0 whitespace-nowrap pr-6">
+                            {form.bgmTitle || "Judul Lagu"}
+                          </span>
+                          <span className="shrink-0 whitespace-nowrap pr-6" aria-hidden="true">
+                            {form.bgmTitle || "Judul Lagu"}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ) : (

@@ -80,6 +80,34 @@ h4,
   animation-play-state: paused;
 }
 
+.navbar-marquee-mask {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+
+.animate-navbar-marquee {
+  display: flex;
+  width: max-content;
+  animation: hcMarquee 14s linear infinite;
+}
+
+.animate-navbar-marquee:hover {
+  animation-play-state: paused;
+}
+
 /* Smooth blur-to-sharp entrance */
 @keyframes hcReveal {
   from {
