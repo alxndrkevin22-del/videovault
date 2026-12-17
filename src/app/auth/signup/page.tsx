@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Lock,
@@ -38,25 +38,48 @@ function GoogleIcon() {
   );
 }
 
-export default function SignUpPage() {
+function SignUpForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { refreshAuth } = useApp();
 
-  const [step, setStep] = useState<"register" | "verify">("register");
+  const paramVerify = searchParams.get("verify") === "1";
+  const paramEmail = searchParams.get("email") || "";
+  const paramDelivered = searchParams.get("delivered") === "1";
+  const paramStagingOtp = searchParams.get("stagingOtp") || null;
+  const paramSource = searchParams.get("source");
+
+  const [step, setStep] = useState<"register" | "verify">(() =>
+    paramVerify && paramEmail ? "verify" : "register"
+  );
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => (paramVerify ? paramEmail : ""));
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
 
   const [otpCode, setOtpCode] = useState("");
-  const [stagingOtp, setStagingOtp] = useState<string | null>(null);
-  const [emailDelivered, setEmailDelivered] = useState(false);
+  const [stagingOtp, setStagingOtp] = useState<string | null>(() =>
+    paramVerify ? paramStagingOtp : null
+  );
+  const [emailDelivered, setEmailDelivered] = useState<boolean>(() =>
+    paramVerify ? paramDelivered : false
+  );
 
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(() =>
+    paramVerify && paramSource === "google"
+      ? "Akun Google terhubung! Masukkan kode OTP 6 digit yang dikirim ke email kamu untuk menyelesaikan pendaftaran."
+      : null
+  );
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [showPhoneOtpModal, setShowPhoneOtpModal] = useState(false);
+
+  useEffect(() => {
+    if (paramVerify && paramEmail && typeof window !== "undefined") {
+      window.history.replaceState(null, "", "/auth/signup");
+    }
+  }, [paramVerify, paramEmail]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,5 +409,13 @@ export default function SignUpPage() {
         onClose={() => setShowPhoneOtpModal(false)}
       />
     </div>
+  );
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[calc(100vh-5rem)] bg-[#F5F5F5]" />}>
+      <SignUpForm />
+    </Suspense>
   );
 }

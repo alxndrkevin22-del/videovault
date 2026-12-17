@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { isAdminRole } from "@/lib/admin";
+import { sendVerificationOtpEmail } from "@/lib/mailer";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -65,30 +66,57 @@ export async function GET(request: Request) {
 
     const email = profile.email.toLowerCase();
     const fullName = profile.name?.trim() || email.split("@")[0];
-    const sessionId = crypto.randomUUID();
 
     const existing = await prisma.user.findUnique({ where: { email } });
-    const user = existing
-      ? await prisma.user.update({
-          where: { id: existing.id },
-          data: {
-            emailVerified: true,
-            activeSessionId: sessionId,
-          },
-          select: { id: true, email: true, fullName: true, role: true },
-        })
-      : await prisma.user.create({
+
+    // Require 6-digit email OTP verification for new Google sign-ups or unverified accounts
+    if (!existing || !existing.emailVerified) {
+      if (!existing) {
+        await prisma.user.create({
           data: {
             email,
             fullName,
             passwordHash: await hashPassword(
               crypto.randomBytes(24).toString("hex")
             ),
-            emailVerified: true,
-            activeSessionId: sessionId,
+            emailVerified: false,
           },
-          select: { id: true, email: true, fullName: true, role: true },
         });
+      }
+
+      const code = crypto.randomInt(100000, 999999).toString();
+      await prisma.verificationCode.deleteMany({ where: { email } });
+      await prisma.verificationCode.create({
+        data: {
+          email,
+          code,
+          expiresAt: new Date(Date.now() + 10 * 60_000),
+        },
+      });
+
+      const mail = await sendVerificationOtpEmail(email, fullName, code);
+
+      const params = new URLSearchParams({
+        verify: "1",
+        email,
+        delivered: mail.delivered ? "1" : "0",
+        source: "google",
+      });
+      if (!mail.delivered) {
+        params.set("stagingOtp", code);
+      }
+
+      return NextResponse.redirect(`${origin}/auth/signup?${params.toString()}`);
+    }
+
+    const sessionId = crypto.randomUUID();
+    const user = await prisma.user.update({
+      where: { id: existing.id },
+      data: {
+        activeSessionId: sessionId,
+      },
+      select: { id: true, email: true, fullName: true, role: true },
+    });
 
     await setSessionCookie({
       userId: user.id,
