@@ -418,7 +418,7 @@ export function AdminSiteSettingsPanel({
                     </span>
                     <div className="min-w-0 flex-1 space-y-0.5 leading-tight">
                       <div className="navbar-marquee-mask w-full">
-                        <div className="animate-navbar-marquee font-heading text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
+                        <div className="animate-navbar-marquee-top font-heading text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
                           <span className="shrink-0 whitespace-nowrap pr-6">
                             {form.bgmCaption || "CAPTION"}
                           </span>
@@ -428,7 +428,7 @@ export function AdminSiteSettingsPanel({
                         </div>
                       </div>
                       <div className="navbar-marquee-mask w-full">
-                        <div className="animate-navbar-marquee text-[11px] font-medium text-[#FDFDFD]">
+                        <div className="animate-navbar-marquee-bottom text-[11px] font-medium text-[#FDFDFD]">
                           <span className="shrink-0 whitespace-nowrap pr-6">
                             {form.bgmTitle || "Judul Lagu"}
                           </span>

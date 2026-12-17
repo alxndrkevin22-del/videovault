@@ -108,6 +108,45 @@ h4,
   animation-play-state: paused;
 }
 
+@keyframes hcMarqueeTurnTop {
+  0%,
+  4% {
+    transform: translateX(0%);
+  }
+  46%,
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes hcMarqueeTurnBottom {
+  0%,
+  54% {
+    transform: translateX(0%);
+  }
+  96%,
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-navbar-marquee-top {
+  display: flex;
+  width: max-content;
+  animation: hcMarqueeTurnTop 20s linear infinite;
+}
+
+.animate-navbar-marquee-bottom {
+  display: flex;
+  width: max-content;
+  animation: hcMarqueeTurnBottom 20s linear infinite;
+}
+
+.animate-navbar-marquee-top:hover,
+.animate-navbar-marquee-bottom:hover {
+  animation-play-state: paused;
+}
+
 /* Smooth blur-to-sharp entrance */
 @keyframes hcReveal {
   from {

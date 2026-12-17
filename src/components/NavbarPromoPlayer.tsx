@@ -302,7 +302,7 @@ export function NavbarPromoPlayer() {
             <span className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
           )}
           <div className="navbar-marquee-mask min-w-0 flex-1">
-            <div className="animate-navbar-marquee font-heading text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
+            <div className="animate-navbar-marquee-top font-heading text-[9px] font-bold uppercase tracking-[0.1em] text-[#FF6228]">
               <span className="shrink-0 whitespace-nowrap pr-6">
                 {settings.bgmCaption}
               </span>
@@ -313,7 +313,7 @@ export function NavbarPromoPlayer() {
           </div>
         </div>
         <div className="navbar-marquee-mask w-full">
-          <div className="animate-navbar-marquee text-[11px] font-medium text-[#FDFDFD]">
+          <div className="animate-navbar-marquee-bottom text-[11px] font-medium text-[#FDFDFD]">
             <span className="shrink-0 whitespace-nowrap pr-6">
               {settings.bgmTitle}
             </span>

@@ -27,43 +27,51 @@ const QUICK_CITIES = [
   "Bali",
 ] as const;
 
-function CozyMascotIllustration() {
+function HahaComicBadge() {
   return (
     <svg
-      viewBox="0 0 96 96"
-      className="h-20 w-20 shrink-0 drop-shadow-[0_6px_14px_rgba(61,44,36,0.14)] sm:h-24 sm:w-24"
+      viewBox="0 0 130 100"
+      className="h-20 w-24 shrink-0 drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] sm:h-24 sm:w-28"
       aria-hidden="true"
     >
-      {/* Warm circular backdrop */}
-      <circle cx="48" cy="48" r="44" fill="#EBD5BF" />
-      {/* Ears */}
-      <circle cx="28" cy="28" r="10" fill="#7D5A44" />
-      <circle cx="28" cy="28" r="5" fill="#C99E7A" />
-      <circle cx="68" cy="28" r="10" fill="#7D5A44" />
-      <circle cx="68" cy="28" r="5" fill="#C99E7A" />
-      {/* Head */}
-      <ellipse cx="48" cy="48" rx="26" ry="23" fill="#8C654D" />
-      {/* Snout */}
-      <ellipse cx="48" cy="54" rx="11" ry="8.5" fill="#F6E9DA" />
-      {/* Eyes */}
-      <circle cx="38" cy="44" r="2.6" fill="#2C1D16" />
-      <circle cx="58" cy="44" r="2.6" fill="#2C1D16" />
-      {/* Rosy cheeks */}
-      <ellipse cx="32" cy="50" rx="4" ry="2.4" fill="#E9967A" opacity="0.55" />
-      <ellipse cx="64" cy="50" rx="4" ry="2.4" fill="#E9967A" opacity="0.55" />
-      {/* Nose & Smile */}
-      <ellipse cx="48" cy="51" rx="3.4" ry="2.3" fill="#3D2C24" />
-      <path
-        d="M44 56 Q48 60 52 56"
-        fill="none"
-        stroke="#3D2C24"
-        strokeWidth="2"
-        strokeLinecap="round"
+      {/* Orange comic burst speech bubble */}
+      <polygon
+        points="14,30 62,19 67,8 79,16 106,10 116,68 42,81 36,92 28,82 8,84"
+        fill="#FF6228"
+        stroke="#4A4A4A"
+        strokeWidth="4"
+        strokeLinejoin="round"
       />
-      {/* Warm coffee / cocoa cup */}
-      <rect x="37" y="69" width="22" height="16" rx="4" fill="#FFFDF9" stroke="#3D2C24" strokeWidth="1.8" />
-      <path d="M59 73 C64 73 64 81 59 81" fill="none" stroke="#3D2C24" strokeWidth="1.8" />
-      <circle cx="48" cy="77" r="3" fill="#D97736" opacity="0.85" />
+      {/* Shadow layer for HAHA! text */}
+      <text
+        x="63"
+        y="64"
+        textAnchor="middle"
+        transform="rotate(-9 63 54)"
+        fontFamily="Impact, 'Arial Black', sans-serif"
+        fontWeight="900"
+        fontSize="33"
+        letterSpacing="1.5"
+        fill="#3B3B3B"
+      >
+        HAHA!
+      </text>
+      {/* Yellow comic HAHA! text */}
+      <text
+        x="60"
+        y="61"
+        textAnchor="middle"
+        transform="rotate(-9 60 51)"
+        fontFamily="Impact, 'Arial Black', sans-serif"
+        fontWeight="900"
+        fontSize="33"
+        letterSpacing="1.5"
+        fill="#FFD200"
+        stroke="#2B2B2B"
+        strokeWidth="1.5"
+      >
+        HAHA!
+      </text>
     </svg>
   );
 }
@@ -153,7 +161,6 @@ export function MemberProfilePromptModal() {
         return;
       }
       await refreshAuth();
-      // If user only filled part of it, dismiss for this session; next login will ask for the rest
       if (!gender || !ageGroup || !domicile.trim()) {
         handleSkip();
       }
@@ -169,35 +176,42 @@ export function MemberProfilePromptModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Bantu Kami Mengenal Kamu"
-      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#2A1F1A]/65 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-xs"
     >
-      <div className="my-auto w-full max-w-md overflow-hidden rounded-[28px] border border-[#E6D9C7] bg-[#FAF5EE] text-[#3D2C24] shadow-[0_24px_60px_rgba(30,20,14,0.35)]">
-        {/* Cozy Soft-Peach Top Header */}
-        <div className="relative bg-[#F2E4D4] px-6 py-5">
+      <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-[#FF6228] bg-[#0D0D0D] text-[#FDFDFD] shadow-[8px_8px_0px_#FF6228]">
+        {/* Pop-Art Comic Header with diagonal stripe texture */}
+        <div
+          className="relative border-b-2 border-[#FF6228] px-6 py-5"
+          style={{
+            backgroundColor: "#141414",
+            backgroundImage:
+              "repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 4px, transparent 4px, transparent 10px)",
+          }}
+        >
           <button
             type="button"
             onClick={handleSkip}
             aria-label="Lewati dulu"
-            className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-[#3D2C24]/70 transition hover:bg-white hover:text-[#3D2C24] cursor-pointer"
+            className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white/70 transition hover:border-[#FFD200] hover:text-[#FFD200] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-4">
-            <CozyMascotIllustration />
+          <div className="flex items-center gap-3.5">
+            <HahaComicBadge />
             <div className="min-w-0 pr-5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#6B705C] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FAF5EE]">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-[#FFD200] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#0A0A0A]">
                 <Sparkles className="h-3 w-3" />
-                BANTU KAMI MENGENAL KAMU
+                BANTU KAMI MENGENAL KAMU!
               </span>
-              <h2 className="font-heading mt-2 text-xl font-extrabold leading-tight text-[#3D2C24] sm:text-2xl">
-                Halo {firstName}! Kenalan Sebentar Yuk
+              <h2 className="font-heading mt-2 text-xl font-extrabold uppercase leading-tight tracking-wide text-white sm:text-2xl">
+                Halo {firstName}! Kenalan Dulu Yuk
               </h2>
             </div>
           </div>
 
-          <p className="mt-3 text-xs leading-relaxed text-[#6E5649]">
-            Bantu kami menyiapkan rekomendasi show &amp; info tur HAHAHA Corp yang
+          <p className="mt-3 text-xs leading-relaxed text-white/70">
+            Bantu tim HAHAHA Corp nyiapin rekomendasi show &amp; info tur yang
             paling pas buat kamu. Sifatnya sukarela kok — cuma 10 detik!
           </p>
         </div>
@@ -206,7 +220,7 @@ export function MemberProfilePromptModal() {
         <form onSubmit={handleSave} className="space-y-4 p-6">
           {/* 1. Jenis Kelamin */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#6E5649]">
+            <label className="font-heading block text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFD200]">
               Jenis Kelamin
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -217,10 +231,10 @@ export function MemberProfilePromptModal() {
                     key={opt}
                     type="button"
                     onClick={() => setGender(active ? "" : opt)}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    className={`rounded-lg border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                       active
-                        ? "border-[#3D2C24] bg-[#3D2C24] text-[#FAF5EE]"
-                        : "border-[#DFD1C0] bg-white text-[#3D2C24] hover:border-[#3D2C24]"
+                        ? "border-[#FFD200] bg-[#FFD200] text-[#0A0A0A] shadow-[3px_3px_0px_#FF6228]"
+                        : "border-white/20 bg-[#171717] text-white/85 hover:border-[#FF6228] hover:text-white"
                     }`}
                   >
                     {opt}
@@ -232,7 +246,7 @@ export function MemberProfilePromptModal() {
 
           {/* 2. Rentang Umur */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#6E5649]">
+            <label className="font-heading block text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFD200]">
               Rentang Umur
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -243,14 +257,22 @@ export function MemberProfilePromptModal() {
                     key={item.value}
                     type="button"
                     onClick={() => setAgeGroup(active ? "" : item.value)}
-                    className={`rounded-2xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
+                    className={`rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
                       active
-                        ? "border-[#D97736] bg-[#F2E4D4] text-[#3D2C24] ring-1 ring-[#D97736]"
-                        : "border-[#DFD1C0] bg-white text-[#3D2C24] hover:border-[#3D2C24]"
+                        ? "border-[#FF6228] bg-[#FF6228] text-white shadow-[3px_3px_0px_#FFD200]"
+                        : "border-white/20 bg-[#171717] text-white/90 hover:border-[#FFD200]"
                     }`}
                   >
-                    <p className="text-xs font-bold">{item.value}</p>
-                    <p className="text-[10px] text-[#7D6659]">{item.desc}</p>
+                    <p className="font-heading text-xs font-extrabold uppercase tracking-wide">
+                      {item.value}
+                    </p>
+                    <p
+                      className={`text-[10px] ${
+                        active ? "text-white/90" : "text-white/50"
+                      }`}
+                    >
+                      {item.desc}
+                    </p>
                   </button>
                 );
               })}
@@ -259,61 +281,65 @@ export function MemberProfilePromptModal() {
 
           {/* 3. Domisili */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#6E5649]">
+            <label className="font-heading block text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFD200]">
               Domisili (Kota / Kabupaten)
             </label>
             <div className="relative mt-2">
-              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A7E6E]" />
+              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF6228]" />
               <input
                 type="text"
                 maxLength={80}
                 value={domicile}
                 onChange={(e) => setDomicile(e.target.value)}
                 placeholder="Contoh: Jakarta Selatan, Bandung..."
-                className="w-full rounded-full border border-[#DFD1C0] bg-white py-2.5 pl-10 pr-4 text-xs text-[#3D2C24] placeholder-[#A89184] focus:border-[#3D2C24] focus:outline-none"
+                className="w-full rounded-lg border border-white/20 bg-[#171717] py-2.5 pl-10 pr-4 text-xs text-white placeholder-white/35 focus:border-[#FFD200] focus:outline-none"
               />
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {QUICK_CITIES.map((city) => (
-                <button
-                  key={city}
-                  type="button"
-                  onClick={() => setDomicile(city)}
-                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition cursor-pointer ${
-                    domicile.toLowerCase() === city.toLowerCase()
-                      ? "border-[#D97736] bg-[#D97736] text-white"
-                      : "border-[#E6D9C7] bg-[#F5ECE1] text-[#6E5649] hover:border-[#3D2C24]"
-                  }`}
-                >
-                  {city}
-                </button>
-              ))}
+              {QUICK_CITIES.map((city) => {
+                const active =
+                  domicile.toLowerCase() === city.toLowerCase();
+                return (
+                  <button
+                    key={city}
+                    type="button"
+                    onClick={() => setDomicile(city)}
+                    className={`rounded-md border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                      active
+                        ? "border-[#FFD200] bg-[#FFD200] text-[#0A0A0A]"
+                        : "border-white/15 bg-[#1A1A1A] text-white/70 hover:border-[#FF6228] hover:text-white"
+                    }`}
+                  >
+                    {city}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {error && (
-            <p className="rounded-2xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+            <p className="rounded-lg border border-red-500/40 bg-red-500/15 px-3.5 py-2 text-xs text-red-200">
               {error}
             </p>
           )}
 
           {/* Actions */}
-          <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+          <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
             <button
               type="button"
               onClick={handleSkip}
               disabled={saving}
-              className="flex-1 rounded-full border border-[#3D2C24]/25 bg-white px-4 py-2.5 text-xs font-bold text-[#3D2C24] transition hover:bg-[#F2E4D4] cursor-pointer"
+              className="font-heading flex-1 rounded-lg border border-white/25 bg-transparent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white/75 transition hover:border-white hover:text-white cursor-pointer"
             >
               Lewati Dulu (Skip)
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#3D2C24] px-5 py-2.5 text-xs font-bold text-[#FAF5EE] transition hover:bg-[#D97736] disabled:opacity-60 cursor-pointer"
+              className="font-heading inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#FFD200] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0A0A0A] shadow-[4px_4px_0px_#FF6228] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_#FF6228] disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{saving ? "Menyimpan..." : "Simpan & Lanjut"}</span>
+              <span>{saving ? "MENYIMPAN..." : "SIMPAN & LANJUT"}</span>
             </button>
           </div>
         </form>
