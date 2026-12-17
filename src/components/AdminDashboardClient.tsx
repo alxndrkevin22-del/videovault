@@ -40,6 +40,12 @@ import {
 import { formatFileSize, formatIdr } from "@/lib/format";
 import { AdminSiteSettingsPanel } from "@/components/AdminSiteSettingsPanel";
 import { AdminInboxPanel } from "@/components/AdminInboxPanel";
+import { AdminVideoSourcesInput } from "@/components/AdminVideoSourcesInput";
+import {
+  getDefaultVideoSource,
+  parseVideoSources,
+  type VideoSourceVariant,
+} from "@/lib/video-sources";
 
 interface AdminVideo {
   id: string;
@@ -54,6 +60,8 @@ interface AdminVideo {
   priceIdr: number;
   thumbnailUrl: string;
   storageKey: string;
+  videoSources?: string | null;
+  subtitleUrl?: string | null;
   youtubeId: string | null;
   shortCode: string | null;
   shortClicks: number;
@@ -343,6 +351,8 @@ export function AdminDashboardClient({
   const [resolution, setResolution] = useState("4K UHD · Special");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [storageKey, setStorageKey] = useState("");
+  const [videoSourcesState, setVideoSourcesState] = useState<VideoSourceVariant[]>([]);
+  const [subtitleUrl, setSubtitleUrl] = useState("");
   const [videoFileName, setVideoFileName] = useState("");
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [videoUploading, setVideoUploading] = useState(false);
@@ -558,6 +568,8 @@ export function AdminDashboardClient({
     setResolution("4K UHD · Special");
     setThumbnailUrl("");
     setStorageKey("");
+    setVideoSourcesState([]);
+    setSubtitleUrl("");
     setVideoFileName("");
     setVideoUploadProgress(0);
     setVideoUploadError(null);
@@ -587,6 +599,25 @@ export function AdminDashboardClient({
     setResolution(video.resolution);
     setThumbnailUrl(video.thumbnailUrl);
     setStorageKey(video.storageKey);
+    const parsedSources = parseVideoSources(video.videoSources);
+    if (parsedSources.length > 0) {
+      setVideoSourcesState(parsedSources);
+    } else if (
+      video.storageKey.startsWith("http://") ||
+      video.storageKey.startsWith("https://")
+    ) {
+      setVideoSourcesState([
+        {
+          label: video.resolution || "1080p Full HD",
+          url: video.storageKey,
+          fileSizeMb: video.fileSizeMb,
+          isDefault: true,
+        },
+      ]);
+    } else {
+      setVideoSourcesState([]);
+    }
+    setSubtitleUrl(video.subtitleUrl || "");
     setVideoFileName(
       video.storageKey.startsWith("http")
         ? decodeURIComponent(video.storageKey.split("/").pop() || "Video master terupload")
@@ -632,6 +663,7 @@ export function AdminDashboardClient({
         return;
       }
 
+      const defaultSource = getDefaultVideoSource(videoSourcesState);
       const res = await fetch(endpoint, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -643,9 +675,11 @@ export function AdminDashboardClient({
           priceIdr: Number(priceIdr),
           durationMin: Number(durationMin),
           fileSizeGb: Number(fileSizeGb),
-          resolution,
+          resolution: defaultSource?.label || resolution,
           thumbnailUrl,
-          storageKey: storageKey || undefined,
+          storageKey: defaultSource?.url || storageKey || undefined,
+          videoSources: videoSourcesState,
+          subtitleUrl: subtitleUrl.trim() || null,
           youtubeUrlOrId,
           shortCode: shortCode || undefined,
           isPublished,
@@ -3089,79 +3123,27 @@ export function AdminDashboardClient({
                     </div>
                   </div>
 
-                  {/* Master Video File Upload */}
-                  <div className="border border-dashed border-[#121212]/40 bg-[#F5F5F5] p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#121212]">
-                          File Video Master yang Dijual (.MP4 / .MOV / .WEBM)
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-[#646463]">
-                          Direct cloud upload (maks 500 MB staging). Pembeli akan stream file ini di Fullscreen Protected Player.
-                        </p>
-                      </div>
-                      {!storageKey && (
-                        <label className="font-heading inline-flex items-center gap-1.5 bg-[#000000] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#FDFDFD] hover:bg-[#292929] cursor-pointer">
-                          <Upload className="h-3.5 w-3.5" />
-                          <span>{videoUploading ? "Uploading..." : "Pilih File Video"}</span>
-                          <input
-                            type="file"
-                            accept="video/mp4,video/quicktime,video/webm"
-                            disabled={videoUploading}
-                            onChange={(e) => {
-                              handleVideoFileChange(e.target.files?.[0] || null);
-                              e.target.value = "";
-                            }}
-                            className="sr-only"
-                          />
-                        </label>
-                      )}
-                    </div>
-
-                    {videoUploading && (
-                      <div className="mt-3">
-                        <div className="flex items-center justify-between text-[11px] font-medium text-[#121212]">
-                          <span>Mengupload ke Cloud Vault...</span>
-                          <span className="font-mono">{videoUploadProgress}%</span>
-                        </div>
-                        <div className="mt-1.5 h-2 w-full overflow-hidden bg-[#DDDDDD]">
-                          <div
-                            className="h-full bg-[#FF6228] transition-all duration-200"
-                            style={{ width: `${videoUploadProgress}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {storageKey && !videoUploading && (
-                      <div className="mt-3 flex items-center justify-between gap-3 border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-                          <FileVideo className="h-4 w-4 shrink-0 text-emerald-700" />
-                          <span className="truncate font-medium">
-                            {videoFileName || "Video master terupload"}
-                            {detectedVideoDims ? ` (${detectedVideoDims} · ${resolution})` : ""}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setStorageKey("");
-                            setVideoFileName("");
-                            setVideoUploadProgress(0);
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          <span>Hapus</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {videoUploadError && (
-                      <p className="mt-2 text-[11px] text-red-700">{videoUploadError}</p>
-                    )}
-                  </div>
+                  {/* Multi-Resolution Master Video Slots + Default Tickbox + Optional .VTT Subtitle */}
+                  <AdminVideoSourcesInput
+                    sources={videoSourcesState}
+                    onChange={(next) => {
+                      setVideoSourcesState(next);
+                      const def = getDefaultVideoSource(next);
+                      if (def) {
+                        setStorageKey(def.url);
+                        setResolution(def.label);
+                      } else {
+                        setStorageKey("");
+                      }
+                    }}
+                    subtitleUrl={subtitleUrl}
+                    onSubtitleUrlChange={setSubtitleUrl}
+                    onPrimaryMetaDetected={(meta) => {
+                      if (meta.fileSizeGb) setFileSizeGb(String(meta.fileSizeGb));
+                      if (meta.resolution) setResolution(meta.resolution);
+                      if (meta.durationMin) setDurationMin(String(meta.durationMin));
+                    }}
+                  />
 
                   <div className="grid gap-4 sm:grid-cols-2 items-center">
                     <div>

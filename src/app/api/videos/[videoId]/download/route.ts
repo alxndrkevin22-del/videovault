@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { getDefaultVideoSource, parseVideoSources } from "@/lib/video-sources";
 
 export async function POST(
   request: Request,
@@ -52,13 +53,26 @@ export async function POST(
       },
     });
 
+    const parsedSources = parseVideoSources(video.videoSources);
+    const defaultSource = getDefaultVideoSource(parsedSources);
+    const downloadUrl =
+      defaultSource?.url ||
+      (video.storageKey.startsWith("http://") ||
+      video.storageKey.startsWith("https://")
+        ? video.storageKey
+        : null);
+    const downloadResolution = defaultSource?.label || video.resolution;
+
     return NextResponse.json({
       filenameBase: `HAHAHA-${video.slug}-watermarked`,
+      downloadSource: downloadUrl
+        ? { label: downloadResolution, url: downloadUrl }
+        : null,
       video: {
         id: video.id,
         title: video.title,
         subtitle: video.subtitle,
-        resolution: video.resolution,
+        resolution: downloadResolution,
       },
       watermark: {
         email: user.email,

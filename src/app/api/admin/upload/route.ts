@@ -31,6 +31,8 @@ export async function POST(request: Request): Promise<NextResponse> {
             "audio/mp4",
             "audio/aac",
             "audio/x-m4a",
+            "text/vtt",
+            "text/plain",
           ],
           addRandomSuffix: true,
           maximumSizeInBytes: 500 * 1024 * 1024,

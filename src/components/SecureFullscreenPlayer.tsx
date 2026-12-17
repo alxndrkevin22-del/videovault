@@ -3,18 +3,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Gauge,
   Lock,
   Maximize2,
   Minimize2,
   Pause,
   Play,
+  RotateCcw,
+  RotateCw,
   ShieldCheck,
+  SlidersHorizontal,
+  Subtitles,
   Volume2,
   VolumeX,
 } from "lucide-react";
 
+export interface PlaybackSourceOption {
+  label: string;
+  url: string;
+  isDefault?: boolean;
+}
+
 export interface PlaybackSessionData {
   streamUrl: string | null;
+  sources?: PlaybackSourceOption[];
+  subtitleUrl?: string | null;
   youtubeId?: string | null;
   demoStream: boolean;
   expiresAt: string;
@@ -35,10 +48,16 @@ export interface PlaybackSessionData {
   };
 }
 
+const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
   const rem = s % 60;
+  if (h > 0) {
+    return `${h}:${m.toString().padStart(2, "0")}:${rem.toString().padStart(2, "0")}`;
+  }
   return `${m}:${rem.toString().padStart(2, "0")}`;
 }
 
@@ -53,15 +72,54 @@ export function SecureFullscreenPlayer({
   const demoCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const watermarkRef = useRef<HTMLDivElement | null>(null);
   const ghostWatermarkRef = useRef<HTMLDivElement | null>(null);
+  const scrubberRef = useRef<HTMLDivElement | null>(null);
+  const seekFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRestoreRef = useRef<{
+    time: number;
+    wasPlaying: boolean;
+    rate: number;
+    muted: boolean;
+  } | null>(null);
 
-  const isYouTube = Boolean(session.youtubeId && !session.streamUrl);
+  const availableSources: PlaybackSourceOption[] =
+    session.sources && session.sources.length > 0
+      ? session.sources
+      : session.streamUrl
+        ? [
+            {
+              label: session.video.resolution,
+              url: session.streamUrl,
+              isDefault: true,
+            },
+          ]
+        : [];
+
+  const initialSourceIdx = Math.max(
+    0,
+    availableSources.findIndex((s) => s.isDefault)
+  );
+
+  const [activeSourceIdx, setActiveSourceIdx] = useState(initialSourceIdx);
+  const activeSource = availableSources[activeSourceIdx] || null;
+  const effectiveStreamUrl = activeSource?.url || session.streamUrl;
+  const isYouTube = Boolean(session.youtubeId && !effectiveStreamUrl);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(session.demoStream ? 180 : 0);
+  const [duration, setDuration] = useState(
+    session.demoStream ? 180 : session.video.durationSec || 180
+  );
+  const [bufferedPct, setBufferedPct] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(false); // Default OFF
+  const [openMenu, setOpenMenu] = useState<"speed" | "quality" | null>(null);
+  const [seekFeedback, setSeekFeedback] = useState<string | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [hoverRatio, setHoverRatio] = useState<number | null>(null);
+
   const [watermarkPos, setWatermarkPos] = useState({ top: 18, left: 14 });
   const [liveTime, setLiveTime] = useState("");
   const [tamperAlert, setTamperAlert] = useState(false);
@@ -70,7 +128,6 @@ export function SecureFullscreenPlayer({
   const [watermarkNonce, setWatermarkNonce] = useState(0);
   const [fsError, setFsError] = useState<string | null>(null);
 
-  // Helper to command the embedded YouTube IFrame via YouTube Player postMessage API
   const sendYouTubeCommand = useCallback((func: string, args: unknown[] = []) => {
     const iframe = youtubeIframeRef.current;
     if (!iframe?.contentWindow) return;
@@ -104,6 +161,15 @@ export function SecureFullscreenPlayer({
     const id = setInterval(moveWatermark, 5500);
     return () => clearInterval(id);
   }, []);
+
+  // Sync HTML5 video textTracks visibility (Default OFF)
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !video.textTracks || video.textTracks.length === 0) return;
+    for (let i = 0; i < video.textTracks.length; i++) {
+      video.textTracks[i].mode = subtitlesEnabled ? "showing" : "hidden";
+    }
+  }, [subtitlesEnabled, effectiveStreamUrl]);
 
   // Fallback synthesized canvas stream only when neither R2/local file nor YouTube ID exists
   useEffect(() => {
@@ -145,7 +211,7 @@ export function SecureFullscreenPlayer({
       ctx.fillStyle = "#FF6228";
       ctx.font = "700 16px Barlow, system-ui, sans-serif";
       ctx.fillText(
-        `HAHAHA DIGITAL PROTECTED STREAM · ${session.video.resolution}`,
+        `HAHAHA DIGITAL PROTECTED STREAM · ${activeSource?.label || session.video.resolution}`,
         w / 2,
         h / 2 + 24
       );
@@ -155,15 +221,28 @@ export function SecureFullscreenPlayer({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [session.demoStream, session.video.title, session.video.resolution, isPlaying, isFullscreen]);
+  }, [
+    session.demoStream,
+    session.video.title,
+    session.video.resolution,
+    activeSource?.label,
+    isPlaying,
+    isFullscreen,
+  ]);
 
+  // Progress ticker for demoStream or YouTube mode
   useEffect(() => {
-    if (!session.demoStream || !isPlaying || !isFullscreen) return;
+    if ((!session.demoStream && !isYouTube) || !isPlaying || !isFullscreen || isScrubbing) {
+      return;
+    }
     const id = setInterval(() => {
-      setCurrentTime((t) => (t + 1 >= duration ? 0 : t + 1));
+      setCurrentTime((t) => {
+        const next = t + playbackRate;
+        return next >= duration ? 0 : next;
+      });
     }, 1000);
     return () => clearInterval(id);
-  }, [session.demoStream, isPlaying, isFullscreen, duration]);
+  }, [session.demoStream, isYouTube, isPlaying, isFullscreen, isScrubbing, duration, playbackRate]);
 
   const pausePlayback = useCallback(() => {
     setIsPlaying(false);
@@ -182,6 +261,37 @@ export function SecureFullscreenPlayer({
       setBlackoutReason(reason);
     },
     [pausePlayback]
+  );
+
+  const seekTo = useCallback(
+    (targetSec: number) => {
+      const clamped = Math.max(0, Math.min(duration || 0, targetSec));
+      setCurrentTime(clamped);
+      if (isYouTube) {
+        sendYouTubeCommand("seekTo", [clamped, true]);
+      } else if (videoRef.current && !session.demoStream) {
+        videoRef.current.currentTime = clamped;
+      }
+    },
+    [duration, isYouTube, sendYouTubeCommand, session.demoStream]
+  );
+
+  const seekBy = useCallback(
+    (deltaSec: number) => {
+      const base =
+        !session.demoStream && !isYouTube && videoRef.current
+          ? videoRef.current.currentTime
+          : currentTime;
+      seekTo(base + deltaSec);
+      setSeekFeedback(deltaSec > 0 ? `+${deltaSec}s` : `${deltaSec}s`);
+      if (seekFeedbackTimerRef.current) {
+        clearTimeout(seekFeedbackTimerRef.current);
+      }
+      seekFeedbackTimerRef.current = setTimeout(() => {
+        setSeekFeedback(null);
+      }, 650);
+    },
+    [currentTime, isYouTube, seekTo, session.demoStream]
   );
 
   useEffect(() => {
@@ -276,6 +386,12 @@ export function SecureFullscreenPlayer({
       if (e.code === "Space") {
         e.preventDefault();
         togglePlayPause();
+      } else if (e.key === "ArrowLeft" || lower === "j") {
+        e.preventDefault();
+        seekBy(-10);
+      } else if (e.key === "ArrowRight" || lower === "l") {
+        e.preventDefault();
+        seekBy(10);
       }
     };
 
@@ -319,7 +435,6 @@ export function SecureFullscreenPlayer({
         await el.webkitRequestFullscreen();
         setIsPseudoFullscreen(false);
       } else {
-        // iOS Safari fallback: lock to full-viewport 100dvh fixed theater overlay
         setIsPseudoFullscreen(true);
       }
 
@@ -327,17 +442,16 @@ export function SecureFullscreenPlayer({
       setIsPlaying(true);
       if (isYouTube) {
         setTimeout(() => sendYouTubeCommand("playVideo"), 180);
-      } else if (videoRef.current && session.streamUrl) {
+      } else if (videoRef.current && effectiveStreamUrl) {
         await videoRef.current.play().catch(() => {});
       }
     } catch {
-      // Fallback to full-viewport theater if browser blocks native fullscreen
       setIsPseudoFullscreen(true);
       setIsFullscreen(true);
       setIsPlaying(true);
       if (isYouTube) {
         setTimeout(() => sendYouTubeCommand("playVideo"), 180);
-      } else if (videoRef.current && session.streamUrl) {
+      } else if (videoRef.current && effectiveStreamUrl) {
         await videoRef.current.play().catch(() => {});
       }
     }
@@ -345,6 +459,7 @@ export function SecureFullscreenPlayer({
 
   const exitFullscreen = async () => {
     pausePlayback();
+    setOpenMenu(null);
     setIsPseudoFullscreen(false);
     setIsFullscreen(false);
     if (document.fullscreenElement && document.exitFullscreen) {
@@ -396,17 +511,81 @@ export function SecureFullscreenPlayer({
     });
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Number(e.target.value);
-    setCurrentTime(val);
-    if (videoRef.current && !session.demoStream) {
-      videoRef.current.currentTime = val;
+  const handleSpeedChange = (rate: number) => {
+    setPlaybackRate(rate);
+    setOpenMenu(null);
+    if (isYouTube) {
+      sendYouTubeCommand("setPlaybackRate", [rate]);
+    }
+    if (videoRef.current) {
+      videoRef.current.playbackRate = rate;
     }
   };
 
+  const handleQualityChange = (idx: number) => {
+    if (idx === activeSourceIdx) {
+      setOpenMenu(null);
+      return;
+    }
+    const video = videoRef.current;
+    pendingRestoreRef.current = {
+      time: video && !session.demoStream ? video.currentTime : currentTime,
+      wasPlaying: isPlaying,
+      rate: playbackRate,
+      muted: isMuted,
+    };
+    setActiveSourceIdx(idx);
+    setOpenMenu(null);
+  };
+
+  const handleToggleSubtitles = () => {
+    setSubtitlesEnabled((prev) => {
+      const next = !prev;
+      if (isYouTube) {
+        sendYouTubeCommand(next ? "loadModule" : "unloadModule", ["captions"]);
+      }
+      return next;
+    });
+  };
+
+  // YouTube-style pointer scrubbing
+  const computeScrubRatio = (clientX: number): number => {
+    const bar = scrubberRef.current;
+    if (!bar) return 0;
+    const rect = bar.getBoundingClientRect();
+    if (rect.width <= 0) return 0;
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  };
+
+  const handleScrubPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsScrubbing(true);
+    const ratio = computeScrubRatio(e.clientX);
+    setHoverRatio(ratio);
+    seekTo(ratio * duration);
+  };
+
+  const handleScrubPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const ratio = computeScrubRatio(e.clientX);
+    setHoverRatio(ratio);
+    if (isScrubbing) {
+      seekTo(ratio * duration);
+    }
+  };
+
+  const handleScrubPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsScrubbing(false);
+  };
+
   const youtubeEmbedSrc = session.youtubeId
-    ? `https://www.youtube.com/embed/${session.youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1`
+    ? `https://www.youtube.com/embed/${session.youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&playsinline=1`
     : null;
+
+  const playedPct =
+    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
   return (
     <div className="space-y-4">
@@ -427,19 +606,53 @@ export function SecureFullscreenPlayer({
             isFullscreen ? "block" : "invisible"
           }`}
         >
-          {session.streamUrl && !session.demoStream ? (
+          {effectiveStreamUrl && !session.demoStream ? (
             <video
               ref={videoRef}
-              src={session.streamUrl}
+              src={effectiveStreamUrl}
               playsInline
+              crossOrigin="anonymous"
               disablePictureInPicture
               disableRemotePlayback
               controlsList="nodownload noplaybackrate noremoteplayback"
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+              onProgress={(e) => {
+                const v = e.currentTarget;
+                if (v.duration > 0 && v.buffered.length > 0) {
+                  const end = v.buffered.end(v.buffered.length - 1);
+                  setBufferedPct(Math.min(100, (end / v.duration) * 100));
+                }
+              }}
+              onTimeUpdate={(e) => {
+                if (!isScrubbing) {
+                  setCurrentTime(e.currentTarget.currentTime);
+                }
+              }}
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                setDuration(v.duration || session.video.durationSec || 180);
+                // Ensure subtitles stay OFF by default unless user turned them on
+                if (v.textTracks && v.textTracks.length > 0) {
+                  for (let i = 0; i < v.textTracks.length; i++) {
+                    v.textTracks[i].mode = subtitlesEnabled ? "showing" : "hidden";
+                  }
+                }
+                if (pendingRestoreRef.current) {
+                  const r = pendingRestoreRef.current;
+                  pendingRestoreRef.current = null;
+                  v.currentTime = r.time;
+                  v.playbackRate = r.rate;
+                  v.muted = r.muted;
+                  if (r.wasPlaying) {
+                    v.play().catch(() => {});
+                  }
+                } else {
+                  v.playbackRate = playbackRate;
+                  v.muted = isMuted;
+                }
+              }}
               onPause={() => setIsPlaying(false)}
               onPlay={() => {
-                if (!isFullscreen && !document.fullscreenElement) {
+                if (!isFullscreen && !document.fullscreenElement && !isPseudoFullscreen) {
                   videoRef.current?.pause();
                   return;
                 }
@@ -448,7 +661,16 @@ export function SecureFullscreenPlayer({
               className={`h-full w-full object-contain ${
                 captureBlackout ? "invisible opacity-0" : ""
               }`}
-            />
+            >
+              {session.subtitleUrl && (
+                <track
+                  kind="subtitles"
+                  src={session.subtitleUrl}
+                  srcLang="id"
+                  label="Indonesia"
+                />
+              )}
+            </video>
           ) : youtubeEmbedSrc ? (
             <>
               <iframe
@@ -462,7 +684,10 @@ export function SecureFullscreenPlayer({
               />
               {/* Transparent click-shield prevents clicking YouTube logo/context menu */}
               <div
-                onClick={togglePlayPause}
+                onClick={() => {
+                  setOpenMenu(null);
+                  togglePlayPause();
+                }}
                 onContextMenu={(e) => e.preventDefault()}
                 className="absolute inset-0 z-10 cursor-pointer"
               />
@@ -474,6 +699,20 @@ export function SecureFullscreenPlayer({
               height={720}
               className="h-full w-full object-contain"
             />
+          )}
+
+          {/* Seek -10s / +10s Center Feedback Pill */}
+          {seekFeedback && (
+            <div className="pointer-events-none absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/80 px-5 py-2.5 font-heading text-lg font-bold tracking-wider text-white ring-1 ring-white/25 backdrop-blur-sm">
+              {seekFeedback}
+            </div>
+          )}
+
+          {/* Subtitle fallback notice if CC toggled ON when no .vtt uploaded */}
+          {subtitlesEnabled && !isYouTube && !session.subtitleUrl && (
+            <div className="pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 bg-black/80 px-3.5 py-1.5 text-center text-xs text-[#FDFDFD] ring-1 ring-white/15">
+              Subtitle (CC) aktif — file .vtt belum diupload untuk video ini.
+            </div>
           )}
 
           {/* Anti-Crop Diagonal Ghost Watermark */}
@@ -564,30 +803,73 @@ export function SecureFullscreenPlayer({
           )}
 
           {/* Custom Fullscreen Controls Bar */}
-          <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-6 pb-5 pt-12">
-            {!isYouTube && (
-              <div className="mb-3 flex items-center gap-3">
-                <span className="font-mono text-xs text-[#FDFDFD]">
-                  {formatClock(currentTime)}
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(duration, 1)}
-                  step={0.5}
-                  value={currentTime}
-                  onChange={handleSeek}
-                  className="h-1.5 flex-1 cursor-pointer accent-[#FF6228]"
-                />
-                <span className="font-mono text-xs text-[#9A9A9A]">
-                  {formatClock(duration)}
-                </span>
-              </div>
-            )}
+          <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-4 pb-4 pt-12 sm:px-6 sm:pb-5">
+            {/* YouTube-Style Draggable / Clickable Scrubber Timeline */}
+            <div className="mb-3 flex items-center gap-3">
+              <span className="font-mono text-xs text-[#FDFDFD]">
+                {formatClock(currentTime)}
+              </span>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div
+                ref={scrubberRef}
+                role="slider"
+                aria-label="Video timeline"
+                aria-valuemin={0}
+                aria-valuemax={Math.max(duration, 1)}
+                aria-valuenow={Math.floor(currentTime)}
+                onPointerDown={handleScrubPointerDown}
+                onPointerMove={handleScrubPointerMove}
+                onPointerUp={handleScrubPointerUp}
+                onPointerLeave={() => {
+                  if (!isScrubbing) setHoverRatio(null);
+                }}
+                className="group relative flex h-5 flex-1 cursor-pointer items-center touch-none"
+              >
+                {/* Hover timestamp tooltip */}
+                {hoverRatio !== null && (
+                  <div
+                    style={{ left: `${hoverRatio * 100}%` }}
+                    className="pointer-events-none absolute -top-7 -translate-x-1/2 bg-black/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-white ring-1 ring-white/20"
+                  >
+                    {formatClock(hoverRatio * duration)}
+                  </div>
+                )}
+
+                {/* Track */}
+                <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/25 transition-all group-hover:h-2">
+                  {/* Buffered bar */}
+                  <div
+                    style={{ width: `${bufferedPct}%` }}
+                    className="absolute inset-y-0 left-0 bg-white/30"
+                  />
+                  {/* Played bar */}
+                  <div
+                    style={{ width: `${playedPct}%` }}
+                    className="absolute inset-y-0 left-0 bg-[#FF6228]"
+                  />
+                </div>
+
+                {/* Draggable thumb dot */}
+                <div
+                  style={{ left: `${playedPct}%` }}
+                  className={`pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-[#FF6228] shadow ring-2 ring-white transition-transform ${
+                    isScrubbing
+                      ? "scale-125"
+                      : "scale-0 group-hover:scale-100"
+                  }`}
+                />
+              </div>
+
+              <span className="font-mono text-xs text-[#9A9A9A]">
+                {formatClock(duration)}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Left controls: Play/Pause, -10s, +10s, Volume, Title */}
+              <div className="flex items-center gap-1.5 sm:gap-2.5">
                 <button
+                  type="button"
                   onClick={togglePlayPause}
                   className="flex h-10 w-10 items-center justify-center bg-[#FDFDFD] text-[#060606] transition hover:bg-[#E5E5E5] cursor-pointer"
                   aria-label={isPlaying ? "Pause" : "Play"}
@@ -600,8 +882,31 @@ export function SecureFullscreenPlayer({
                 </button>
 
                 <button
+                  type="button"
+                  onClick={() => seekBy(-10)}
+                  className="flex h-9 items-center gap-1 px-2 text-xs font-bold text-[#FDFDFD] transition hover:bg-white/15 cursor-pointer"
+                  aria-label="Rewind 10 seconds"
+                  title="Mundur 10 detik (J / ←)"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span className="font-mono text-[11px]">10</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => seekBy(10)}
+                  className="flex h-9 items-center gap-1 px-2 text-xs font-bold text-[#FDFDFD] transition hover:bg-white/15 cursor-pointer"
+                  aria-label="Forward 10 seconds"
+                  title="Maju 10 detik (L / →)"
+                >
+                  <span className="font-mono text-[11px]">10</span>
+                  <RotateCw className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
                   onClick={toggleMute}
-                  className="p-2 text-[#FDFDFD] hover:bg-white/10 cursor-pointer"
+                  className="p-2 text-[#FDFDFD] hover:bg-white/15 cursor-pointer"
                   aria-label={isMuted ? "Unmute" : "Mute"}
                 >
                   {isMuted ? (
@@ -611,24 +916,132 @@ export function SecureFullscreenPlayer({
                   )}
                 </button>
 
-                <div className="ml-2 hidden sm:block">
+                <div className="ml-1 hidden md:block">
                   <p className="font-heading text-sm font-bold uppercase text-white">
                     {session.video.title}
                   </p>
                   <p className="text-[11px] text-[#9A9A9A]">
                     Licensed to {session.watermark.email} ·{" "}
-                    {session.video.resolution}
+                    {activeSource?.label || session.video.resolution}
                   </p>
                 </div>
               </div>
 
-              <button
-                onClick={exitFullscreen}
-                className="font-heading flex items-center gap-1.5 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20 cursor-pointer"
-              >
-                <Minimize2 className="h-4 w-4" />
-                <span>Exit Fullscreen</span>
-              </button>
+              {/* Right controls: CC Subtitle (Default OFF), Speed, Resolution, Exit */}
+              <div className="relative flex items-center gap-1.5 sm:gap-2">
+                {/* Auto Subtitle Toggle (Default OFF) */}
+                <button
+                  type="button"
+                  onClick={handleToggleSubtitles}
+                  aria-pressed={subtitlesEnabled}
+                  title="Subtitle / CC (Default OFF)"
+                  className={`font-heading inline-flex items-center gap-1.5 border px-2.5 py-2 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                    subtitlesEnabled
+                      ? "border-[#FF6228] bg-[#FF6228] text-white"
+                      : "border-white/25 bg-white/10 text-[#C4C4C4] hover:border-white hover:text-white"
+                  }`}
+                >
+                  <Subtitles className="h-3.5 w-3.5" />
+                  <span>CC</span>
+                </button>
+
+                {/* Playback Speed Menu */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenMenu((m) => (m === "speed" ? null : "speed"))
+                    }
+                    className="font-heading inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-2.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white hover:border-white cursor-pointer"
+                    title="Playback Speed"
+                  >
+                    <Gauge className="h-3.5 w-3.5 text-[#FF6228]" />
+                    <span className="font-mono">{playbackRate}x</span>
+                  </button>
+
+                  {openMenu === "speed" && (
+                    <div className="absolute bottom-11 right-0 z-50 w-28 border border-white/20 bg-[#111111] py-1 shadow-2xl">
+                      <p className="border-b border-white/10 px-3 py-1.5 font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
+                        Speed
+                      </p>
+                      {SPEED_OPTIONS.map((rate) => (
+                        <button
+                          key={rate}
+                          type="button"
+                          onClick={() => handleSpeedChange(rate)}
+                          className={`flex w-full items-center justify-between px-3 py-1.5 font-mono text-xs transition cursor-pointer ${
+                            playbackRate === rate
+                              ? "bg-[#FF6228] font-bold text-white"
+                              : "text-[#FDFDFD] hover:bg-white/10"
+                          }`}
+                        >
+                          <span>{rate}x</span>
+                          {rate === 1 && (
+                            <span className="text-[9px] uppercase opacity-75">
+                              Normal
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Resolution Selector */}
+                {availableSources.length > 0 && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenMenu((m) => (m === "quality" ? null : "quality"))
+                      }
+                      className="font-heading inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-2.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white hover:border-white cursor-pointer"
+                      title="Pilih Resolusi Video"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-[#FF6228]" />
+                      <span className="max-w-[90px] truncate">
+                        {activeSource?.label || session.video.resolution}
+                      </span>
+                    </button>
+
+                    {openMenu === "quality" && (
+                      <div className="absolute bottom-11 right-0 z-50 w-48 border border-white/20 bg-[#111111] py-1 shadow-2xl">
+                        <p className="border-b border-white/10 px-3 py-1.5 font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
+                          Resolusi Video
+                        </p>
+                        {availableSources.map((src, idx) => (
+                          <button
+                            key={`${src.label}-${idx}`}
+                            type="button"
+                            onClick={() => handleQualityChange(idx)}
+                            className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition cursor-pointer ${
+                              activeSourceIdx === idx
+                                ? "bg-[#FF6228] font-bold text-white"
+                                : "text-[#FDFDFD] hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="truncate">{src.label}</span>
+                            {src.isDefault && (
+                              <span className="shrink-0 bg-black/30 px-1.5 py-0.5 text-[9px] uppercase">
+                                Default
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={exitFullscreen}
+                  className="font-heading flex items-center gap-1.5 border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20 cursor-pointer"
+                >
+                  <Minimize2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Exit Fullscreen</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -688,7 +1101,7 @@ export function SecureFullscreenPlayer({
               {isYouTube
                 ? "YouTube Teaser (Demo)"
                 : session.driver === "blob"
-                ? "Cloud Vault (Blob)"
+                ? `Cloud Vault (${activeSource?.label || session.video.resolution})`
                 : session.driver}
             </strong>
           </span>

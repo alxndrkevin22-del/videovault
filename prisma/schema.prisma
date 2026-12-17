@@ -38,6 +38,8 @@ model Video {
   priceIdr     Int
   thumbnailUrl String
   storageKey   String
+  videoSources String?       // JSON array of { label, url, fileSizeMb?, isDefault? }
+  subtitleUrl  String?       // Optional WebVTT (.vtt) subtitle URL
   youtubeId    String?
   shortCode    String?       @unique
   shortClicks  Int           @default(0)

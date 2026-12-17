@@ -4,6 +4,17 @@ import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { extractYouTubeId, requireAdmin, slugify } from "@/lib/admin";
+import {
+  getDefaultVideoSource,
+  normalizeVideoSources,
+} from "@/lib/video-sources";
+
+const videoSourceSchema = z.object({
+  label: z.string().trim().min(1),
+  url: z.string().trim().min(1),
+  fileSizeMb: z.number().optional(),
+  isDefault: z.boolean().optional(),
+});
 
 const createVideoSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters"),
@@ -16,6 +27,8 @@ const createVideoSchema = z.object({
   resolution: z.string().trim().default("4K UHD · Special"),
   thumbnailUrl: z.string().trim().min(1, "Thumbnail URL is required"),
   storageKey: z.string().trim().optional(),
+  videoSources: z.array(videoSourceSchema).optional(),
+  subtitleUrl: z.string().trim().nullable().optional(),
   youtubeUrlOrId: z.string().trim().optional(),
   shortCode: z.string().trim().max(32).optional(),
   isPublished: z.boolean().default(true),
@@ -54,6 +67,11 @@ export async function POST(request: Request) {
       ? `${rawShort}-${crypto.randomBytes(1).toString("hex")}`
       : rawShort;
 
+    const normalizedSources = data.videoSources
+      ? normalizeVideoSources(data.videoSources)
+      : [];
+    const defaultSource = getDefaultVideoSource(normalizedSources);
+
     const video = await prisma.video.create({
       data: {
         slug,
@@ -63,10 +81,18 @@ export async function POST(request: Request) {
         category: data.category,
         priceIdr: data.priceIdr,
         durationSec: data.durationMin * 60,
-        fileSizeMb: Math.max(1, Math.round(data.fileSizeGb * 1000)),
-        resolution: data.resolution,
+        fileSizeMb: defaultSource?.fileSizeMb
+          ? Math.max(1, Math.round(defaultSource.fileSizeMb))
+          : Math.max(1, Math.round(data.fileSizeGb * 1000)),
+        resolution: defaultSource?.label || data.resolution,
         thumbnailUrl: data.thumbnailUrl,
-        storageKey: data.storageKey || `videos/${slug}.mp4`,
+        storageKey:
+          defaultSource?.url || data.storageKey || `videos/${slug}.mp4`,
+        videoSources:
+          normalizedSources.length > 0
+            ? JSON.stringify(normalizedSources)
+            : null,
+        subtitleUrl: data.subtitleUrl || null,
         youtubeId: extractYouTubeId(data.youtubeUrlOrId),
         shortCode,
         isPublished: data.isPublished,

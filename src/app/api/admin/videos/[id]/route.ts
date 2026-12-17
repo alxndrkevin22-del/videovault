@@ -3,6 +3,17 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { extractYouTubeId, requireAdmin, slugify } from "@/lib/admin";
+import {
+  getDefaultVideoSource,
+  normalizeVideoSources,
+} from "@/lib/video-sources";
+
+const videoSourceSchema = z.object({
+  label: z.string().trim().min(1),
+  url: z.string().trim().min(1),
+  fileSizeMb: z.number().optional(),
+  isDefault: z.boolean().optional(),
+});
 
 const patchSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters").optional(),
@@ -15,6 +26,8 @@ const patchSchema = z.object({
   resolution: z.string().trim().min(1).optional(),
   thumbnailUrl: z.string().trim().min(1, "Thumbnail URL is required").optional(),
   storageKey: z.string().trim().min(1).optional(),
+  videoSources: z.array(videoSourceSchema).optional(),
+  subtitleUrl: z.string().trim().nullable().optional(),
   youtubeUrlOrId: z.string().trim().optional(),
   shortCode: z.string().trim().min(2).max(32).optional(),
   isPublished: z.boolean().optional(),
@@ -51,6 +64,8 @@ export async function PATCH(
     resolution?: string;
     thumbnailUrl?: string;
     storageKey?: string;
+    videoSources?: string | null;
+    subtitleUrl?: string | null;
     youtubeId?: string | null;
     shortCode?: string;
     isPublished?: boolean;
@@ -66,6 +81,22 @@ export async function PATCH(
   if (d.resolution !== undefined) updateData.resolution = d.resolution;
   if (d.thumbnailUrl !== undefined) updateData.thumbnailUrl = d.thumbnailUrl;
   if (d.storageKey !== undefined) updateData.storageKey = d.storageKey;
+  if (d.videoSources !== undefined) {
+    const normalizedSources = normalizeVideoSources(d.videoSources);
+    const defaultSource = getDefaultVideoSource(normalizedSources);
+    updateData.videoSources =
+      normalizedSources.length > 0 ? JSON.stringify(normalizedSources) : null;
+    if (defaultSource) {
+      updateData.storageKey = defaultSource.url;
+      updateData.resolution = defaultSource.label;
+      if (defaultSource.fileSizeMb) {
+        updateData.fileSizeMb = Math.max(1, Math.round(defaultSource.fileSizeMb));
+      }
+    }
+  }
+  if (d.subtitleUrl !== undefined) {
+    updateData.subtitleUrl = d.subtitleUrl || null;
+  }
   if (d.youtubeUrlOrId !== undefined) {
     updateData.youtubeId = d.youtubeUrlOrId === "" ? null : extractYouTubeId(d.youtubeUrlOrId);
   }

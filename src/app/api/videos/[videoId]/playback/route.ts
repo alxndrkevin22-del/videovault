@@ -5,6 +5,7 @@ import path from "path";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { generateSignedVideoUrl } from "@/lib/storage";
+import { getDefaultVideoSource, parseVideoSources } from "@/lib/video-sources";
 
 export async function POST(
   request: Request,
@@ -63,13 +64,34 @@ export async function POST(
       issuedAt: new Date().toISOString(),
     };
 
+    const parsedSources = parseVideoSources(video.videoSources);
+    const defaultSource = getDefaultVideoSource(parsedSources);
+
     const videoPayload = {
       id: video.id,
       title: video.title,
       subtitle: video.subtitle,
-      resolution: video.resolution,
+      resolution: defaultSource?.label || video.resolution,
       durationSec: video.durationSec,
     };
+
+    if (parsedSources.length > 0 && defaultSource) {
+      return NextResponse.json({
+        streamUrl: defaultSource.url,
+        sources: parsedSources.map((s) => ({
+          label: s.label,
+          url: s.url,
+          isDefault: Boolean(s.isDefault),
+        })),
+        subtitleUrl: video.subtitleUrl || null,
+        youtubeId: null,
+        demoStream: false,
+        expiresAt: new Date(Date.now() + 300_000).toISOString(),
+        driver: "blob",
+        video: videoPayload,
+        watermark: watermarkPayload,
+      });
+    }
 
     if (
       video.storageKey.startsWith("https://") ||
@@ -77,6 +99,14 @@ export async function POST(
     ) {
       return NextResponse.json({
         streamUrl: video.storageKey,
+        sources: [
+          {
+            label: video.resolution,
+            url: video.storageKey,
+            isDefault: true,
+          },
+        ],
+        subtitleUrl: video.subtitleUrl || null,
         youtubeId: null,
         demoStream: false,
         expiresAt: new Date(Date.now() + 300_000).toISOString(),
@@ -104,6 +134,16 @@ export async function POST(
 
     return NextResponse.json({
       streamUrl: hasPhysicalLocalFile ? signed.url : null,
+      sources: hasPhysicalLocalFile
+        ? [
+            {
+              label: video.resolution,
+              url: signed.url,
+              isDefault: true,
+            },
+          ]
+        : [],
+      subtitleUrl: video.subtitleUrl || null,
       youtubeId: !hasPhysicalLocalFile ? video.youtubeId : null,
       demoStream: !hasPhysicalLocalFile && !video.youtubeId,
       expiresAt: signed.expiresAt,

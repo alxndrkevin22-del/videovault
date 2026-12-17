@@ -5,6 +5,10 @@ import { Check, Download, Loader2 } from "lucide-react";
 
 interface DownloadAuthResponse {
   filenameBase: string;
+  downloadSource?: {
+    label: string;
+    url: string;
+  } | null;
   video: {
     id: string;
     title: string;
@@ -227,9 +231,25 @@ export function DownloadWatermarkedButton({ videoId }: { videoId: string }) {
         return;
       }
 
+      const authData = data as DownloadAuthResponse;
+      if (authData.downloadSource?.url) {
+        const a = document.createElement("a");
+        a.href = authData.downloadSource.url;
+        a.download = `${authData.filenameBase}-${authData.downloadSource.label.replace(/\s+/g, "-")}.mp4`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setStatus("done");
+        setTimeout(() => setStatus("idle"), 2500);
+        return;
+      }
+
       setStatus("encoding");
       const { blob, ext } = await generateWatermarkedDemoVideo(
-        data as DownloadAuthResponse,
+        authData,
         (pct) => setProgress(pct)
       );
 
