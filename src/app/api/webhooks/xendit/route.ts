@@ -27,7 +27,10 @@ export async function POST(request: Request) {
     });
 
     if (!order) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      return NextResponse.json(
+        { received: true, ignored: "order_not_found" },
+        { status: 200 }
+      );
     }
 
     if (
