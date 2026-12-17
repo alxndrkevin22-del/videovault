@@ -12,7 +12,7 @@ interface PublicBgmSettings {
 }
 
 const DEFAULT_PUBLIC_BGM: PublicBgmSettings = {
-  bgmEnabled: true,
+  bgmEnabled: false,
   bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
   bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
   bgmAudioUrl:
@@ -37,7 +37,7 @@ export function NavbarPromoPlayer() {
       if (!res.ok) return;
       const data = await res.json();
       setSettings({
-        bgmEnabled: data.bgmEnabled ?? true,
+        bgmEnabled: Boolean(data.bgmEnabled),
         bgmCaption: data.bgmCaption || DEFAULT_PUBLIC_BGM.bgmCaption,
         bgmTitle: data.bgmTitle || DEFAULT_PUBLIC_BGM.bgmTitle,
         bgmAudioUrl: data.bgmAudioUrl || null,

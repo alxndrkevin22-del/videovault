@@ -13,7 +13,7 @@ export interface SiteSettingsData {
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
-  bgmEnabled: true,
+  bgmEnabled: false,
   bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
   bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
   bgmAudioUrl:

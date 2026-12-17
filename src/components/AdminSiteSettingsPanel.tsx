@@ -26,7 +26,7 @@ interface SiteSettingsForm {
 }
 
 const DEFAULT_FORM: SiteSettingsForm = {
-  bgmEnabled: true,
+  bgmEnabled: false,
   bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
   bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
   bgmAudioUrl:
