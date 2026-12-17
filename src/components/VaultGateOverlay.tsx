@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RefreshCw, Wrench } from "lucide-react";
+import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
 
 export interface InitialMaintenanceState {
   maintenanceEnabled: boolean;
@@ -12,8 +12,11 @@ export interface InitialMaintenanceState {
   maintenanceActive: boolean;
 }
 
+type SplashPhase = "intro" | "spinning" | "unlocked" | "opening" | "done";
+
 const SPLASH_SEEN_KEY = "hahaha_vault_intro_seen";
 const LOGO_URL = "https://hahahacorp.com/wp-content/uploads/2024/03/Logo-3-1.png";
+const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 
 function formatCountdownParts(remainingMs: number) {
   const totalSec = Math.max(0, Math.floor(remainingMs / 1000));
@@ -46,6 +49,184 @@ function formatWibTime(iso: string): string {
   }
 }
 
+function VaultWheelGraphic({
+  status,
+  className = "",
+}: {
+  status: "spinning" | "unlocked" | "locked";
+  className?: string;
+}) {
+  const ringColor =
+    status === "unlocked"
+      ? "#10B981"
+      : status === "locked"
+      ? "#EF4444"
+      : "#FF6228";
+
+  const boltOffset = status === "unlocked" ? 10 : 0;
+  const wheelAnimClass =
+    status === "locked"
+      ? "animate-vault-wheel-locked"
+      : "animate-vault-wheel-unlock";
+
+  return (
+    <div className={`relative flex items-center justify-center ${className}`}>
+      {/* Soft radial glow matching state */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute h-32 w-32 rounded-full blur-[48px] transition-colors duration-500 sm:h-40 sm:w-40"
+        style={{ backgroundColor: `${ringColor}33` }}
+      />
+
+      <svg
+        viewBox="0 0 180 180"
+        className="relative h-28 w-28 drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] sm:h-36 sm:w-36"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id="vaultBezel" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stopColor="#2A2A2A" />
+            <stop offset="70%" stopColor="#141414" />
+            <stop offset="100%" stopColor="#090909" />
+          </radialGradient>
+          <linearGradient id="steelRim" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#6B6B6B" />
+            <stop offset="50%" stopColor="#2B2B2B" />
+            <stop offset="100%" stopColor="#555555" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer brushed steel bezel */}
+        <circle
+          cx="90"
+          cy="90"
+          r="82"
+          fill="url(#vaultBezel)"
+          stroke="url(#steelRim)"
+          strokeWidth="4"
+        />
+
+        {/* 24 combination dial tick marks */}
+        {DIAL_TICKS.map((deg) => {
+          const major = deg % 90 === 0;
+          return (
+            <line
+              key={deg}
+              x1="90"
+              y1="14"
+              x2="90"
+              y2={major ? "22" : "18"}
+              stroke={major ? "#D4D4D4" : "#555555"}
+              strokeWidth={major ? "2" : "1.2"}
+              transform={`rotate(${deg} 90 90)`}
+            />
+          );
+        })}
+
+        {/* 4 sliding locking bolts (retract inward when unlocked) */}
+        {/* Top bolt */}
+        <rect
+          x="85"
+          y={4 + boltOffset}
+          width="10"
+          height="14"
+          rx="2"
+          fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
+          className="transition-all duration-500 ease-out"
+        />
+        {/* Bottom bolt */}
+        <rect
+          x="85"
+          y={162 - boltOffset}
+          width="10"
+          height="14"
+          rx="2"
+          fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
+          className="transition-all duration-500 ease-out"
+        />
+        {/* Left bolt */}
+        <rect
+          x={4 + boltOffset}
+          y="85"
+          width="14"
+          height="10"
+          rx="2"
+          fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
+          className="transition-all duration-500 ease-out"
+        />
+        {/* Right bolt */}
+        <rect
+          x={162 - boltOffset}
+          y="85"
+          width="14"
+          height="10"
+          rx="2"
+          fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
+          className="transition-all duration-500 ease-out"
+        />
+
+        {/* Glowing status ring */}
+        <circle
+          cx="90"
+          cy="90"
+          r="60"
+          fill="none"
+          stroke={ringColor}
+          strokeWidth="2.5"
+          strokeOpacity="0.9"
+          className="transition-colors duration-500"
+        />
+
+        {/* Rotating 4-spoke vault handle wheel + hubcap */}
+        <g className={wheelAnimClass} style={{ transformOrigin: "90px 90px" }}>
+          <circle
+            cx="90"
+            cy="90"
+            r="46"
+            fill="none"
+            stroke="url(#steelRim)"
+            strokeWidth="7"
+          />
+          <line
+            x1="90"
+            y1="44"
+            x2="90"
+            y2="136"
+            stroke="#5A5A5A"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <line
+            x1="44"
+            y1="90"
+            x2="136"
+            y2="90"
+            stroke="#5A5A5A"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          {/* Handle grips at spoke tips */}
+          <circle cx="90" cy="44" r="5" fill="#D4D4D4" />
+          <circle cx="90" cy="136" r="5" fill="#D4D4D4" />
+          <circle cx="44" cy="90" r="5" fill="#D4D4D4" />
+          <circle cx="136" cy="90" r="5" fill="#D4D4D4" />
+
+          {/* Center hubcap */}
+          <circle
+            cx="90"
+            cy="90"
+            r="18"
+            fill="#171717"
+            stroke="url(#steelRim)"
+            strokeWidth="3"
+          />
+          <circle cx="90" cy="90" r="6" fill={ringColor} className="transition-colors duration-500" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 export function VaultGateOverlay({
   initialMaintenance,
 }: {
@@ -60,8 +241,8 @@ export function VaultGateOverlay({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checkingStatus, setCheckingStatus] = useState(false);
 
-  const [splashPhase, setSplashPhase] = useState<"playing" | "exiting" | "done">(
-    () => (isBypassPath || initialMaintenance.maintenanceActive ? "done" : "playing")
+  const [splashPhase, setSplashPhase] = useState<SplashPhase>(() =>
+    isBypassPath || initialMaintenance.maintenanceActive ? "done" : "intro"
   );
 
   const fetchMaintenanceStatus = useCallback(async () => {
@@ -122,7 +303,7 @@ export function VaultGateOverlay({
     fetchMaintenanceStatus,
   ]);
 
-  // Fast entry splash animation once per browser tab session
+  // 5.8s mechanical vault entry animation once per browser tab session
   useLayoutEffect(() => {
     if (isBypassPath || maintenance.maintenanceActive) {
       setSplashPhase("done");
@@ -138,11 +319,16 @@ export function VaultGateOverlay({
       // ignore storage errors in private mode
     }
 
-    const exitTimer = setTimeout(() => setSplashPhase("exiting"), 1550);
-    const doneTimer = setTimeout(() => setSplashPhase("done"), 1850);
+    const t1 = setTimeout(() => setSplashPhase("spinning"), 1000);
+    const t2 = setTimeout(() => setSplashPhase("unlocked"), 3200);
+    const t3 = setTimeout(() => setSplashPhase("opening"), 3800);
+    const t4 = setTimeout(() => setSplashPhase("done"), 5800);
+
     return () => {
-      clearTimeout(exitTimer);
-      clearTimeout(doneTimer);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
     };
   }, [isBypassPath, maintenance.maintenanceActive]);
 
@@ -174,109 +360,113 @@ export function VaultGateOverlay({
         role="dialog"
         aria-modal="true"
         aria-label="Server Maintenance"
-        className="fixed inset-0 z-[100] flex flex-col items-center justify-between bg-[#000000] hc-techgrid px-6 py-10 text-[#FDFDFD]"
+        className="fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-y-auto bg-[#000000] px-4 py-6 text-[#FDFDFD] sm:px-6 sm:py-8"
       >
+        {/* Closed brushed-steel split vault doors */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          className="animate-vault-door-jammed pointer-events-none fixed inset-0 flex"
         >
-          <div className="h-72 w-72 rounded-full bg-[#FF6228]/15 blur-[110px]" />
+          <div className="relative h-full w-1/2 border-r border-white/15 bg-gradient-to-br from-[#141414] via-[#0B0B0B] to-[#050505] hc-techgrid">
+            <span className="absolute left-4 top-6 h-2 w-2 rounded-full bg-white/15" />
+            <span className="absolute left-4 bottom-6 h-2 w-2 rounded-full bg-white/15" />
+          </div>
+          <div className="relative h-full w-1/2 border-l border-black bg-gradient-to-bl from-[#141414] via-[#0B0B0B] to-[#050505] hc-techgrid">
+            <span className="absolute right-4 top-6 h-2 w-2 rounded-full bg-white/15" />
+            <span className="absolute right-4 bottom-6 h-2 w-2 rounded-full bg-white/15" />
+          </div>
         </div>
 
-        {/* Top status pill */}
-        <div className="relative z-10 inline-flex items-center gap-2 border border-white/15 bg-white/5 px-4 py-1.5 backdrop-blur-sm">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF6228]" />
-          <span className="font-heading text-[11px] font-bold uppercase tracking-[0.2em] text-[#FDFDFD]">
-            SERVER MAINTENANCE · TEMPORARILY OFFLINE
-          </span>
-        </div>
+        {/* Top status pill + Brand lockup */}
+        <div className="relative z-10 flex flex-col items-center gap-4 pt-1">
+          <div className="inline-flex items-center gap-2 border border-red-500/35 bg-red-500/10 px-3.5 py-1.5 backdrop-blur-sm">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+            <span className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-red-200 sm:text-[11px]">
+              VAULT LOCKED · SERVER MAINTENANCE
+            </span>
+          </div>
 
-        {/* Center lockup + countdown */}
-        <div className="relative z-10 flex max-w-xl flex-col items-center text-center">
-          <div className="flex items-center justify-center gap-4 sm:gap-5">
+          <div className="flex items-center justify-center gap-3 sm:gap-4">
             <img
               src={LOGO_URL}
               alt="HAHAHA Corp"
-              className="h-11 w-auto object-contain sm:h-14"
+              className="h-8 w-auto object-contain sm:h-11"
             />
-            <span className="h-8 w-[2px] bg-[#FF6228] sm:h-10" />
-            <span className="font-heading text-xl font-bold uppercase tracking-[0.24em] text-[#FDFDFD] sm:text-3xl">
+            <span className="h-6 w-[2px] bg-[#FF6228] sm:h-8" />
+            <span className="font-heading text-base font-bold uppercase tracking-[0.24em] text-[#FDFDFD] sm:text-2xl">
               DIGITAL VAULT
             </span>
           </div>
+        </div>
 
-          <div className="mt-8 inline-flex items-center gap-2 text-[#FF6228]">
-            <Wrench className="h-4 w-4" />
-            <span className="font-heading text-xs font-bold uppercase tracking-[0.18em]">
-              WEBSITE SEDANG DALAM PEMELIHARAAN
-            </span>
+        {/* Center locked vault wheel + "Sorry, we'll be back in" countdown */}
+        <div className="relative z-10 my-4 flex w-full max-w-lg flex-col items-center text-center">
+          <VaultWheelGraphic status="locked" />
+
+          <div className="animate-vault-text-reveal mt-5 flex items-center gap-2 text-red-400">
+            <Lock className="h-3.5 w-3.5" />
+            <p className="font-heading text-lg font-bold uppercase tracking-[0.14em] text-[#FDFDFD] sm:text-2xl">
+              {parts ? "Sorry, we'll be back in" : "Sorry, we'll be back soon"}
+            </p>
           </div>
 
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
-            {maintenance.maintenanceMessage}
-          </p>
-
           {parts ? (
-            <div className="mt-7 w-full max-w-md border border-white/15 bg-white/[0.04] px-5 py-6 backdrop-blur-md">
-              <p className="font-heading text-[10px] font-bold uppercase tracking-[0.22em] text-white/50">
-                PERKIRAAN WAKTU AKTIF KEMBALI
-              </p>
-
-              <div className="mt-4 flex items-center justify-center gap-2.5 sm:gap-4 tabular-nums">
+            <div className="mt-4 w-full max-w-md border border-white/15 bg-black/70 px-4 py-5 backdrop-blur-md sm:px-6">
+              <div className="flex items-center justify-center gap-2 sm:gap-3.5 tabular-nums">
                 {parts.days > 0 && (
                   <>
-                    <div className="flex min-w-[56px] flex-col items-center border border-white/10 bg-black/60 px-3 py-2.5">
+                    <div className="flex min-w-[52px] flex-col items-center border border-white/10 bg-white/[0.04] px-2.5 py-2 sm:min-w-[64px]">
                       <span className="font-heading text-2xl font-bold text-[#FDFDFD] sm:text-4xl">
                         {String(parts.days).padStart(2, "0")}
                       </span>
-                      <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                      <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
                         HARI
                       </span>
                     </div>
-                    <span className="font-heading text-2xl font-bold text-[#FF6228]">
+                    <span className="font-heading text-xl font-bold text-[#FF6228] sm:text-2xl">
                       :
                     </span>
                   </>
                 )}
 
-                <div className="flex min-w-[60px] flex-col items-center border border-white/10 bg-black/60 px-3 py-2.5 sm:min-w-[74px]">
+                <div className="flex min-w-[54px] flex-col items-center border border-white/10 bg-white/[0.04] px-2.5 py-2 sm:min-w-[70px]">
                   <span className="font-heading text-2xl font-bold text-[#FDFDFD] sm:text-4xl">
                     {parts.hours}
                   </span>
-                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
                     JAM
                   </span>
                 </div>
 
-                <span className="font-heading text-2xl font-bold text-[#FF6228]">
+                <span className="font-heading text-xl font-bold text-[#FF6228] sm:text-2xl">
                   :
                 </span>
 
-                <div className="flex min-w-[60px] flex-col items-center border border-white/10 bg-black/60 px-3 py-2.5 sm:min-w-[74px]">
+                <div className="flex min-w-[54px] flex-col items-center border border-white/10 bg-white/[0.04] px-2.5 py-2 sm:min-w-[70px]">
                   <span className="font-heading text-2xl font-bold text-[#FDFDFD] sm:text-4xl">
                     {parts.minutes}
                   </span>
-                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
                     MENIT
                   </span>
                 </div>
 
-                <span className="font-heading text-2xl font-bold text-[#FF6228]">
+                <span className="font-heading text-xl font-bold text-[#FF6228] sm:text-2xl">
                   :
                 </span>
 
-                <div className="flex min-w-[60px] flex-col items-center border border-white/10 bg-black/60 px-3 py-2.5 sm:min-w-[74px]">
+                <div className="flex min-w-[54px] flex-col items-center border border-white/10 bg-white/[0.04] px-2.5 py-2 sm:min-w-[70px]">
                   <span className="font-heading text-2xl font-bold text-[#FF6228] sm:text-4xl">
                     {parts.seconds}
                   </span>
-                  <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
                     DETIK
                   </span>
                 </div>
               </div>
 
               {targetWib && (
-                <p className="mt-4 text-xs text-white/60">
+                <p className="mt-3 text-[11px] text-white/55">
                   Estimasi aktif kembali:{" "}
                   <span className="font-semibold text-[#FDFDFD]">
                     {targetWib}
@@ -285,15 +475,12 @@ export function VaultGateOverlay({
               )}
             </div>
           ) : (
-            <div className="mt-7 border border-white/15 bg-white/[0.04] px-6 py-5 backdrop-blur-md">
-              <p className="text-xs text-white/70">
-                Estimasi selesai akan segera diumumkan.
-              </p>
+            <div className="mt-4 border border-white/15 bg-black/70 px-5 py-4 backdrop-blur-md">
               <button
                 type="button"
                 onClick={fetchMaintenanceStatus}
                 disabled={checkingStatus}
-                className="font-heading mt-4 inline-flex items-center gap-2 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#FDFDFD] transition hover:border-[#FF6228] hover:bg-[#FF6228] disabled:opacity-60 cursor-pointer"
+                className="font-heading inline-flex items-center gap-2 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#FDFDFD] transition hover:border-[#FF6228] hover:bg-[#FF6228] disabled:opacity-60 cursor-pointer"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
@@ -302,62 +489,124 @@ export function VaultGateOverlay({
               </button>
             </div>
           )}
+
+          <p className="mt-4 max-w-md text-xs leading-relaxed text-white/60 sm:text-sm">
+            {maintenance.maintenanceMessage}
+          </p>
         </div>
 
-        {/* Bottom subtle credit + Admin Sign In */}
-        <div className="relative z-10 flex flex-col items-center gap-2">
-          <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-white/40">
-            powered by alexanderkevin
-          </p>
+        {/* Bottom tiny white credit + Admin Sign In */}
+        <div className="relative z-10 flex flex-col items-center gap-1.5 pt-2">
           <Link
             href="/auth/signin?next=/admin"
             className="text-[10px] uppercase tracking-[0.18em] text-white/30 transition hover:text-white/70"
           >
             Admin Sign In
           </Link>
+          <p className="text-[9px] font-normal tracking-[0.24em] text-white/80">
+            powered by whytemilo22
+          </p>
         </div>
       </div>
     );
   }
 
   if (showSplash) {
+    const isOpening = splashPhase === "opening";
+    const isUnlocked = splashPhase === "unlocked" || isOpening;
+
     return (
       <div
         aria-hidden="true"
-        className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#000000] hc-techgrid px-6 transition-all duration-300 ease-out ${
-          splashPhase === "exiting"
-            ? "pointer-events-none scale-[1.02] opacity-0"
-            : "opacity-100"
+        className={`fixed inset-0 z-[100] overflow-hidden ${
+          isOpening ? "pointer-events-none" : ""
         }`}
       >
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-64 w-64 rounded-full bg-[#FF6228]/15 blur-[100px]" />
+        {/* Left heavy steel vault door */}
+        <div
+          className={`absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-gradient-to-br from-[#161616] via-[#0B0B0B] to-[#040404] hc-techgrid transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+            isOpening ? "-translate-x-full" : "translate-x-0"
+          }`}
+        >
+          <span className="absolute left-5 top-6 h-2.5 w-2.5 rounded-full bg-white/15" />
+          <span className="absolute left-5 bottom-6 h-2.5 w-2.5 rounded-full bg-white/15" />
         </div>
 
-        <div className="relative z-10 flex flex-col items-center">
+        {/* Right heavy steel vault door */}
+        <div
+          className={`absolute inset-y-0 right-0 w-1/2 border-l border-black bg-gradient-to-bl from-[#161616] via-[#0B0B0B] to-[#040404] hc-techgrid transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+            isOpening ? "translate-x-full" : "translate-x-0"
+          }`}
+        >
+          <span className="absolute right-5 top-6 h-2.5 w-2.5 rounded-full bg-white/15" />
+          <span className="absolute right-5 bottom-6 h-2.5 w-2.5 rounded-full bg-white/15" />
+        </div>
+
+        {/* Subtle Skip button */}
+        <button
+          type="button"
+          onClick={() => setSplashPhase("done")}
+          className={`absolute right-5 top-5 z-30 text-[10px] uppercase tracking-[0.2em] text-white/35 transition hover:text-white/80 cursor-pointer ${
+            isOpening ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          Skip →
+        </button>
+
+        {/* Center Brand Lockup + Vault Wheel */}
+        <div
+          className={`relative z-20 flex h-full w-full flex-col items-center justify-center px-6 transition-all duration-500 ${
+            isOpening ? "scale-95 opacity-0" : "scale-100 opacity-100"
+          }`}
+        >
           {/* Logo -> vertical accent divider -> DIGITAL VAULT */}
           <div className="flex items-center justify-center gap-3.5 sm:gap-5">
             <img
               src={LOGO_URL}
               alt="HAHAHA Corp"
-              className="animate-splash-logo h-11 w-auto object-contain sm:h-14"
+              className="animate-splash-logo h-10 w-auto object-contain sm:h-14"
             />
             <span className="animate-splash-divider h-7 w-[2px] bg-[#FF6228] sm:h-9" />
-            <span className="animate-splash-title font-heading text-xl font-bold uppercase tracking-[0.24em] text-[#FDFDFD] sm:text-3xl">
+            <span className="animate-splash-title font-heading text-lg font-bold uppercase tracking-[0.24em] text-[#FDFDFD] sm:text-3xl">
               DIGITAL VAULT
             </span>
           </div>
 
-          {/* Minimal loading bar */}
-          <div className="mt-6 h-[2px] w-40 overflow-hidden bg-white/10">
-            <div className="animate-splash-progress h-full w-full bg-[#FF6228]" />
+          {/* Mechanical Vault Wheel */}
+          <div className="mt-7 sm:mt-8">
+            <VaultWheelGraphic
+              status={isUnlocked ? "unlocked" : "spinning"}
+            />
           </div>
 
-          {/* Small powered-by credit */}
-          <p className="animate-splash-powered mt-4 text-[10px] font-medium uppercase tracking-[0.26em] text-white/45 sm:text-[11px]">
-            powered by alexanderkevin
-          </p>
+          {/* Status indicator */}
+          <div className="mt-6 flex items-center gap-2">
+            {isUnlocked ? (
+              <>
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-emerald-400">
+                  VAULT UNLOCKED
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6228]" />
+                <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-white/65">
+                  VERIFYING VAULT ACCESS...
+                </span>
+              </>
+            )}
+          </div>
         </div>
+
+        {/* Tiny white credit pinned at the very bottom */}
+        <p
+          className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 text-center text-[9px] font-normal tracking-[0.24em] text-white/80 transition-opacity duration-500 ${
+            isOpening ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          powered by whytemilo22
+        </p>
       </div>
     );
   }

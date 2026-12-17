@@ -98,7 +98,7 @@ h4,
   animation: hcReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Branded entry splash choreography */
+/* Branded entry splash & mechanical vault door choreography */
 @keyframes hcSplashLogoIn {
   0% {
     opacity: 0;
@@ -134,7 +134,71 @@ h4,
   }
 }
 
-@keyframes hcSplashPoweredIn {
+@keyframes hcVaultWheelUnlock {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(210deg);
+  }
+  48% {
+    transform: rotate(165deg);
+  }
+  82% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hcVaultWheelLocked {
+  0% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(34deg);
+  }
+  26% {
+    transform: rotate(20deg);
+  }
+  34% {
+    transform: rotate(38deg);
+  }
+  42% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(30deg);
+  }
+  65% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes hcVaultDoorJammed {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes hcVaultTextReveal {
   0% {
     opacity: 0;
     transform: translateY(8px);
@@ -145,34 +209,34 @@ h4,
   }
 }
 
-@keyframes hcSplashProgress {
-  0% {
-    transform: scaleX(0);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-
 .animate-splash-logo {
-  animation: hcSplashLogoIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hcSplashLogoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-splash-divider {
-  animation: hcSplashDividerIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+  animation: hcSplashDividerIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
 }
 
 .animate-splash-title {
-  animation: hcSplashTitleSlide 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+  animation: hcSplashTitleSlide 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
 }
 
-.animate-splash-powered {
-  animation: hcSplashPoweredIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
+.animate-vault-wheel-unlock {
+  transform-origin: center;
+  animation: hcVaultWheelUnlock 2.2s cubic-bezier(0.45, 0, 0.25, 1) 1.0s both;
 }
 
-.animate-splash-progress {
-  transform-origin: left;
-  animation: hcSplashProgress 1.45s cubic-bezier(0.4, 0, 0.2, 1) 0.08s both;
+.animate-vault-wheel-locked {
+  transform-origin: center;
+  animation: hcVaultWheelLocked 2.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.4s infinite;
+}
+
+.animate-vault-door-jammed {
+  animation: hcVaultDoorJammed 0.45s ease-in-out 0.85s 1;
+}
+
+.animate-vault-text-reveal {
+  animation: hcVaultTextReveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
 }
 
 /* Prevent accidental text selection on the secure video player */
