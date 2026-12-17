@@ -443,9 +443,10 @@ export function VaultGateOverlay({
               alt="HAHAHA Corp"
               className="h-8 w-auto object-contain sm:h-11"
             />
-            <span className="h-6 w-[2px] bg-white/80 sm:h-8" />
-            <span className="font-heading text-base font-extrabold uppercase tracking-[0.22em] text-[#FFFFFF] sm:text-2xl">
-              VIDEO VAULT
+            <span className="h-8 w-[1.5px] bg-white/50 sm:h-11" />
+            <span className="font-heading flex flex-col justify-center text-left text-sm font-bold uppercase leading-[1.15] tracking-[0.22em] text-[#FFFFFF] sm:text-xl">
+              <span>DIGITAL</span>
+              <span>VAULT</span>
             </span>
           </div>
         </div>
@@ -704,9 +705,10 @@ export function VaultGateOverlay({
                   : "ml-0 max-w-0 opacity-0"
               }`}
             >
-              <span className="mr-3.5 h-8 w-[2px] shrink-0 bg-white/80 sm:mr-6 sm:h-11" />
-              <span className="font-heading text-2xl font-extrabold uppercase tracking-[0.22em] text-[#FFFFFF] sm:text-4xl">
-                VIDEO VAULT
+              <span className="mr-4 h-10 w-[1.5px] shrink-0 bg-white/50 sm:mr-6 sm:h-14" />
+              <span className="font-heading flex flex-col justify-center text-left text-xl font-bold uppercase leading-[1.15] tracking-[0.22em] text-[#FFFFFF] sm:text-3xl">
+                <span>DIGITAL</span>
+                <span>VAULT</span>
               </span>
             </div>
           </div>
