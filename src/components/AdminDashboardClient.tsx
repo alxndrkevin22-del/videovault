@@ -1675,38 +1675,10 @@ export function AdminDashboardClient({
                     Live Analytics Window
                   </p>
                   <h2 className="font-heading text-base font-bold uppercase tracking-wider sm:text-lg">
-                    {revAnalyticsTier === "pro"
-                      ? "Analisa Revenue Pro"
-                      : "Analisa Revenue Lite — Efek Promo & Performa Talent"}
+                    ANALYTIC CENTRE
                   </h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Lite / Pro Mode Switch */}
-                  <div className="flex border border-white/25 bg-black p-0.5 text-[10px]">
-                    <button
-                      type="button"
-                      onClick={() => setRevAnalyticsTier("lite")}
-                      className={`font-heading px-3 py-1 font-bold uppercase cursor-pointer ${
-                        revAnalyticsTier === "lite"
-                          ? "bg-[#FDFDFD] text-[#060606]"
-                          : "text-[#C4C4C4] hover:text-white"
-                      }`}
-                    >
-                      Lite
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRevAnalyticsTier("pro")}
-                      className={`font-heading px-3 py-1 font-bold uppercase cursor-pointer ${
-                        revAnalyticsTier === "pro"
-                          ? "bg-[#FF6228] text-white"
-                          : "text-[#C4C4C4] hover:text-white"
-                      }`}
-                    >
-                      Pro
-                    </button>
-                  </div>
-
+                <div className="ml-auto flex flex-wrap items-center gap-2.5">
                   {revAnalyticsTier === "lite" && (
                     <>
                   <div className="flex border border-white/20 bg-black p-0.5 text-[10px]">
@@ -1767,6 +1739,34 @@ export function AdminDashboardClient({
                   </button>
                     </>
                   )}
+
+                  {/* Sleek Pill Lite / Pro Switch on Right */}
+                  <div className="inline-flex items-center rounded-full border border-white/15 bg-[#1B1B1B] p-1 shadow-inner">
+                    <button
+                      type="button"
+                      onClick={() => setRevAnalyticsTier("lite")}
+                      className={`font-heading rounded-full px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition-all cursor-pointer ${
+                        revAnalyticsTier === "lite"
+                          ? "bg-[#FDFDFD] text-[#0A0A0A] shadow-sm"
+                          : "text-white/60 hover:text-white"
+                      }`}
+                    >
+                      Lite
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRevAnalyticsTier("pro")}
+                      className={`font-heading inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition-all cursor-pointer ${
+                        revAnalyticsTier === "pro"
+                          ? "bg-gradient-to-r from-[#FF6228] to-[#FF8A3D] text-white shadow-[0_0_16px_rgba(255,98,40,0.55)]"
+                          : "text-white/60 hover:text-white"
+                      }`}
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>Pro</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setActiveKpiPanel("none")}
@@ -1783,7 +1783,7 @@ export function AdminDashboardClient({
                     PRO MODE · WORKSPACE READY
                   </span>
                   <h3 className="font-heading mt-4 text-xl font-bold uppercase text-[#121212]">
-                    Analisa Revenue Pro
+                    Analytic Centre Pro
                   </h3>
                   <p className="mt-2 max-w-md text-xs leading-relaxed text-[#646463]">
                     Slot khusus mode Pro disiapkan kosong dan siap dibangun untuk metrik lanjutan.
