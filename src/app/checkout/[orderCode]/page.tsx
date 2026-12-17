@@ -95,7 +95,13 @@ export default function CheckoutOrderPage() {
       if (action === "pay") {
         clearCart();
         await refreshAuth();
-        router.push(`/library?unlocked=${encodeURIComponent(order.orderCode)}`);
+        if (order.items.length === 1) {
+          router.push(
+            `/watch/${order.items[0].video.id}?unlocked=${encodeURIComponent(order.orderCode)}`
+          );
+        } else {
+          router.push(`/library?unlocked=${encodeURIComponent(order.orderCode)}`);
+        }
       } else {
         setOrder((prev) => (prev ? { ...prev, status: "FAILED" } : prev));
         setProcessing(false);

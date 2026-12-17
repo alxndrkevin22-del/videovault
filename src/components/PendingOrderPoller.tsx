@@ -4,19 +4,26 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
-export function PendingOrderPoller({ orderCode }: { orderCode: string }) {
+export function PendingOrderPoller({
+  orderCode,
+  singleVideoId,
+}: {
+  orderCode: string;
+  singleVideoId?: string | null;
+}) {
   const router = useRouter();
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
     let active = true;
     const startedAt = Date.now();
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
-    const interval = setInterval(async () => {
+    const poll = async () => {
       if (!active) return;
       if (Date.now() - startedAt >= 60_000) {
         setTimedOut(true);
-        clearInterval(interval);
+        if (intervalId) clearInterval(intervalId);
         return;
       }
 
@@ -26,27 +33,49 @@ export function PendingOrderPoller({ orderCode }: { orderCode: string }) {
           { cache: "no-store" }
         );
         if (!res.ok) return;
-        const data = (await res.json()) as { order?: { status?: string } };
+        const data = (await res.json()) as {
+          order?: {
+            status?: string;
+            items?: Array<{ video?: { id?: string }; videoId?: string }>;
+          };
+        };
+
         if (data.order?.status === "PAID") {
-          clearInterval(interval);
-          router.refresh();
+          if (intervalId) clearInterval(intervalId);
+          const resolvedVideoId =
+            singleVideoId ??
+            (data.order.items?.length === 1
+              ? data.order.items[0].videoId || data.order.items[0].video?.id || null
+              : null);
+          if (resolvedVideoId) {
+            router.replace(
+              `/watch/${resolvedVideoId}?unlocked=${encodeURIComponent(orderCode)}`
+            );
+          } else {
+            router.refresh();
+          }
         } else if (
           data.order?.status === "FAILED" ||
           data.order?.status === "EXPIRED"
         ) {
-          clearInterval(interval);
+          if (intervalId) clearInterval(intervalId);
           router.refresh();
         }
       } catch {
         // Ignore transient network errors during polling
       }
-    }, 3000);
+    };
+
+    void poll();
+    intervalId = setInterval(() => {
+      void poll();
+    }, 2000);
 
     return () => {
       active = false;
-      clearInterval(interval);
+      if (intervalId) clearInterval(intervalId);
     };
-  }, [orderCode, router]);
+  }, [orderCode, singleVideoId, router]);
 
   return (
     <div className="mt-6 flex items-center gap-3 border border-amber-500/50 bg-amber-50 px-4 py-3.5 text-sm text-amber-900">
@@ -56,7 +85,9 @@ export function PendingOrderPoller({ orderCode }: { orderCode: string }) {
         sedang dikonfirmasi...{" "}
         {timedOut
           ? "Silakan refresh halaman beberapa saat lagi jika video belum muncul."
-          : "Halaman akan otomatis diperbarui."}
+          : singleVideoId
+            ? "Halaman akan otomatis membuka video kamu."
+            : "Halaman akan otomatis diperbarui."}
       </span>
     </div>
   );

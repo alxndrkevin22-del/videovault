@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Lock } from "lucide-react";
 import {
   SecureFullscreenPlayer,
   type PlaybackSessionData,
@@ -14,6 +14,13 @@ export default function WatchVideoPage() {
   const [session, setSession] = useState<PlaybackSessionData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unlockedOrder, setUnlockedOrder] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUnlockedOrder(
+      new URLSearchParams(window.location.search).get("unlocked")
+    );
+  }, []);
 
   useEffect(() => {
     async function initSession() {
@@ -83,6 +90,18 @@ export default function WatchVideoPage() {
           </div>
         ) : (
           <div>
+            {unlockedOrder && (
+              <div className="mb-5 flex items-center gap-3 border border-emerald-500/40 bg-emerald-950/60 px-4 py-3 text-xs text-emerald-200 sm:text-sm">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>
+                  Pembayaran untuk order{" "}
+                  <strong className="font-mono text-white">
+                    {unlockedOrder}
+                  </strong>{" "}
+                  terkonfirmasi! Video siap ditonton.
+                </span>
+              </div>
+            )}
             <SecureFullscreenPlayer session={session} />
             <div className="mt-6 border-t border-white/10 pt-5">
               <h1 className="font-heading text-2xl font-bold uppercase text-white sm:text-3xl">

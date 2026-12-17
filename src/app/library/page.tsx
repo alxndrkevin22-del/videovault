@@ -39,10 +39,23 @@ export default async function LibraryPage({
     unlockedOrder
       ? prisma.order.findFirst({
           where: { orderCode: unlockedOrder, userId: user.id },
-          select: { status: true },
+          select: {
+            status: true,
+            items: { select: { videoId: true } },
+          },
         })
       : Promise.resolve(null),
   ]);
+
+  if (
+    unlockedOrder &&
+    targetOrder?.status === "PAID" &&
+    targetOrder.items.length === 1
+  ) {
+    redirect(
+      `/watch/${targetOrder.items[0].videoId}?unlocked=${encodeURIComponent(unlockedOrder)}`
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -76,7 +89,12 @@ export default async function LibraryPage({
       </div>
 
       {unlockedOrder && targetOrder?.status === "PENDING" && (
-        <PendingOrderPoller orderCode={unlockedOrder} />
+        <PendingOrderPoller
+          orderCode={unlockedOrder}
+          singleVideoId={
+            targetOrder.items.length === 1 ? targetOrder.items[0].videoId : null
+          }
+        />
       )}
 
       {unlockedOrder && targetOrder?.status !== "PENDING" && (
