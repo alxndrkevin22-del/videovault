@@ -8,7 +8,15 @@ export const dynamic = "force-dynamic";
 const profileSchema = z.object({
   gender: z.string().trim().max(40).optional(),
   domicile: z.string().trim().max(80).optional(),
-  ageGroup: z.enum(["Anak-anak", "Remaja", "Dewasa", "Lansia"]).optional(),
+  ageGroup: z
+    .enum([
+      "Gen Alpha",
+      "Kaum Gen Z",
+      "Milenial Gank",
+      "Budak Korporat",
+      "Menolak Tua",
+    ])
+    .optional(),
 });
 
 export async function PATCH(request: Request) {

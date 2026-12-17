@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Loader2, MapPin, Sparkles, X } from "lucide-react";
 import { useApp } from "./AppContext";
+import { INDONESIA_CITIES } from "@/lib/indonesia-cities";
 
 const GENDER_OPTIONS = [
   "Laki-laki",
@@ -12,19 +13,20 @@ const GENDER_OPTIONS = [
 ] as const;
 
 const AGE_GROUPS = [
-  { value: "Anak-anak", desc: "< 13 tahun" },
-  { value: "Remaja", desc: "13 – 19 tahun" },
-  { value: "Dewasa", desc: "20 – 59 tahun" },
-  { value: "Lansia", desc: "60+ tahun" },
+  { value: "Gen Alpha", desc: "< 13 tahun" },
+  { value: "Kaum Gen Z", desc: "13 – 22 tahun" },
+  { value: "Milenial Gank", desc: "23 – 30 tahun" },
+  { value: "Budak Korporat", desc: "31 – 59 tahun" },
+  { value: "Menolak Tua", desc: "60+ tahun" },
 ] as const;
 
 const QUICK_CITIES = [
-  "Jakarta",
-  "Bandung",
-  "Surabaya",
-  "Yogyakarta",
-  "Medan",
-  "Bali",
+  "Kota Jakarta Selatan",
+  "Kota Bandung",
+  "Kota Surabaya",
+  "Kota Yogyakarta",
+  "Kota Medan",
+  "Kota Denpasar",
 ] as const;
 
 function HahaComicBadge() {
@@ -84,8 +86,18 @@ export function MemberProfilePromptModal() {
   const [gender, setGender] = useState("");
   const [ageGroup, setAgeGroup] = useState("");
   const [domicile, setDomicile] = useState("");
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const citySuggestions = useMemo(() => {
+    const q = domicile.trim().toLowerCase();
+    if (!q) return INDONESIA_CITIES.slice(0, 8);
+    return INDONESIA_CITIES.filter((c) => c.toLowerCase().includes(q)).slice(
+      0,
+      8
+    );
+  }, [domicile]);
 
   const isExcludedRoute =
     pathname.startsWith("/admin") ||
@@ -250,7 +262,7 @@ export function MemberProfilePromptModal() {
               Rentang Umur
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              {AGE_GROUPS.map((item) => {
+              {AGE_GROUPS.map((item, idx) => {
                 const active = ageGroup === item.value;
                 return (
                   <button
@@ -258,6 +270,8 @@ export function MemberProfilePromptModal() {
                     type="button"
                     onClick={() => setAgeGroup(active ? "" : item.value)}
                     className={`rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
+                      idx === AGE_GROUPS.length - 1 ? "col-span-2" : ""
+                    } ${
                       active
                         ? "border-[#FF6228] bg-[#FF6228] text-white shadow-[3px_3px_0px_#FFD200]"
                         : "border-white/20 bg-[#171717] text-white/90 hover:border-[#FFD200]"
@@ -285,15 +299,39 @@ export function MemberProfilePromptModal() {
               Domisili (Kota / Kabupaten)
             </label>
             <div className="relative mt-2">
-              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF6228]" />
+              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#FF6228]" />
               <input
                 type="text"
                 maxLength={80}
                 value={domicile}
-                onChange={(e) => setDomicile(e.target.value)}
-                placeholder="Contoh: Jakarta Selatan, Bandung..."
+                onFocus={() => setCityDropdownOpen(true)}
+                onBlur={() => setTimeout(() => setCityDropdownOpen(false), 150)}
+                onChange={(e) => {
+                  setDomicile(e.target.value);
+                  setCityDropdownOpen(true);
+                }}
+                placeholder="Ketik nama kota / kabupaten..."
                 className="w-full rounded-lg border border-white/20 bg-[#171717] py-2.5 pl-10 pr-4 text-xs text-white placeholder-white/35 focus:border-[#FFD200] focus:outline-none"
               />
+              {cityDropdownOpen && citySuggestions.length > 0 && (
+                <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-44 overflow-y-auto rounded-lg border border-[#FF6228] bg-[#141414] shadow-[4px_4px_0px_#000]">
+                  {citySuggestions.map((city) => (
+                    <button
+                      key={city}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setDomicile(city);
+                        setCityDropdownOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 border-b border-white/10 px-3.5 py-2 text-left text-xs text-white/90 transition last:border-b-0 hover:bg-[#FF6228] hover:text-white cursor-pointer"
+                    >
+                      <MapPin className="h-3 w-3 shrink-0 text-[#FFD200]" />
+                      <span>{city}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {QUICK_CITIES.map((city) => {
@@ -303,14 +341,17 @@ export function MemberProfilePromptModal() {
                   <button
                     key={city}
                     type="button"
-                    onClick={() => setDomicile(city)}
+                    onClick={() => {
+                      setDomicile(city);
+                      setCityDropdownOpen(false);
+                    }}
                     className={`rounded-md border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
                       active
                         ? "border-[#FFD200] bg-[#FFD200] text-[#0A0A0A]"
                         : "border-white/15 bg-[#1A1A1A] text-white/70 hover:border-[#FF6228] hover:text-white"
                     }`}
                   >
-                    {city}
+                    {city.replace(/^Kota\s+/i, "")}
                   </button>
                 );
               })}
