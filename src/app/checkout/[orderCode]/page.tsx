@@ -44,7 +44,7 @@ const SIMULATED_METHODS = [
 export default function CheckoutOrderPage() {
   const params = useParams<{ orderCode: string }>();
   const router = useRouter();
-  const { refreshAuth, clearCart } = useApp();
+  const { refreshAuth, clearCart, addManyToCart, setCartOpen } = useApp();
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,15 +65,41 @@ export default function CheckoutOrderPage() {
           return;
         }
         const data = await res.json();
-        setOrder(data.order);
+        const loadedOrder = data.order as OrderDetail;
+        const queryStatus = new URLSearchParams(window.location.search).get(
+          "status"
+        );
+        if (
+          loadedOrder &&
+          loadedOrder.status !== "PAID" &&
+          (loadedOrder.status === "FAILED" ||
+            loadedOrder.status === "EXPIRED" ||
+            queryStatus === "failed" ||
+            queryStatus === "expired")
+        ) {
+          const itemIds = loadedOrder.items.map((item) => item.video.id);
+          if (itemIds.length > 0) {
+            addManyToCart(itemIds);
+            setCartOpen(true);
+          }
+          const reason =
+            loadedOrder.status === "EXPIRED" || queryStatus === "expired"
+              ? "expired"
+              : "failed";
+          router.replace(
+            `/?payment_status=${reason}&order=${encodeURIComponent(loadedOrder.orderCode)}#catalog`
+          );
+          return;
+        }
+        setOrder(loadedOrder);
+        setLoading(false);
       } catch {
         setError("Failed to load order details.");
-      } finally {
         setLoading(false);
       }
     }
     load();
-  }, [params.orderCode]);
+  }, [params.orderCode, addManyToCart, setCartOpen, router]);
 
   const handleSimulate = async (action: "pay" | "fail") => {
     if (!order) return;
@@ -103,8 +129,11 @@ export default function CheckoutOrderPage() {
           router.push(`/library?unlocked=${encodeURIComponent(order.orderCode)}`);
         }
       } else {
-        setOrder((prev) => (prev ? { ...prev, status: "FAILED" } : prev));
-        setProcessing(false);
+        addManyToCart(order.items.map((i) => i.video.id));
+        setCartOpen(true);
+        router.replace(
+          `/?payment_status=failed&order=${encodeURIComponent(order.orderCode)}#catalog`
+        );
       }
     } catch {
       setActionError("Koneksi terputus saat memproses pembayaran. Coba klik lagi.");

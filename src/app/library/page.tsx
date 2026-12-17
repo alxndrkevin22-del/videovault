@@ -49,6 +49,15 @@ export default async function LibraryPage({
 
   if (
     unlockedOrder &&
+    (targetOrder?.status === "FAILED" || targetOrder?.status === "EXPIRED")
+  ) {
+    redirect(
+      `/checkout/${encodeURIComponent(unlockedOrder)}?status=${targetOrder.status.toLowerCase()}`
+    );
+  }
+
+  if (
+    unlockedOrder &&
     targetOrder?.status === "PAID" &&
     targetOrder.items.length === 1
   ) {

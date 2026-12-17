@@ -139,6 +139,23 @@ export function CatalogSection({
   } | null>(null);
   const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paymentNotice, setPaymentNotice] = useState<{
+    status: "failed" | "expired";
+    orderCode?: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get("payment_status");
+    if (paymentStatus === "failed" || paymentStatus === "expired") {
+      setPaymentNotice({
+        status: paymentStatus,
+        orderCode: params.get("order"),
+      });
+      setCartOpen(true);
+      window.history.replaceState(null, "", "/#catalog");
+    }
+  }, [setCartOpen]);
 
   const categories = useMemo(() => {
     const cats = Array.from(new Set(videos.map((v) => v.category)));
@@ -797,6 +814,24 @@ export function CatalogSection({
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
+
+          {paymentNotice && (
+            <div className="flex items-start justify-between gap-2 border-b border-red-500/30 bg-red-950/70 px-4 py-2.5 text-xs text-red-100">
+              <span>
+                {paymentNotice.status === "expired"
+                  ? `Pembayaran untuk order ${paymentNotice.orderCode || ""} sudah kedaluwarsa. Video kamu sudah dikembalikan ke keranjang — silakan checkout ulang.`
+                  : `Pembayaran untuk order ${paymentNotice.orderCode || ""} gagal atau dibatalkan. Video kamu sudah dikembalikan ke keranjang — silakan coba lagi.`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPaymentNotice(null)}
+                aria-label="Tutup notifikasi"
+                className="shrink-0 text-red-200 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Live Tiered Bundle Progress Incentive Banner */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1A1A1A] px-4 py-2 text-[11px]">

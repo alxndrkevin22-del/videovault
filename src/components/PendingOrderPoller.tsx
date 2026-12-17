@@ -59,7 +59,9 @@ export function PendingOrderPoller({
           data.order?.status === "EXPIRED"
         ) {
           if (intervalId) clearInterval(intervalId);
-          router.refresh();
+          router.replace(
+            `/checkout/${encodeURIComponent(orderCode)}?status=${data.order.status.toLowerCase()}`
+          );
         }
       } catch {
         // Ignore transient network errors during polling
