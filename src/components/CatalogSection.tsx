@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -12,6 +12,7 @@ import {
   CreditCard,
   Flame,
   HardDrive,
+  Headset,
   Loader2,
   Lock,
   Mail,
@@ -178,6 +179,21 @@ export function CatalogSection({
   const [contactSending, setContactSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
+  const contactSectionRef = useRef<HTMLDivElement | null>(null);
+  const [isContactInView, setIsContactInView] = useState(false);
+
+  useEffect(() => {
+    const el = contactSectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsContactInView(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -341,6 +357,17 @@ export function CatalogSection({
     ? videos.find((v) => v.id === popupPromo.videoId) || null
     : null;
   const featuredPromoLabel = popupPromo?.label || "New Release";
+
+  // Auto-dismiss floating promo pop-up after 30 seconds by default
+  useEffect(() => {
+    if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
+      return;
+    }
+    const hideTimer = setTimeout(() => {
+      setPromoDismissed(true);
+    }, 30_000);
+    return () => clearTimeout(hideTimer);
+  }, [featuredPromo, selectedVideos.length, promoDismissed]);
 
   // Re-open floating pop-up every N minutes if admin configured a recurrence interval
   useEffect(() => {
@@ -812,7 +839,11 @@ export function CatalogSection({
           </div>
         </div>
 
-        <div className="grid gap-5 lg:col-span-5">
+        <div
+          id="contact-us"
+          ref={contactSectionRef}
+          className="grid scroll-mt-24 gap-5 lg:col-span-5"
+        >
           {/* 01 / CONTACT US — Simple Chatbox to Admin Inbox */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF] p-6 transition hover:border-[#121212]">
             <div className="flex items-center justify-between">
@@ -961,6 +992,33 @@ export function CatalogSection({
           </div>
         </div>
       </div>
+
+      {/* FLOATING CUSTOMER SERVICE BUTTON (Bottom-Left, hides when Contact section is visible) */}
+      <button
+        type="button"
+        onClick={() =>
+          contactSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          })
+        }
+        aria-label="Customer Service — Hubungi HAHAHA Corp"
+        className={`fixed bottom-4 left-4 z-30 flex items-center gap-2.5 border border-white/20 bg-[#111111] px-3 py-2.5 text-[#FDFDFD] shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#FF6228] hover:bg-[#1A1A1A] sm:bottom-5 sm:left-5 sm:px-3.5 cursor-pointer ${
+          isContactInView
+            ? "pointer-events-none translate-y-3 opacity-0"
+            : "translate-y-0 opacity-100"
+        }`}
+      >
+        <span className="flex h-7 w-7 items-center justify-center bg-[#FF6228] text-white">
+          <Headset className="h-4 w-4" />
+        </span>
+        <span className="font-heading text-[11px] font-bold uppercase tracking-[0.12em] text-white sm:hidden">
+          CS
+        </span>
+        <span className="font-heading hidden text-[11px] font-bold uppercase tracking-[0.12em] text-white sm:inline">
+          Customer Service
+        </span>
+      </button>
 
       {/* FLOATING CART WINDOW (Minimized Pill OR Expanded Window) */}
       {selectedVideos.length > 0 && !cartOpen && (
