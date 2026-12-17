@@ -993,7 +993,7 @@ export function CatalogSection({
         </div>
       </div>
 
-      {/* FLOATING CUSTOMER SERVICE BUTTON (Bottom-Left, hides when Contact section is visible) */}
+      {/* FLOATING CUSTOMER SERVICE BUTTON (Bottom-Left, 50% opacity icon-only until hovered) */}
       <button
         type="button"
         onClick={() =>
@@ -1003,19 +1003,16 @@ export function CatalogSection({
           })
         }
         aria-label="Customer Service — Hubungi HAHAHA Corp"
-        className={`fixed bottom-4 left-4 z-30 flex items-center gap-2.5 border border-white/20 bg-[#111111] px-3 py-2.5 text-[#FDFDFD] shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#FF6228] hover:bg-[#1A1A1A] sm:bottom-5 sm:left-5 sm:px-3.5 cursor-pointer ${
+        className={`group fixed bottom-4 left-4 z-30 flex items-center border border-white/20 bg-[#111111] p-2 text-[#FDFDFD] shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#FF6228] hover:bg-[#1A1A1A] sm:bottom-5 sm:left-5 cursor-pointer ${
           isContactInView
             ? "pointer-events-none translate-y-3 opacity-0"
-            : "translate-y-0 opacity-100"
+            : "translate-y-0 opacity-50 hover:opacity-100"
         }`}
       >
-        <span className="flex h-7 w-7 items-center justify-center bg-[#FF6228] text-white">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#FF6228] text-white">
           <Headset className="h-4 w-4" />
         </span>
-        <span className="font-heading text-[11px] font-bold uppercase tracking-[0.12em] text-white sm:hidden">
-          CS
-        </span>
-        <span className="font-heading hidden text-[11px] font-bold uppercase tracking-[0.12em] text-white sm:inline">
+        <span className="font-heading max-w-0 overflow-hidden whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-white opacity-0 transition-all duration-300 group-hover:ml-2.5 group-hover:mr-1.5 group-hover:max-w-[140px] group-hover:opacity-100">
           Customer Service
         </span>
       </button>
