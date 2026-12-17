@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { Loader2, Lock, RefreshCw, ShieldCheck, X } from "lucide-react";
 
 export interface InitialMaintenanceState {
   maintenanceEnabled: boolean;
@@ -247,6 +246,11 @@ export function VaultGateOverlay({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checkingStatus, setCheckingStatus] = useState(false);
 
+  const [adminUnlockOpen, setAdminUnlockOpen] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminUnlockError, setAdminUnlockError] = useState<string | null>(null);
+  const [adminUnlocking, setAdminUnlocking] = useState(false);
+
   const [splashPhase, setSplashPhase] = useState<SplashPhase>(() =>
     isBypassPath || initialMaintenance.maintenanceActive || hasPlayedVaultSplash
       ? "done"
@@ -348,6 +352,47 @@ export function VaultGateOverlay({
       document.body.style.overflow = prev;
     };
   }, [showMaintenance, showSplash]);
+
+  const closeAdminModal = useCallback(() => {
+    setAdminUnlockOpen(false);
+    setAdminPassword("");
+    setAdminUnlockError(null);
+  }, []);
+
+  useEffect(() => {
+    if (!adminUnlockOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeAdminModal();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [adminUnlockOpen, closeAdminModal]);
+
+  const handleSuperAdminUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminPassword || adminUnlocking) return;
+    setAdminUnlocking(true);
+    setAdminUnlockError(null);
+    try {
+      const res = await fetch("/api/auth/superadmin-unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAdminUnlockError(data.error || "Password Super Admin salah.");
+        setAdminUnlocking(false);
+        return;
+      }
+      window.location.href = "/admin";
+    } catch {
+      setAdminUnlockError("Terjadi kesalahan jaringan.");
+      setAdminUnlocking(false);
+    }
+  };
 
   if (showMaintenance) {
     const remainingMs = maintenance.maintenanceUntil
@@ -501,18 +546,88 @@ export function VaultGateOverlay({
           </p>
         </div>
 
-        {/* Bottom tiny white credit + Admin Sign In */}
-        <div className="relative z-10 flex flex-col items-center gap-1.5 pt-2">
-          <Link
-            href="/auth/signin?next=/admin"
-            className="text-[10px] uppercase tracking-[0.18em] text-white/30 transition hover:text-white/70"
+        {/* Bottom tiny white credit (discreet Super Admin unlock trigger) */}
+        <div className="relative z-10 flex flex-col items-center pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              setAdminUnlockError(null);
+              setAdminPassword("");
+              setAdminUnlockOpen(true);
+            }}
+            className="text-[9px] font-normal tracking-[0.24em] text-white/80 transition hover:text-white cursor-pointer"
           >
-            Admin Sign In
-          </Link>
-          <p className="text-[9px] font-normal tracking-[0.24em] text-white/80">
             powered by whytemilo22
-          </p>
+          </button>
         </div>
+
+        {/* Discreet Super Admin Password Modal */}
+        {adminUnlockOpen && (
+          <div
+            onClick={closeAdminModal}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm border border-white/20 bg-[#0B0B0B] shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-[#FF6228]" />
+                  <span className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-white">
+                    SUPER ADMIN ACCESS
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeAdminModal}
+                  aria-label="Tutup"
+                  className="text-white/50 transition hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSuperAdminUnlock} className="space-y-4 p-5">
+                <div>
+                  <label className="font-heading block text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">
+                    Password Super Admin
+                  </label>
+                  <input
+                    type="password"
+                    autoFocus
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Masukkan password Super Admin"
+                    className="mt-2 w-full border border-white/20 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-[#FF6228] focus:outline-none"
+                  />
+                </div>
+
+                {adminUnlockError && (
+                  <p className="border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                    {adminUnlockError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={adminUnlocking || !adminPassword}
+                  className="font-heading inline-flex w-full items-center justify-center gap-2 bg-[#FF6228] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#e5521c] disabled:opacity-50 cursor-pointer"
+                >
+                  {adminUnlocking && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  <span>
+                    {adminUnlocking
+                      ? "MEMVERIFIKASI..."
+                      : "MASUK ADMIN DASHBOARD"}
+                  </span>
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
