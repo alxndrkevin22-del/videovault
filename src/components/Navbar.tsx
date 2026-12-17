@@ -38,7 +38,7 @@ export function Navbar() {
           onClick={() => setMobileOpen(false)}
           className="flex shrink-0 items-center gap-3 py-2"
         >
-          <HahahaWordmark size="sm" subtitle="DIGITAL" />
+          <HahahaWordmark size="sm" subtitle={"DIGITAL\nVAULT"} />
         </Link>
 
         {/* Promo Background Song Window */}

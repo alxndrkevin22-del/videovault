@@ -1,11 +1,12 @@
 export function HahahaWordmark({
   size = "sm",
-  subtitle = "DIGITAL",
+  subtitle = "DIGITAL\nVAULT",
 }: {
   size?: "sm" | "lg";
   subtitle?: string;
 }) {
   const isLg = size === "lg";
+  const lines = subtitle ? subtitle.split("\n") : [];
   return (
     <div className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap select-none">
       <img
@@ -17,13 +18,17 @@ export function HahahaWordmark({
             : "h-8 w-auto shrink-0 object-contain sm:h-9"
         }
       />
-      {subtitle && (
+      {lines.length > 0 && (
         <span
-          className={`font-heading shrink-0 whitespace-nowrap border-l border-white/30 pl-2.5 font-bold uppercase tracking-[0.2em] text-[#C4C4C4] ${
-            isLg ? "text-xs sm:text-sm" : "hidden text-[10px] sm:inline-block"
+          className={`font-heading shrink-0 flex-col justify-center whitespace-nowrap border-l border-white/30 pl-2.5 font-bold uppercase tracking-[0.2em] text-[#C4C4C4] ${
+            isLg
+              ? "inline-flex text-xs leading-[1.2] sm:text-sm"
+              : "hidden text-[10px] leading-[1.15] sm:inline-flex"
           }`}
         >
-          {subtitle}
+          {lines.map((line, idx) => (
+            <span key={idx}>{line}</span>
+          ))}
         </span>
       )}
     </div>
