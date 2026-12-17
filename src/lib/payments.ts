@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { normalizePhone } from "./phone";
 
 export type PaymentProviderName = "mock" | "midtrans" | "xendit";
 
@@ -101,6 +102,21 @@ export async function createPaymentSession(
       throw new Error("XENDIT_SECRET_KEY is not configured.");
     }
     const authHeader = Buffer.from(`${secretKey}:`).toString("base64");
+    const normalizedPhone = normalizePhone(input.customer.phone);
+    const validPhone =
+      normalizedPhone && /^\+[1-9]\d{6,14}$/.test(normalizedPhone)
+        ? normalizedPhone
+        : undefined;
+    const itemsSum = input.items.reduce((sum, i) => sum + i.priceIdr, 0);
+    const xenditItems =
+      itemsSum === input.amountIdr
+        ? input.items.map((i) => ({
+            name: i.title.slice(0, 255),
+            quantity: 1,
+            price: i.priceIdr,
+          }))
+        : undefined;
+
     const res = await fetch("https://api.xendit.co/v2/invoices", {
       method: "POST",
       headers: {
@@ -113,12 +129,14 @@ export async function createPaymentSession(
         payer_email: input.customer.email,
         description: `Video Vault Purchase (${input.items.length} item${input.items.length > 1 ? "s" : ""})`,
         currency: "IDR",
+        invoice_duration: 86400,
+        ...(xenditItems ? { items: xenditItems } : {}),
         success_redirect_url: `${appUrl}/library?order=${encodeURIComponent(input.orderCode)}`,
         failure_redirect_url: `${appUrl}/checkout/${encodeURIComponent(input.orderCode)}?status=failed`,
         customer: {
           given_names: input.customer.fullName,
           email: input.customer.email,
-          mobile_number: input.customer.phone || undefined,
+          mobile_number: validPhone,
         },
       }),
     });
@@ -169,5 +187,8 @@ export function verifyMidtransSignature(params: {
 export function verifyXenditCallbackToken(headerToken: string | null): boolean {
   const expected = process.env.XENDIT_WEBHOOK_TOKEN;
   if (!expected || !headerToken) return false;
-  return headerToken === expected;
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const actualBuf = Buffer.from(headerToken, "utf8");
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
 }

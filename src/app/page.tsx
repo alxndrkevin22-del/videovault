@@ -4,21 +4,19 @@ import { evaluateCatalogLabels } from "@/lib/labels";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HahahaWordmark } from "@/components/HahahaWordmark";
 import { InteractiveHero } from "@/components/InteractiveHero";
-import { ScrollStorySection } from "@/components/ScrollStorySection";
 
 export const dynamic = "force-dynamic";
 
 const MARQUEE_ITEMS = [
   "HAHAHA DIGITAL VAULT",
-  "500GB+ 4K COMEDY SPECIALS",
+  "STAND-UP COMEDY SPECIALS",
   "ERNEST PRAKASA",
   "ARIE KRITING",
   "BOAH SARTIKA",
   "PRISKA BARU SEGU",
   "GE PAMUNGKAS",
   "SOLEH SOLIHUN",
-  "FULLSCREEN PROTECTED PLAYER",
-  "PERSONAL EMAIL WATERMARK",
+  "OPEN MIC EKSKLUSIF",
 ];
 
 export default async function HomePage() {
@@ -123,11 +121,6 @@ export default async function HomePage() {
         />
       </div>
 
-      {/* Scroll-Driven Storytelling: Anti-Piracy, 500GB+ Vault & Multi-Platform Commerce */}
-      <div className="relative z-10">
-        <ScrollStorySection totalGb={totalGb} />
-      </div>
-
       {/* Dark Footer matching hahahacorp.com */}
       <footer className="relative z-10 border-t border-white/10 bg-[#0A0A0A] text-[#FDFDFD]">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -149,16 +142,8 @@ export default async function HomePage() {
           </div>
 
           <div className="text-xs text-[#9A9A9A] sm:text-right">
-            <p className="font-heading uppercase tracking-wider text-[#FDFDFD]">
-              Sandbox Demo Accounts
-            </p>
-            <p className="mt-1">
-              Member: <code className="text-[#FDFDFD]">member@videovault.demo</code> /{" "}
-              <code className="text-[#FDFDFD]">DemoPass123!</code>
-            </p>
-            <p className="mt-0.5">
-              Admin: <code className="text-[#FDFDFD]">admin@hahahacorp.demo</code> /{" "}
-              <code className="text-[#FDFDFD]">AdminPass123!</code>
+            <p>
+              &copy; {new Date().getFullYear()} HAHAHA Corp. All rights reserved.
             </p>
           </div>
         </div>

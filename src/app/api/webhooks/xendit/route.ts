@@ -11,12 +11,33 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as {
+      id?: string;
       external_id?: string;
       status?: string;
+      amount?: number;
     };
 
     if (!body.external_id || !body.status) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    }
+
+    const order = await prisma.order.findUnique({
+      where: { orderCode: body.external_id },
+      select: { id: true, totalIdr: true, status: true },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    if (
+      typeof body.amount === "number" &&
+      Math.round(body.amount) !== order.totalIdr
+    ) {
+      console.warn(
+        `Xendit amount mismatch for ${body.external_id}: expected ${order.totalIdr}, got ${body.amount} (invoice ${body.id || "unknown"})`
+      );
+      return NextResponse.json({ error: "Amount mismatch" }, { status: 400 });
     }
 
     if (body.status === "PAID" || body.status === "SETTLED") {
@@ -25,6 +46,11 @@ export async function POST(request: Request) {
       await prisma.order.updateMany({
         where: { orderCode: body.external_id, status: "PENDING" },
         data: { status: "EXPIRED" },
+      });
+    } else if (body.status === "FAILED") {
+      await prisma.order.updateMany({
+        where: { orderCode: body.external_id, status: "PENDING" },
+        data: { status: "FAILED" },
       });
     }
 

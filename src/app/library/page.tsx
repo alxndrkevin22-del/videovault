@@ -13,6 +13,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatDuration, formatFileSize } from "@/lib/format";
 import { DownloadWatermarkedButton } from "@/components/DownloadWatermarkedButton";
+import { PendingOrderPoller } from "@/components/PendingOrderPoller";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +30,19 @@ export default async function LibraryPage({
   const sp = await searchParams;
   const unlockedOrder = sp.unlocked || sp.order;
 
-  const entitlements = await prisma.entitlement.findMany({
-    where: { userId: user.id },
-    orderBy: { grantedAt: "desc" },
-    include: { video: true },
-  });
+  const [entitlements, targetOrder] = await Promise.all([
+    prisma.entitlement.findMany({
+      where: { userId: user.id },
+      orderBy: { grantedAt: "desc" },
+      include: { video: true },
+    }),
+    unlockedOrder
+      ? prisma.order.findFirst({
+          where: { orderCode: unlockedOrder, userId: user.id },
+          select: { status: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -66,7 +75,11 @@ export default async function LibraryPage({
         </Link>
       </div>
 
-      {unlockedOrder && (
+      {unlockedOrder && targetOrder?.status === "PENDING" && (
+        <PendingOrderPoller orderCode={unlockedOrder} />
+      )}
+
+      {unlockedOrder && targetOrder?.status !== "PENDING" && (
         <div className="mt-6 flex items-center gap-3 border border-emerald-500/50 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
           <span>

@@ -118,16 +118,6 @@ function SignInForm() {
     }
   };
 
-  const fillDemo = () => {
-    setIdentifier("member@videovault.demo");
-    setPassword("DemoPass123!");
-  };
-
-  const fillAdminDemo = () => {
-    setIdentifier("admin@hahahacorp.demo");
-    setPassword("AdminPass123!");
-  };
-
   return (
     <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-md flex-col justify-center px-4 py-12">
       <div className="border border-[#DDDDDD] bg-[#FFFFFF] shadow-[0_12px_32px_rgba(0,0,0,0.06)]">
@@ -220,29 +210,6 @@ function SignInForm() {
                 <Phone className="h-3.5 w-3.5 text-[#FF6228]" />
                 <span>Masuk / Verifikasi via OTP WhatsApp / SMS</span>
               </button>
-
-              <div className="mt-5 space-y-2 border border-[#EEEEEE] bg-[#F5F5F5] p-3 text-xs text-[#646463]">
-                <div className="flex items-center justify-between gap-2">
-                  <span>Coba sebagai Member:</span>
-                  <button
-                    type="button"
-                    onClick={fillDemo}
-                    className="font-heading font-bold uppercase tracking-wider text-[#000000] underline underline-offset-4 hover:text-[#FF6228] cursor-pointer"
-                  >
-                    Demo Member
-                  </button>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-t border-[#E5E5E5] pt-2">
-                  <span>Coba Admin Dashboard:</span>
-                  <button
-                    type="button"
-                    onClick={fillAdminDemo}
-                    className="font-heading font-bold uppercase tracking-wider text-[#FF6228] underline underline-offset-4 hover:text-[#000000] cursor-pointer"
-                  >
-                    Demo Admin
-                  </button>
-                </div>
-              </div>
             </>
           ) : (
             <>

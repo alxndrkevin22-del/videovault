@@ -134,7 +134,7 @@ export function InteractiveHero({ totalGb }: { totalGb: number }) {
           <span className="hidden text-white/30 sm:inline">|</span>
           <span className="font-heading inline-flex items-center gap-1.5 font-bold uppercase tracking-wider">
             <Flame className="h-3.5 w-3.5 text-[#FF6228]" />
-            Full Show 4K Eksklusif
+            Full Show Eksklusif
           </span>
           <span className="hidden text-white/30 sm:inline">|</span>
           <span className="font-heading inline-flex items-center gap-1.5 font-bold uppercase tracking-wider">

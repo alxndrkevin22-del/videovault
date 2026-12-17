@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   CreditCard,
   Landmark,
   Loader2,
   QrCode,
-  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { useApp } from "@/components/AppContext";
@@ -21,6 +21,7 @@ interface OrderDetail {
   totalIdr: number;
   status: string;
   paymentProvider: string;
+  paymentUrl?: string | null;
   items: Array<{
     id: string;
     priceIdr: number;
@@ -133,7 +134,9 @@ export default function CheckoutOrderPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-5 text-[#FDFDFD]">
           <div>
             <p className="font-heading text-xs font-semibold uppercase tracking-[0.12em] text-[#C4C4C4]">
-              Payment Gateway · {order.paymentProvider.toUpperCase()} Sandbox
+              {order.paymentProvider === "mock"
+                ? `Pembayaran · Order ${order.orderCode}`
+                : `Payment Gateway · ${order.paymentProvider.toUpperCase()}`}
             </p>
             <h1 className="font-heading mt-1 text-2xl font-bold uppercase">
               ORDER {order.orderCode}
@@ -196,10 +199,23 @@ export default function CheckoutOrderPage() {
                 Go to My Library
               </Link>
             </div>
+          ) : order.paymentProvider === "xendit" && order.paymentUrl ? (
+            <div className="mt-6 space-y-4">
+              <p className="text-sm text-[#646463]">
+                Selesaikan pembayaran melalui halaman invoice resmi Xendit di bawah ini.
+              </p>
+              <a
+                href={order.paymentUrl}
+                className="font-heading flex w-full items-center justify-center gap-2 bg-[#000000] py-3.5 text-xs font-bold uppercase tracking-[0.1em] text-[#FDFDFD] transition hover:bg-[#292929]"
+              >
+                <span>Lanjutkan Pembayaran</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
           ) : (
             <div className="mt-6">
               <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#646463]">
-                Simulated Midtrans / Xendit Payment Method
+                Pilih Metode Pembayaran
               </p>
               <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
                 {SIMULATED_METHODS.map((m) => {
@@ -221,19 +237,6 @@ export default function CheckoutOrderPage() {
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="mt-5 border border-[#EEEEEE] bg-[#F5F5F5] p-4 text-xs text-[#646463]">
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6228]" />
-                  <p>
-                    Running in <strong className="text-[#121212]">Mock Sandbox Mode</strong>.
-                    When ready for live payments, set{" "}
-                    <code className="bg-white px-1 py-0.5 text-[#121212]">PAYMENT_PROVIDER=midtrans</code> or{" "}
-                    <code className="bg-white px-1 py-0.5 text-[#121212]">xendit</code> and add your keys in{" "}
-                    <code className="bg-white px-1 py-0.5 text-[#121212]">.env</code>.
-                  </p>
-                </div>
               </div>
 
               {actionError && (
