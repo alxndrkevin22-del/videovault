@@ -181,6 +181,7 @@ export function CatalogSection({
   const [contactError, setContactError] = useState<string | null>(null);
   const contactSectionRef = useRef<HTMLDivElement | null>(null);
   const [isContactInView, setIsContactInView] = useState(false);
+  const [talentZoom, setTalentZoom] = useState({ x: 50, y: 50, active: false });
 
   useEffect(() => {
     const el = contactSectionRef.current;
@@ -818,14 +819,36 @@ export function CatalogSection({
 
       {/* Asymmetric Bento Showcase with Official ALL-TALENT Photo */}
       <div className="mt-16 grid gap-5 lg:grid-cols-12">
-        <div className="group relative overflow-hidden border border-[#1A1A1A] bg-[#111111] lg:col-span-7">
-          <img
-            src="https://hahahacorp.com/wp-content/uploads/2026/01/ALL-TALENT-1024x563.png"
-            alt="HAHAHA Corp All Talent"
-            className="h-full min-h-[260px] w-full object-cover transition duration-700 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-6 text-[#FDFDFD]">
+        <div className="flex flex-col overflow-hidden border border-[#1A1A1A] bg-[#000000] lg:col-span-7">
+          <div
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = Math.max(
+                0,
+                Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
+              );
+              const y = Math.max(
+                0,
+                Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)
+              );
+              setTalentZoom({ x, y, active: true });
+            }}
+            onMouseLeave={() =>
+              setTalentZoom({ x: 50, y: 50, active: false })
+            }
+            className="relative flex min-h-[260px] flex-1 cursor-zoom-in items-center justify-center overflow-hidden bg-[#000000] sm:min-h-[320px]"
+          >
+            <img
+              src="https://hahahacorp.com/wp-content/uploads/2026/01/ALL-TALENT-1024x563.png"
+              alt="HAHAHA Corp All Talent"
+              style={{
+                transformOrigin: `${talentZoom.x}% ${talentZoom.y}%`,
+                transform: talentZoom.active ? "scale(1.55)" : "scale(1)",
+              }}
+              className="h-full w-full object-contain transition-transform duration-300 ease-out will-change-transform"
+            />
+          </div>
+          <div className="border-t border-white/10 bg-[#0A0A0A] p-6 text-[#FDFDFD]">
             <p className="font-heading text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF6228]">
               PT Tawa Tiada Tara
             </p>

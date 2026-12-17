@@ -252,7 +252,7 @@ export function NavbarPromoPlayer() {
   if (!settings.bgmEnabled) return null;
 
   return (
-    <div className="flex min-w-0 max-w-[190px] shrink items-center gap-2.5 border-l border-white/15 pl-3 sm:max-w-[260px] md:max-w-[320px]">
+    <div className="flex min-w-0 flex-1 max-w-[190px] items-center gap-2.5 border-l border-white/15 pl-3 sm:max-w-[280px] md:max-w-[360px] lg:max-w-[400px] xl:max-w-[500px] 2xl:max-w-[580px]">
       {settings.bgmAudioUrl && (
         <audio
           ref={audioRef}

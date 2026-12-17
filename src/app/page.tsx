@@ -133,7 +133,7 @@ export default async function HomePage() {
       <footer className="relative z-10 border-t border-white/10 bg-[#0A0A0A] text-[#FDFDFD]">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <HahahaWordmark size="sm" subtitle="DIGITAL" />
+            <HahahaWordmark size="sm" subtitle={"DIGITAL\nVAULT"} />
             <p className="mt-3 text-xs text-[#9A9A9A]">
               Part of{" "}
               <a
@@ -152,6 +152,9 @@ export default async function HomePage() {
           <div className="text-xs text-[#9A9A9A] sm:text-right">
             <p>
               &copy; {new Date().getFullYear()} HAHAHA Corp. All rights reserved.
+            </p>
+            <p className="mt-1.5 text-[10px] tracking-[0.22em] text-white/75">
+              powered by whytemilo22
             </p>
           </div>
         </div>
