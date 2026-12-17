@@ -138,6 +138,7 @@ export function MemberProfilePromptModal() {
   }
 
   const firstName = user.fullName.split(" ")[0] || "Teman";
+  const isAllAnswered = Boolean(gender && ageGroup && domicile.trim());
 
   const handleSkip = () => {
     try {
@@ -151,8 +152,7 @@ export function MemberProfilePromptModal() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!gender && !ageGroup && !domicile.trim()) {
-      handleSkip();
+    if (!isAllAnswered) {
       return;
     }
     setSaving(true);
@@ -376,11 +376,11 @@ export function MemberProfilePromptModal() {
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="font-heading inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#FFD200] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0A0A0A] shadow-[4px_4px_0px_#FF6228] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_#FF6228] disabled:opacity-60 cursor-pointer"
+              disabled={saving || !isAllAnswered}
+              className="font-heading inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#FFD200] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#0A0A0A] shadow-[4px_4px_0px_#FF6228] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_#FF6228] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-x-0 disabled:hover:translate-y-0 cursor-pointer"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{saving ? "MENYIMPAN..." : "SIMPAN & LANJUT"}</span>
+              <span>{saving ? "MENYIMPAN..." : "SIMPAN"}</span>
             </button>
           </div>
         </form>
