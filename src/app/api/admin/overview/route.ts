@@ -59,6 +59,9 @@ export async function GET() {
           fullName: true,
           email: true,
           phone: true,
+          gender: true,
+          domicile: true,
+          ageGroup: true,
           isRevoked: true,
           createdAt: true,
           orders: {
@@ -190,6 +193,9 @@ export async function GET() {
       fullName: m.fullName,
       email: m.email,
       phone: m.phone || "-",
+      gender: m.gender || "-",
+      domicile: m.domicile || "-",
+      ageGroup: m.ageGroup || "-",
       isRevoked: m.isRevoked,
       createdAt: m.createdAt,
       accountAgeDays: Math.max(

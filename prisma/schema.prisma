@@ -12,6 +12,9 @@ model User {
   email        String        @unique
   fullName     String
   phone        String?
+  gender       String?
+  domicile     String?
+  ageGroup     String?
   passwordHash     String
   role             String        @default("MEMBER")
   adminPermissions String?       // JSON string array of AdminPermission keys

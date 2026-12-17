@@ -7,6 +7,9 @@ export interface UserInfo {
   email: string;
   fullName: string;
   phone?: string | null;
+  gender?: string | null;
+  domicile?: string | null;
+  ageGroup?: string | null;
   role: string;
 }
 
@@ -109,6 +112,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await fetch("/api/auth/signout", { method: "POST" });
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith("vv_profile_skipped_")) {
+          sessionStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
     setUser(null);
     setOwnedVideoIds([]);
   }, []);

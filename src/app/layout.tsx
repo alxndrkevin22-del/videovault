@@ -3,6 +3,7 @@ import { Archivo, Barlow } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppContext";
 import { Navbar } from "@/components/Navbar";
+import { MemberProfilePromptModal } from "@/components/MemberProfilePromptModal";
 import { VaultGateOverlay } from "@/components/VaultGateOverlay";
 import { getSiteSettings, isMaintenanceActive } from "@/lib/site-settings";
 
@@ -44,6 +45,7 @@ export default async function RootLayout({
         <AppProvider>
           <VaultGateOverlay initialMaintenance={initialMaintenance} />
           <Navbar />
+          <MemberProfilePromptModal />
           <main>{children}</main>
         </AppProvider>
       </body>

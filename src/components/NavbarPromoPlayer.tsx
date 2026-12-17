@@ -28,6 +28,8 @@ export function NavbarPromoPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const synthTimerRef = useRef<number | null>(null);
+  const userPausedRef = useRef(false);
+  const autoplayAttemptedRef = useRef(false);
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -150,14 +152,87 @@ export function NavbarPromoPlayer() {
     }
   }, [settings.bgmEnabled, playing, stopSynthFallback]);
 
+  // Attempt autoplay when enabled; if browser blocks autoplay, start on first user gesture
+  useEffect(() => {
+    if (!settings.bgmEnabled || userPausedRef.current || playing) return;
+
+    let cancelled = false;
+    let interactionBound = false;
+
+    const cleanupListeners = () => {
+      if (!interactionBound) return;
+      interactionBound = false;
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+
+    const startPlayback = async (isGesture: boolean) => {
+      if (cancelled || userPausedRef.current) return;
+      if (settings.bgmAudioUrl && audioRef.current) {
+        try {
+          await audioRef.current.play();
+          if (!cancelled) {
+            setPlaying(true);
+            cleanupListeners();
+          }
+          return true;
+        } catch {
+          if (isGesture) {
+            startSynthFallback();
+            if (!cancelled) {
+              setPlaying(true);
+              cleanupListeners();
+            }
+            return true;
+          }
+          return false;
+        }
+      } else if (isGesture) {
+        startSynthFallback();
+        if (!cancelled) {
+          setPlaying(true);
+          cleanupListeners();
+        }
+        return true;
+      }
+      return false;
+    };
+
+    const onFirstGesture = () => {
+      void startPlayback(true);
+    };
+
+    if (!autoplayAttemptedRef.current) {
+      autoplayAttemptedRef.current = true;
+      void startPlayback(false).then((started) => {
+        if (!started && !cancelled && !userPausedRef.current) {
+          interactionBound = true;
+          window.addEventListener("pointerdown", onFirstGesture, { once: true });
+          window.addEventListener("keydown", onFirstGesture, { once: true });
+        }
+      });
+    } else {
+      interactionBound = true;
+      window.addEventListener("pointerdown", onFirstGesture, { once: true });
+      window.addEventListener("keydown", onFirstGesture, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      cleanupListeners();
+    };
+  }, [settings.bgmEnabled, settings.bgmAudioUrl, playing, startSynthFallback]);
+
   const togglePlay = async () => {
     if (playing) {
+      userPausedRef.current = true;
       if (audioRef.current) audioRef.current.pause();
       stopSynthFallback();
       setPlaying(false);
       return;
     }
 
+    userPausedRef.current = false;
     if (settings.bgmAudioUrl && audioRef.current) {
       stopSynthFallback();
       try {
