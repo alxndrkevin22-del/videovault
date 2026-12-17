@@ -12,7 +12,7 @@ export interface InitialMaintenanceState {
   maintenanceActive: boolean;
 }
 
-type SplashPhase = "intro" | "spinning" | "unlocked" | "opening" | "done";
+type SplashPhase = "logo" | "reveal" | "spinning" | "unlocked" | "opening" | "done";
 
 let hasPlayedVaultSplash = false;
 const LOGO_URL = "https://hahahacorp.com/wp-content/uploads/2024/03/Logo-3-1.png";
@@ -51,9 +51,11 @@ function formatWibTime(iso: string): string {
 
 function VaultWheelGraphic({
   status,
+  compact = false,
   className = "",
 }: {
   status: "spinning" | "unlocked" | "locked";
+  compact?: boolean;
   className?: string;
 }) {
   const ringColor =
@@ -74,13 +76,17 @@ function VaultWheelGraphic({
       {/* Soft radial glow matching state */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute h-32 w-32 rounded-full blur-[48px] transition-colors duration-500 sm:h-40 sm:w-40"
+        className={`pointer-events-none absolute rounded-full blur-[48px] transition-colors duration-500 ${
+          compact ? "h-24 w-24 sm:h-28 sm:w-28" : "h-32 w-32 sm:h-40 sm:w-40"
+        }`}
         style={{ backgroundColor: `${ringColor}33` }}
       />
 
       <svg
         viewBox="0 0 180 180"
-        className="relative h-28 w-28 drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] sm:h-36 sm:w-36"
+        className={`relative drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)] ${
+          compact ? "h-20 w-20 sm:h-24 sm:w-24" : "h-28 w-28 sm:h-36 sm:w-36"
+        }`}
         aria-hidden="true"
       >
         <defs>
@@ -244,7 +250,7 @@ export function VaultGateOverlay({
   const [splashPhase, setSplashPhase] = useState<SplashPhase>(() =>
     isBypassPath || initialMaintenance.maintenanceActive || hasPlayedVaultSplash
       ? "done"
-      : "intro"
+      : "logo"
   );
 
   const fetchMaintenanceStatus = useCallback(async () => {
@@ -305,26 +311,28 @@ export function VaultGateOverlay({
     fetchMaintenanceStatus,
   ]);
 
-  // 6.6s mechanical vault entry animation on every fresh page load
+  // 6.5s mechanical vault entry animation on every fresh page load
   useEffect(() => {
     if (isBypassPath || maintenance.maintenanceActive || hasPlayedVaultSplash) {
       setSplashPhase("done");
       return;
     }
 
-    const t1 = setTimeout(() => setSplashPhase("spinning"), 1400);
-    const t2 = setTimeout(() => setSplashPhase("unlocked"), 4200);
-    const t3 = setTimeout(() => setSplashPhase("opening"), 5000);
-    const t4 = setTimeout(() => {
+    const t1 = setTimeout(() => setSplashPhase("reveal"), 1100);
+    const t2 = setTimeout(() => setSplashPhase("spinning"), 1800);
+    const t3 = setTimeout(() => setSplashPhase("unlocked"), 4300);
+    const t4 = setTimeout(() => setSplashPhase("opening"), 5000);
+    const t5 = setTimeout(() => {
       hasPlayedVaultSplash = true;
       setSplashPhase("done");
-    }, 6600);
+    }, 6500);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
       clearTimeout(t4);
+      clearTimeout(t5);
     };
   }, [isBypassPath, maintenance.maintenanceActive]);
 
@@ -390,9 +398,9 @@ export function VaultGateOverlay({
               alt="HAHAHA Corp"
               className="h-8 w-auto object-contain sm:h-11"
             />
-            <span className="h-6 w-[2px] bg-[#FF6228] sm:h-8" />
-            <span className="font-heading text-base font-bold uppercase tracking-[0.24em] text-[#FDFDFD] sm:text-2xl">
-              DIGITAL VAULT
+            <span className="h-6 w-[2px] bg-white/80 sm:h-8" />
+            <span className="font-heading text-base font-extrabold uppercase tracking-[0.22em] text-[#FFFFFF] sm:text-2xl">
+              VIDEO VAULT
             </span>
           </div>
         </div>
@@ -512,6 +520,11 @@ export function VaultGateOverlay({
   if (showSplash) {
     const isOpening = splashPhase === "opening";
     const isUnlocked = splashPhase === "unlocked" || isOpening;
+    const hasRevealedTitle = splashPhase !== "logo";
+    const showWheel =
+      splashPhase === "spinning" ||
+      splashPhase === "unlocked" ||
+      splashPhase === "opening";
 
     return (
       <div
@@ -562,45 +575,59 @@ export function VaultGateOverlay({
             isOpening ? "scale-95 opacity-0" : "scale-100 opacity-100"
           }`}
         >
-          {/* Logo -> vertical accent divider -> DIGITAL VAULT */}
-          <div className="flex items-center justify-center gap-3.5 sm:gap-5">
+          {/* Logo dead-center -> glides left -> reveals bold white VIDEO VAULT */}
+          <div className="flex items-center justify-center">
             <img
               src={LOGO_URL}
               alt="HAHAHA Corp"
-              className="animate-splash-logo h-10 w-auto object-contain sm:h-14"
+              className="animate-splash-logo h-12 w-auto shrink-0 object-contain transition-all duration-700 sm:h-16"
             />
-            <span className="animate-splash-divider h-7 w-[2px] bg-[#FF6228] sm:h-9" />
-            <span className="animate-splash-title font-heading text-lg font-bold uppercase tracking-[0.24em] text-[#FDFDFD] sm:text-3xl">
-              DIGITAL VAULT
-            </span>
+            <div
+              className={`flex items-center overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                hasRevealedTitle
+                  ? "ml-3.5 max-w-[300px] opacity-100 sm:ml-6 sm:max-w-[460px]"
+                  : "ml-0 max-w-0 opacity-0"
+              }`}
+            >
+              <span className="mr-3.5 h-8 w-[2px] shrink-0 bg-white/80 sm:mr-6 sm:h-11" />
+              <span className="font-heading text-2xl font-extrabold uppercase tracking-[0.22em] text-[#FFFFFF] sm:text-4xl">
+                VIDEO VAULT
+              </span>
+            </div>
           </div>
 
-          {/* Mechanical Vault Wheel */}
-          <div className="mt-7 sm:mt-8">
+          {/* Subtle Mechanical Vault Wheel ("pemanis") */}
+          <div
+            className={`mt-7 flex flex-col items-center transition-all duration-700 ease-out sm:mt-9 ${
+              showWheel
+                ? "translate-y-0 opacity-100"
+                : "pointer-events-none translate-y-3 opacity-0"
+            }`}
+          >
             <VaultWheelGraphic
+              compact
               status={isUnlocked ? "unlocked" : "spinning"}
+              className="opacity-75"
             />
-          </div>
 
-          {/* Status indicator */}
-          <div className="mt-6 flex items-center gap-2">
-            {isUnlocked ? (
-              <>
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-emerald-400">
-                  ACCESS GRANTED · OPENING VAULT
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6228]" />
-                <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-white/65">
-                  {splashPhase === "spinning"
-                    ? "UNLOCKING SECURITY VAULT..."
-                    : "CONNECTING TO VAULT..."}
-                </span>
-              </>
-            )}
+            {/* Status indicator */}
+            <div className="mt-4 flex items-center gap-2">
+              {isUnlocked ? (
+                <>
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-[#FFFFFF]">
+                    VAULT UNLOCKED
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6228]" />
+                  <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-white/85">
+                    UNLOCKING VAULT...
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
