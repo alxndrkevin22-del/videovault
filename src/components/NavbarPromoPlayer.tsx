@@ -177,7 +177,7 @@ export function NavbarPromoPlayer() {
   if (!settings.bgmEnabled) return null;
 
   return (
-    <div className="flex min-w-0 max-w-[190px] shrink items-center gap-2 border border-white/15 bg-[#121212] px-2 py-1 sm:max-w-[260px] sm:px-2.5 md:max-w-[310px]">
+    <div className="flex min-w-0 max-w-[190px] shrink items-center gap-2.5 border-l border-white/15 pl-3 sm:max-w-[260px] md:max-w-[320px]">
       {settings.bgmAudioUrl && (
         <audio
           ref={audioRef}
@@ -189,7 +189,7 @@ export function NavbarPromoPlayer() {
       )}
 
       {/* Small Logo */}
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-white/15 bg-[#1E1E1E]">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white/5">
         {settings.bgmLogoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -207,10 +207,10 @@ export function NavbarPromoPlayer() {
         type="button"
         onClick={togglePlay}
         aria-label={playing ? "Pause background song" : "Play background song"}
-        className={`flex h-7 w-7 shrink-0 items-center justify-center transition cursor-pointer ${
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
           playing
             ? "bg-[#FF6228] text-white hover:bg-[#e5531e]"
-            : "bg-[#FFFFFF] text-[#060606] hover:bg-[#FF6228] hover:text-white"
+            : "bg-white/10 text-[#FDFDFD] hover:bg-[#FF6228] hover:text-white"
         }`}
       >
         {playing ? (

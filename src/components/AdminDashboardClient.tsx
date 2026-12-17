@@ -428,6 +428,7 @@ export function AdminDashboardClient({
   >("all");
   const [showCustomExportCols, setShowCustomExportCols] = useState(false);
   const [memberSort, setMemberSort] = useState<"spent" | "orders" | "age" | "newest">("spent");
+  const [revAnalyticsTier, setRevAnalyticsTier] = useState<"lite" | "pro">("lite");
 
   // Team & RBAC management state
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
@@ -1674,10 +1675,40 @@ export function AdminDashboardClient({
                     Live Analytics Window
                   </p>
                   <h2 className="font-heading text-base font-bold uppercase tracking-wider sm:text-lg">
-                    Analisa Revenue, Efek Promo &amp; Performa Talent
+                    {revAnalyticsTier === "pro"
+                      ? "Analisa Revenue Pro"
+                      : "Analisa Revenue Lite — Efek Promo & Performa Talent"}
                   </h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* Lite / Pro Mode Switch */}
+                  <div className="flex border border-white/25 bg-black p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setRevAnalyticsTier("lite")}
+                      className={`font-heading px-3 py-1 font-bold uppercase cursor-pointer ${
+                        revAnalyticsTier === "lite"
+                          ? "bg-[#FDFDFD] text-[#060606]"
+                          : "text-[#C4C4C4] hover:text-white"
+                      }`}
+                    >
+                      Lite
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRevAnalyticsTier("pro")}
+                      className={`font-heading px-3 py-1 font-bold uppercase cursor-pointer ${
+                        revAnalyticsTier === "pro"
+                          ? "bg-[#FF6228] text-white"
+                          : "text-[#C4C4C4] hover:text-white"
+                      }`}
+                    >
+                      Pro
+                    </button>
+                  </div>
+
+                  {revAnalyticsTier === "lite" && (
+                    <>
                   <div className="flex border border-white/20 bg-black p-0.5 text-[10px]">
                     <button
                       type="button"
@@ -1734,6 +1765,8 @@ export function AdminDashboardClient({
                     <Download className="h-3.5 w-3.5" />
                     <span>Export CSV</span>
                   </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => setActiveKpiPanel("none")}
@@ -1743,6 +1776,28 @@ export function AdminDashboardClient({
                   </button>
                 </div>
               </div>
+
+              {revAnalyticsTier === "pro" ? (
+                <div className="flex min-h-[340px] flex-col items-center justify-center p-8 text-center">
+                  <span className="font-heading bg-[#FF6228]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF6228]">
+                    PRO MODE · WORKSPACE READY
+                  </span>
+                  <h3 className="font-heading mt-4 text-xl font-bold uppercase text-[#121212]">
+                    Analisa Revenue Pro
+                  </h3>
+                  <p className="mt-2 max-w-md text-xs leading-relaxed text-[#646463]">
+                    Slot khusus mode Pro disiapkan kosong dan siap dibangun untuk metrik lanjutan.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRevAnalyticsTier("lite")}
+                    className="font-heading mt-5 border border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#292929] cursor-pointer"
+                  >
+                    Kembali ke Analisa Lite
+                  </button>
+                </div>
+              ) : (
+                <>
 
               {/* Filter Bar */}
               <div className="flex flex-wrap items-center gap-3 border-b border-[#EEEEEE] bg-[#F5F5F5] px-5 py-3 text-xs">
@@ -2123,6 +2178,8 @@ export function AdminDashboardClient({
                   </div>
                 </div>
               </div>
+                </>
+              )}
             </div>
           </div>
         );
@@ -2743,7 +2800,7 @@ export function AdminDashboardClient({
                 : "Inbox Pesan",
             icon: MessageSquare,
           },
-          { key: "settings", label: "Promo, Kontak & OTP", icon: Music2 },
+          { key: "settings", label: "Kontak & OTP", icon: MessageSquare },
           { key: "api", label: "Short URL & External API", icon: Code2 },
         ].map((item) => {
           const Icon = item.icon;
@@ -2901,6 +2958,11 @@ export function AdminDashboardClient({
               </div>
             )}
           </div>
+
+          <AdminSiteSettingsPanel
+            canEdit={can("promos:edit") || can("catalog:edit")}
+            section="promo"
+          />
         </div>
       )}
 
@@ -4533,6 +4595,11 @@ export function AdminDashboardClient({
               </div>
             )}
           </div>
+
+          <AdminSiteSettingsPanel
+            canEdit={can("promos:edit") || can("catalog:edit")}
+            section="promo"
+          />
         </div>
       )}
 
@@ -4842,9 +4909,9 @@ export function AdminDashboardClient({
         />
       )}
 
-      {/* TAB 6: PROMO MUSIK NAVBAR & AKUN OTP */}
+      {/* TAB 6: KONTAK & AKUN OTP */}
       {tab === "settings" && (
-        <AdminSiteSettingsPanel canEdit={can("catalog:edit")} />
+        <AdminSiteSettingsPanel canEdit={can("catalog:edit")} section="contact" />
       )}
 
       {/* TAB 4: SHORT URL & EXTERNAL PLATFORM API */}

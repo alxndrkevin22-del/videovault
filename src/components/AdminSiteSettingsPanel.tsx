@@ -39,7 +39,15 @@ const DEFAULT_FORM: SiteSettingsForm = {
   otpWhatsappNumber: "+62 812-3456-7890",
 };
 
-export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
+export function AdminSiteSettingsPanel({
+  canEdit,
+  section = "all",
+}: {
+  canEdit: boolean;
+  section?: "all" | "promo" | "contact";
+}) {
+  const showPromo = section === "all" || section === "promo";
+  const showContact = section === "all" || section === "contact";
   const [form, setForm] = useState<SiteSettingsForm>(DEFAULT_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -229,17 +237,18 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
 
-      {/* Card 1: Navbar Promo Song Player */}
+      {/* Card 1: Promo Spesial Event (Navbar & Background Song) */}
+      {showPromo && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD]">
           <div className="flex items-center gap-2.5">
             <Music2 className="h-4 w-4 text-[#FF6228]" />
             <div>
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-                Jendela Promo & Background Song (Navbar)
+                Promo Spesial Event (Navbar &amp; Background Song)
               </h2>
               <p className="text-[11px] text-[#B8B8B8]">
-                Tampil di header atas sebelah logo HAHAHA Digital dengan kontrol Play / Pause.
+                Tampil menyatu di header atas sebelah logo HAHAHA Digital dengan kontrol Play / Pause.
               </p>
             </div>
           </div>
@@ -391,8 +400,8 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
               </p>
               <div className="mt-3 bg-[#000000] p-3">
                 {form.bgmEnabled ? (
-                  <div className="flex items-center gap-2 border border-white/15 bg-[#121212] px-2.5 py-1.5">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-white/15 bg-[#1E1E1E]">
+                  <div className="flex items-center gap-2.5 border-l border-white/15 pl-3">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white/5">
                       {form.bgmLogoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -404,7 +413,7 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
                         <Music2 className="h-3.5 w-3.5 text-[#FF6228]" />
                       )}
                     </div>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#FFFFFF] text-[#060606]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#FDFDFD]">
                       <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
                     </span>
                     <div className="min-w-0 flex-1 leading-tight">
@@ -429,8 +438,10 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
           </div>
         </div>
       </div>
+      )}
 
       {/* Card 2: OTP Sender Accounts (Email & WhatsApp) */}
+      {showContact && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div className="flex items-center gap-2.5 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD]">
           <Mail className="h-4 w-4 text-[#FF6228]" />
@@ -564,6 +575,7 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
           </div>
         </div>
       </div>
+      )}
 
       {canEdit && (
         <div className="flex justify-end">
@@ -573,7 +585,15 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
             className="font-heading inline-flex items-center gap-2 bg-[#000000] px-6 py-3 text-xs font-bold uppercase tracking-[0.1em] text-[#FDFDFD] transition hover:bg-[#292929] disabled:opacity-60 cursor-pointer"
           >
             <Save className="h-4 w-4" />
-            <span>{saving ? "MENYIMPAN..." : "SIMPAN PENGATURAN"}</span>
+            <span>
+              {saving
+                ? "MENYIMPAN..."
+                : section === "promo"
+                ? "SIMPAN PROMO SPESIAL EVENT"
+                : section === "contact"
+                ? "SIMPAN KONTAK & OTP"
+                : "SIMPAN PENGATURAN"}
+            </span>
           </button>
         </div>
       )}
