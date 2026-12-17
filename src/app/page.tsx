@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { evaluateCatalogLabels } from "@/lib/labels";
+import { getSiteSettings } from "@/lib/site-settings";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HahahaWordmark } from "@/components/HahahaWordmark";
 import { InteractiveHero } from "@/components/InteractiveHero";
@@ -20,7 +21,7 @@ const MARQUEE_ITEMS = [
 ];
 
 export default async function HomePage() {
-  const [rawVideos, labelRules] = await Promise.all([
+  const [rawVideos, labelRules, siteSettings] = await Promise.all([
     prisma.video.findMany({
       where: { isPublished: true },
       orderBy: { createdAt: "asc" },
@@ -49,6 +50,7 @@ export default async function HomePage() {
       where: { isActive: true },
       orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
     }),
+    getSiteSettings(),
   ]);
 
   const { badgeByVideoId, popupMatch } = evaluateCatalogLabels(
@@ -118,6 +120,12 @@ export default async function HomePage() {
                 }
               : null
           }
+          contactSettings={{
+            whatsappName: siteSettings.otpWhatsappSenderName,
+            whatsappNumber: siteSettings.otpWhatsappNumber,
+            emailName: siteSettings.otpEmailSenderName,
+            emailAddress: siteSettings.otpEmailSenderAddress,
+          }}
         />
       </div>
 

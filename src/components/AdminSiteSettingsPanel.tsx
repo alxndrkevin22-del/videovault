@@ -436,10 +436,10 @@ export function AdminSiteSettingsPanel({ canEdit }: { canEdit: boolean }) {
           <Mail className="h-4 w-4 text-[#FF6228]" />
           <div>
             <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-              Akun Pengirim Verifikasi OTP (Email & WhatsApp)
+              Identitas Pengirim OTP &amp; Kontak Resmi (WhatsApp / Gmail)
             </h2>
             <p className="text-[11px] text-[#B8B8B8]">
-              Identitas pengirim kode OTP saat member baru mendaftar atau verifikasi akun.
+              Email dan Nomor WA di bawah dipakai bersamaan untuk pengiriman OTP verifikasi sekaligus tombol Direct Contact (WA &amp; Gmail) di halaman utama.
             </p>
           </div>
         </div>

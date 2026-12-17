@@ -5,16 +5,22 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
+  CheckCircle2,
   Clock,
   CreditCard,
   Flame,
   HardDrive,
+  Loader2,
   Lock,
+  Mail,
   Maximize2,
+  MessageSquare,
   Play,
   Plus,
   Search,
+  Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -100,12 +106,29 @@ function getMerchMeta(index: number) {
   return presets[index % presets.length];
 }
 
+export interface ContactSettingsProps {
+  whatsappName: string;
+  whatsappNumber: string;
+  emailName: string;
+  emailAddress: string;
+}
+
+function toWaDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    return `62${digits.slice(1)}`;
+  }
+  return digits;
+}
+
 export function CatalogSection({
   videos,
   popupPromo,
+  contactSettings,
 }: {
   videos: CatalogVideo[];
   popupPromo?: { label: string; videoId: string; intervalMin?: number } | null;
+  contactSettings?: ContactSettingsProps;
 }) {
   const {
     user,
@@ -143,6 +166,79 @@ export function CatalogSection({
     status: "failed" | "expired";
     orderCode?: string | null;
   } | null>(null);
+  const [liveContact, setLiveContact] = useState<ContactSettingsProps>({
+    whatsappName: contactSettings?.whatsappName || "HAHAHA Corp Official WA",
+    whatsappNumber: contactSettings?.whatsappNumber || "+62 812-3456-7890",
+    emailName: contactSettings?.emailName || "HAHAHA Digital",
+    emailAddress: contactSettings?.emailAddress || "onboarding@resend.dev",
+  });
+  const [contactName, setContactName] = useState("");
+  const [contactInfo, setContactInfo] = useState("");
+  const [contactMsg, setContactMsg] = useState("");
+  const [contactSending, setContactSending] = useState(false);
+  const [contactSent, setContactSent] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setContactName((prev) => prev || user.fullName || "");
+      setContactInfo((prev) => prev || user.email || user.phone || "");
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<ContactSettingsProps & {
+        otpWhatsappSenderName?: string;
+        otpWhatsappNumber?: string;
+        otpEmailSenderName?: string;
+        otpEmailSenderAddress?: string;
+      }>>).detail;
+      if (!detail) return;
+      setLiveContact((prev) => ({
+        whatsappName:
+          detail.otpWhatsappSenderName || detail.whatsappName || prev.whatsappName,
+        whatsappNumber:
+          detail.otpWhatsappNumber || detail.whatsappNumber || prev.whatsappNumber,
+        emailName:
+          detail.otpEmailSenderName || detail.emailName || prev.emailName,
+        emailAddress:
+          detail.otpEmailSenderAddress || detail.emailAddress || prev.emailAddress,
+      }));
+    };
+    window.addEventListener("hahaha:site-settings-updated", onSettingsUpdated);
+    return () =>
+      window.removeEventListener("hahaha:site-settings-updated", onSettingsUpdated);
+  }, []);
+
+  const handleSendContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactError(null);
+    setContactSent(false);
+    setContactSending(true);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderName: contactName.trim() || undefined,
+          contactInfo: contactInfo.trim(),
+          message: contactMsg.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setContactError(data.error || "Gagal mengirim pesan.");
+        return;
+      }
+      setContactSent(true);
+      setContactMsg("");
+    } catch {
+      setContactError("Koneksi terputus saat mengirim pesan.");
+    } finally {
+      setContactSending(false);
+    }
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -717,41 +813,151 @@ export function CatalogSection({
         </div>
 
         <div className="grid gap-5 lg:col-span-5">
+          {/* 01 / CONTACT US — Simple Chatbox to Admin Inbox */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF] p-6 transition hover:border-[#121212]">
             <div className="flex items-center justify-between">
               <div className="flex h-10 w-10 items-center justify-center bg-[#111111] text-[#FDFDFD]">
-                <Maximize2 className="h-5 w-5" />
+                <MessageSquare className="h-5 w-5" />
               </div>
               <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#757575]">
-                01 / ANTI-PIRACY
+                01 / CONTACT US
               </span>
             </div>
             <h4 className="font-heading mt-4 text-lg font-bold uppercase text-[#121212]">
-              Fullscreen-Only &amp; Email Watermark
+              Kirim Pesan ke Tim Kami
             </h4>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#646463]">
-              Tayangan hanya dapat diputar di layar penuh dengan email member &amp;
-              kode sesi bergerak. Keluar dari fullscreen otomatis menghentikan
-              video.
+            <p className="mt-1 text-xs text-[#646463]">
+              Ada pertanyaan soal pembelian, akses video, atau kerja sama? Pesanmu langsung masuk ke tim HAHAHA Corp.
             </p>
+
+            <form onSubmit={handleSendContact} className="mt-4 space-y-2.5">
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  placeholder="Nama (Opsional)"
+                  className="w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={contactInfo}
+                  onChange={(e) => setContactInfo(e.target.value)}
+                  placeholder="Email / No. HP (WA) *"
+                  className="w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+              <textarea
+                rows={2}
+                required
+                maxLength={2000}
+                value={contactMsg}
+                onChange={(e) => setContactMsg(e.target.value)}
+                placeholder="Tulis pesan kamu di sini..."
+                className="w-full resize-none border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
+              />
+
+              {contactError && (
+                <p className="border border-red-300 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-800">
+                  {contactError}
+                </p>
+              )}
+
+              {contactSent && (
+                <div className="flex items-center gap-2 border border-emerald-400/60 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-900">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                  <span>
+                    Pesan terkirim ke tim HAHAHA Corp! Kami akan segera menghubungi kamu.
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={contactSending}
+                className="font-heading flex w-full items-center justify-center gap-2 bg-[#000000] py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-[#FDFDFD] transition hover:bg-[#FF6228] disabled:opacity-60 cursor-pointer"
+              >
+                {contactSending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                <span>{contactSending ? "MENGIRIM..." : "KIRIM PESAN"}</span>
+              </button>
+            </form>
           </div>
 
+          {/* 02 / OFFICIAL CHANNELS — WhatsApp & Gmail Direct Links */}
           <div className="border border-[#1A1A1A] bg-[#111111] p-6 text-[#FDFDFD]">
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center bg-[#FF6228] text-white">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A9A9A]">
-                02 / 500GB+ CLOUD VAULT
+              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
+                02 / OFFICIAL CHANNELS
+              </span>
+              <span className="font-heading text-[10px] uppercase tracking-wider text-[#9A9A9A]">
+                FAST RESPONSE
               </span>
             </div>
-            <h4 className="font-heading mt-4 text-lg font-bold uppercase text-white">
-              Cloudflare R2 Signed Streaming
+            <h4 className="font-heading mt-3 text-lg font-bold uppercase text-white">
+              Hubungi Langsung
             </h4>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#C4C4C4]">
-              Arsip 4K berkapasitas 500GB+ dikirim lewat signed URL berdurasi
-              singkat serta opsi download copy ber-watermark di My Library.
+            <p className="mt-1 text-xs leading-relaxed text-[#C4C4C4]">
+              Butuh respon cepat? Chat langsung via WhatsApp atau kirim email lewat Gmail.
             </p>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <a
+                href={`https://wa.me/${toWaDigits(liveContact.whatsappNumber)}?text=${encodeURIComponent("Halo tim HAHAHA Digital, saya mau tanya seputar video vault.")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#25D366] hover:bg-[#1E2A22]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-8 w-8 items-center justify-center bg-[#25D366] text-black">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4 fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.59 5.96L0 24l6.31-1.65a11.86 11.86 0 0 0 5.75 1.47h.01c6.57 0 11.9-5.33 11.9-11.9 0-3.18-1.24-6.17-3.45-8.44Zm-8.46 18.32h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.85 9.85 0 0 1-1.51-5.27c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.46-4.44 9.9-9.9 9.9Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+                    </svg>
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#25D366]" />
+                </div>
+                <div className="mt-3">
+                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
+                    WhatsApp Official
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                    {liveContact.whatsappNumber}
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(liveContact.emailAddress)}&su=${encodeURIComponent("Pertanyaan — HAHAHA Digital")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#FF6228] hover:bg-[#241814]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-8 w-8 items-center justify-center bg-[#FF6228] text-white">
+                    <Mail className="h-4 w-4" />
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF6228]" />
+                </div>
+                <div className="mt-3">
+                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
+                    Email / Gmail
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                    {liveContact.emailAddress}
+                  </p>
+                </div>
+              </a>
+            </div>
           </div>
         </div>
       </div>

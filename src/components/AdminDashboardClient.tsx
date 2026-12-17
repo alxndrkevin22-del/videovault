@@ -23,6 +23,7 @@ import {
   Hash,
   Link2,
   Loader2,
+  MessageSquare,
   Music2,
   Pencil,
   Plus,
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 import { formatFileSize, formatIdr } from "@/lib/format";
 import { AdminSiteSettingsPanel } from "@/components/AdminSiteSettingsPanel";
+import { AdminInboxPanel } from "@/components/AdminInboxPanel";
 
 interface AdminVideo {
   id: string;
@@ -255,7 +257,7 @@ function parseSubtitleToFields(raw: string): {
   return { date, venue, talents, guest };
 }
 
-type TabKey = "overview" | "catalog" | "labels" | "promos" | "team" | "settings" | "api";
+type TabKey = "overview" | "catalog" | "labels" | "promos" | "team" | "inbox" | "settings" | "api";
 
 const PERMISSION_OPTIONS = [
   { key: "analytics:view", label: "Analisa & Laporan (Read)" },
@@ -303,7 +305,19 @@ export function AdminDashboardClient({
   adminPermissions?: string[];
 }) {
   const [tab, setTab] = useState<TabKey>("overview");
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [data, setData] = useState<OverviewData | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/messages", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (typeof d?.unreadCount === "number") {
+          setUnreadMessagesCount(d.unreadCount);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const effectiveRole = data?.currentAdmin?.role || adminRole;
   const effectivePerms = data?.currentAdmin?.permissions || adminPermissions;
@@ -2641,7 +2655,15 @@ export function AdminDashboardClient({
                 },
               ]
             : []),
-          { key: "settings", label: "Promo Musik & OTP", icon: Music2 },
+          {
+            key: "inbox",
+            label:
+              unreadMessagesCount > 0
+                ? `Inbox Pesan (${unreadMessagesCount})`
+                : "Inbox Pesan",
+            icon: MessageSquare,
+          },
+          { key: "settings", label: "Promo, Kontak & OTP", icon: Music2 },
           { key: "api", label: "Short URL & External API", icon: Code2 },
         ].map((item) => {
           const Icon = item.icon;
@@ -4752,6 +4774,14 @@ export function AdminDashboardClient({
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB INBOX PESAN CONTACT US */}
+      {tab === "inbox" && (
+        <AdminInboxPanel
+          canEdit={can("catalog:edit")}
+          onUnreadCountChange={setUnreadMessagesCount}
+        />
       )}
 
       {/* TAB 6: PROMO MUSIK NAVBAR & AKUN OTP */}

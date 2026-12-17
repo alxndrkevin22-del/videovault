@@ -171,3 +171,16 @@ model SiteSettings {
   otpWhatsappNumber       String   @default("+62 812-3456-7890")
   updatedAt               DateTime @updatedAt
 }
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  senderName  String?
+  contactInfo String
+  message     String
+  status      String   @default("UNREAD") // UNREAD | READ | RESOLVED
+  userId      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, createdAt])
+}

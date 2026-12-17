@@ -11,6 +11,8 @@ export async function GET() {
     bgmTitle: settings.bgmTitle,
     bgmAudioUrl: settings.bgmAudioUrl,
     bgmLogoUrl: settings.bgmLogoUrl,
+    otpEmailSenderName: settings.otpEmailSenderName,
+    otpEmailSenderAddress: settings.otpEmailSenderAddress,
     otpWhatsappSenderName: settings.otpWhatsappSenderName,
     otpWhatsappNumber: settings.otpWhatsappNumber,
   });
