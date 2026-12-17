@@ -367,11 +367,13 @@ export function VaultGateOverlay({
           aria-hidden="true"
           className="animate-vault-door-jammed pointer-events-none fixed inset-0 flex"
         >
-          <div className="relative h-full w-1/2 border-r border-white/15 bg-gradient-to-br from-[#141414] via-[#0B0B0B] to-[#050505] hc-techgrid">
+          <div className="relative h-full w-1/2 border-r border-white/15 bg-[#080808] bg-gradient-to-br from-[#161616] via-[#0A0A0A] to-[#000000]">
+            <div className="pointer-events-none absolute inset-0 hc-techgrid" />
             <span className="absolute left-4 top-6 h-2 w-2 rounded-full bg-white/15" />
             <span className="absolute left-4 bottom-6 h-2 w-2 rounded-full bg-white/15" />
           </div>
-          <div className="relative h-full w-1/2 border-l border-black bg-gradient-to-bl from-[#141414] via-[#0B0B0B] to-[#050505] hc-techgrid">
+          <div className="relative h-full w-1/2 border-l border-black bg-[#080808] bg-gradient-to-bl from-[#161616] via-[#0A0A0A] to-[#000000]">
+            <div className="pointer-events-none absolute inset-0 hc-techgrid" />
             <span className="absolute right-4 top-6 h-2 w-2 rounded-full bg-white/15" />
             <span className="absolute right-4 bottom-6 h-2 w-2 rounded-full bg-white/15" />
           </div>
@@ -519,25 +521,27 @@ export function VaultGateOverlay({
       <div
         aria-hidden="true"
         className={`fixed inset-0 z-[100] overflow-hidden ${
-          isOpening ? "pointer-events-none" : ""
+          isOpening ? "pointer-events-none bg-transparent" : "bg-[#000000]"
         }`}
       >
         {/* Left heavy steel vault door */}
         <div
-          className={`absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-gradient-to-br from-[#161616] via-[#0B0B0B] to-[#040404] hc-techgrid transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+          className={`absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-[#080808] bg-gradient-to-br from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
             isOpening ? "-translate-x-full" : "translate-x-0"
           }`}
         >
+          <div className="pointer-events-none absolute inset-0 hc-techgrid" />
           <span className="absolute left-5 top-6 h-2.5 w-2.5 rounded-full bg-white/15" />
           <span className="absolute left-5 bottom-6 h-2.5 w-2.5 rounded-full bg-white/15" />
         </div>
 
         {/* Right heavy steel vault door */}
         <div
-          className={`absolute inset-y-0 right-0 w-1/2 border-l border-black bg-gradient-to-bl from-[#161616] via-[#0B0B0B] to-[#040404] hc-techgrid transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+          className={`absolute inset-y-0 right-0 w-1/2 border-l border-black bg-[#080808] bg-gradient-to-bl from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
             isOpening ? "translate-x-full" : "translate-x-0"
           }`}
         >
+          <div className="pointer-events-none absolute inset-0 hc-techgrid" />
           <span className="absolute right-5 top-6 h-2.5 w-2.5 rounded-full bg-white/15" />
           <span className="absolute right-5 bottom-6 h-2.5 w-2.5 rounded-full bg-white/15" />
         </div>
