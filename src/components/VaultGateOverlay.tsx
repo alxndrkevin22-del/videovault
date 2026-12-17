@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
@@ -14,7 +14,7 @@ export interface InitialMaintenanceState {
 
 type SplashPhase = "intro" | "spinning" | "unlocked" | "opening" | "done";
 
-const SPLASH_SEEN_KEY = "hahaha_vault_intro_seen";
+let hasPlayedVaultSplash = false;
 const LOGO_URL = "https://hahahacorp.com/wp-content/uploads/2024/03/Logo-3-1.png";
 const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 
@@ -242,7 +242,9 @@ export function VaultGateOverlay({
   const [checkingStatus, setCheckingStatus] = useState(false);
 
   const [splashPhase, setSplashPhase] = useState<SplashPhase>(() =>
-    isBypassPath || initialMaintenance.maintenanceActive ? "done" : "intro"
+    isBypassPath || initialMaintenance.maintenanceActive || hasPlayedVaultSplash
+      ? "done"
+      : "intro"
   );
 
   const fetchMaintenanceStatus = useCallback(async () => {
@@ -303,26 +305,20 @@ export function VaultGateOverlay({
     fetchMaintenanceStatus,
   ]);
 
-  // 5.8s mechanical vault entry animation once per browser tab session
-  useLayoutEffect(() => {
-    if (isBypassPath || maintenance.maintenanceActive) {
+  // 6.6s mechanical vault entry animation on every fresh page load
+  useEffect(() => {
+    if (isBypassPath || maintenance.maintenanceActive || hasPlayedVaultSplash) {
       setSplashPhase("done");
       return;
     }
-    try {
-      if (sessionStorage.getItem(SPLASH_SEEN_KEY) === "1") {
-        setSplashPhase("done");
-        return;
-      }
-      sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
-    } catch {
-      // ignore storage errors in private mode
-    }
 
-    const t1 = setTimeout(() => setSplashPhase("spinning"), 1000);
-    const t2 = setTimeout(() => setSplashPhase("unlocked"), 3200);
-    const t3 = setTimeout(() => setSplashPhase("opening"), 3800);
-    const t4 = setTimeout(() => setSplashPhase("done"), 5800);
+    const t1 = setTimeout(() => setSplashPhase("spinning"), 1400);
+    const t2 = setTimeout(() => setSplashPhase("unlocked"), 4200);
+    const t3 = setTimeout(() => setSplashPhase("opening"), 5000);
+    const t4 = setTimeout(() => {
+      hasPlayedVaultSplash = true;
+      setSplashPhase("done");
+    }, 6600);
 
     return () => {
       clearTimeout(t1);
@@ -526,7 +522,7 @@ export function VaultGateOverlay({
       >
         {/* Left heavy steel vault door */}
         <div
-          className={`absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-[#080808] bg-gradient-to-br from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+          className={`absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-[#080808] bg-gradient-to-br from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1500ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
             isOpening ? "-translate-x-full" : "translate-x-0"
           }`}
         >
@@ -537,7 +533,7 @@ export function VaultGateOverlay({
 
         {/* Right heavy steel vault door */}
         <div
-          className={`absolute inset-y-0 right-0 w-1/2 border-l border-black bg-[#080808] bg-gradient-to-bl from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+          className={`absolute inset-y-0 right-0 w-1/2 border-l border-black bg-[#080808] bg-gradient-to-bl from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1500ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
             isOpening ? "translate-x-full" : "translate-x-0"
           }`}
         >
@@ -549,7 +545,10 @@ export function VaultGateOverlay({
         {/* Subtle Skip button */}
         <button
           type="button"
-          onClick={() => setSplashPhase("done")}
+          onClick={() => {
+            hasPlayedVaultSplash = true;
+            setSplashPhase("done");
+          }}
           className={`absolute right-5 top-5 z-30 text-[10px] uppercase tracking-[0.2em] text-white/35 transition hover:text-white/80 cursor-pointer ${
             isOpening ? "opacity-0" : "opacity-100"
           }`}
@@ -589,14 +588,16 @@ export function VaultGateOverlay({
               <>
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-emerald-400">
-                  VAULT UNLOCKED
+                  ACCESS GRANTED · OPENING VAULT
                 </span>
               </>
             ) : (
               <>
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6228]" />
                 <span className="font-heading text-[11px] font-bold uppercase tracking-[0.24em] text-white/65">
-                  VERIFYING VAULT ACCESS...
+                  {splashPhase === "spinning"
+                    ? "UNLOCKING SECURITY VAULT..."
+                    : "CONNECTING TO VAULT..."}
                 </span>
               </>
             )}
