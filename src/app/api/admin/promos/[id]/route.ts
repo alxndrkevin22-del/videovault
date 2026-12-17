@@ -38,6 +38,7 @@ const patchPromoSchema = z.object({
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
   maxUses: optionalPositiveInt,
+  isStackable: z.boolean().optional(),
   isActive: z.boolean().optional(),
   rerollRandomUser: z.boolean().optional(),
 });
@@ -79,6 +80,7 @@ export async function PATCH(
   if (d.luckyPer100 !== undefined) updateData.luckyPer100 = d.luckyPer100;
   if (d.videoId !== undefined) updateData.videoId = d.videoId;
   if (d.maxUses !== undefined) updateData.maxUses = d.maxUses;
+  if (typeof d.isStackable === "boolean") updateData.isStackable = d.isStackable;
   if (typeof d.isActive === "boolean") updateData.isActive = d.isActive;
 
   if (d.rerollRandomUser) {

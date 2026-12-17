@@ -78,9 +78,9 @@ export async function POST(request: Request) {
       },
     });
 
-    if (pricing.appliedPromoId) {
-      await prisma.promotion.update({
-        where: { id: pricing.appliedPromoId },
+    if (pricing.appliedPromoIds.length > 0) {
+      await prisma.promotion.updateMany({
+        where: { id: { in: pricing.appliedPromoIds } },
         data: { usageCount: { increment: 1 } },
       });
     }

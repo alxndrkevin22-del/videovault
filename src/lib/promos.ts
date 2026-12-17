@@ -8,7 +8,16 @@ export interface AppliedDiscountResult {
   finalTotalIdr: number;
   appliedLabel: string | null;
   appliedPromoId: string | null;
+  appliedPromoIds: string[];
   promoError?: string;
+}
+
+interface EligiblePromoCandidate {
+  id: string;
+  type: string;
+  name: string;
+  discountPercent: number;
+  isStackable: boolean;
 }
 
 /**
@@ -25,8 +34,9 @@ function getUserLuckyBucket(userId: string, promoId: string): number {
 
 /**
  * Evaluates ALL active database Promotions
- * (BUNDLE, DATE_BASED, PURCHASE_NTH, REFERRAL_CODE, RANDOM_USER)
- * and picks the single highest discount for the buyer.
+ * (BUNDLE, DATE_BASED, PURCHASE_NTH, REFERRAL_CODE, RANDOM_USER),
+ * supporting both stackable (`isStackable = true`, summed up to 90%)
+ * and exclusive (`isStackable = false`, single best) promos.
  */
 export async function evaluateCheckoutDiscount(params: {
   userId?: string | null;
@@ -51,8 +61,7 @@ export async function evaluateCheckoutDiscount(params: {
   ]);
 
   let promoError: string | undefined;
-  let bestPromo: { id: string; name: string; discountPercent: number } | null =
-    null;
+  const eligibleList: EligiblePromoCandidate[] = [];
 
   // Validate explicitly typed referral code first if provided
   if (normalizedCode) {
@@ -67,16 +76,21 @@ export async function evaluateCheckoutDiscount(params: {
     } else if (matched.videoId && !videoIdSet.has(matched.videoId)) {
       promoError = `Kode "${normalizedCode}" hanya berlaku untuk produk tertentu.`;
     } else {
-      bestPromo = {
+      eligibleList.push({
         id: matched.id,
+        type: matched.type,
         name: `Referral ${matched.code}`,
         discountPercent: matched.discountPercent,
-      };
+        isStackable: Boolean(matched.isStackable),
+      });
     }
   }
 
   // Evaluate automatic DB promos (BUNDLE, DATE_BASED, PURCHASE_NTH, RANDOM_USER)
+  let bestEligibleBundle: EligiblePromoCandidate | null = null;
+
   for (const promo of activePromos) {
+    if (promo.type === "REFERRAL_CODE") continue;
     if (promo.maxUses && promo.usageCount >= promo.maxUses) continue;
     if (promo.videoId && !videoIdSet.has(promo.videoId)) continue;
 
@@ -110,40 +124,100 @@ export async function evaluateCheckoutDiscount(params: {
       label = `Lucky Member Drop: ${promo.name}`;
     }
 
-    if (
-      eligible &&
-      (!bestPromo || promo.discountPercent > bestPromo.discountPercent)
-    ) {
-      bestPromo = {
-        id: promo.id,
-        name: label,
-        discountPercent: promo.discountPercent,
-      };
+    if (!eligible) continue;
+
+    const candidate: EligiblePromoCandidate = {
+      id: promo.id,
+      type: promo.type,
+      name: label,
+      discountPercent: promo.discountPercent,
+      isStackable: Boolean(promo.isStackable),
+    };
+
+    // Keep only the single highest eligible BUNDLE tier so 2+ vs 3+ bundles don't stack with each other
+    if (promo.type === "BUNDLE") {
+      if (
+        !bestEligibleBundle ||
+        candidate.discountPercent > bestEligibleBundle.discountPercent
+      ) {
+        bestEligibleBundle = candidate;
+      }
+    } else {
+      eligibleList.push(candidate);
     }
   }
 
-  if (bestPromo) {
-    const discountIdr = Math.round(
-      (subtotalIdr * bestPromo.discountPercent) / 100
-    );
+  if (bestEligibleBundle) {
+    eligibleList.push(bestEligibleBundle);
+  }
+
+  if (eligibleList.length === 0) {
     return {
       subtotalIdr,
-      discountPercent: bestPromo.discountPercent,
-      discountIdr,
-      finalTotalIdr: subtotalIdr - discountIdr,
-      appliedLabel: bestPromo.name,
-      appliedPromoId: bestPromo.id,
+      discountPercent: 0,
+      discountIdr: 0,
+      finalTotalIdr: subtotalIdr,
+      appliedLabel: null,
+      appliedPromoId: null,
+      appliedPromoIds: [],
       promoError,
     };
   }
 
+  const stackable = eligibleList.filter((p) => p.isStackable);
+  const exclusive = eligibleList.filter((p) => !p.isStackable);
+
+  const stackedPercent =
+    stackable.length > 0
+      ? Math.min(
+          90,
+          stackable.reduce((sum, p) => sum + p.discountPercent, 0)
+        )
+      : 0;
+  const stackedIds = stackable.map((p) => p.id);
+  const stackedLabel = stackable.map((p) => p.name).join(" + ");
+
+  const bestExclusive = exclusive.sort(
+    (a, b) => b.discountPercent - a.discountPercent
+  )[0];
+  const exclusivePercent = bestExclusive ? bestExclusive.discountPercent : 0;
+
+  let finalPercent = 0;
+  let finalLabel: string | null = null;
+  let finalIds: string[] = [];
+
+  if (stackedPercent > exclusivePercent) {
+    finalPercent = stackedPercent;
+    finalLabel = stackedLabel;
+    finalIds = stackedIds;
+  } else if (bestExclusive) {
+    finalPercent = exclusivePercent;
+    finalLabel = bestExclusive.name;
+    finalIds = [bestExclusive.id];
+  }
+
+  if (finalPercent <= 0) {
+    return {
+      subtotalIdr,
+      discountPercent: 0,
+      discountIdr: 0,
+      finalTotalIdr: subtotalIdr,
+      appliedLabel: null,
+      appliedPromoId: null,
+      appliedPromoIds: [],
+      promoError,
+    };
+  }
+
+  const discountIdr = Math.round((subtotalIdr * finalPercent) / 100);
   return {
     subtotalIdr,
-    discountPercent: 0,
-    discountIdr: 0,
-    finalTotalIdr: subtotalIdr,
-    appliedLabel: null,
-    appliedPromoId: null,
+    discountPercent: finalPercent,
+    discountIdr,
+    finalTotalIdr: subtotalIdr - discountIdr,
+    appliedLabel: finalLabel,
+    appliedPromoId: finalIds[0] ?? null,
+    appliedPromoIds: finalIds,
     promoError,
   };
 }

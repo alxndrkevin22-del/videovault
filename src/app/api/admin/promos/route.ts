@@ -21,6 +21,8 @@ const createPromoSchema = z.object({
   luckyPer100: z.coerce.number().int().min(1).max(100).optional(),
   videoId: z.string().optional().or(z.literal("")),
   maxUses: z.coerce.number().int().min(1).optional(),
+  isStackable: z.boolean().optional(),
+  isActive: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -132,7 +134,8 @@ export async function POST(request: Request) {
         targetUserEmail,
         videoId: data.videoId || null,
         maxUses: data.maxUses || null,
-        isActive: true,
+        isStackable: Boolean(data.isStackable),
+        isActive: data.isActive ?? true,
       },
     });
 

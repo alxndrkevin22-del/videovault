@@ -119,6 +119,7 @@ interface AdminPromo {
   videoId: string | null;
   usageCount: number;
   maxUses: number | null;
+  isStackable?: boolean;
   isActive: boolean;
   createdAt?: string;
 }
@@ -376,6 +377,7 @@ export function AdminDashboardClient({
   const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
   const [promoFilter, setPromoFilter] = useState<"all" | "active" | "archived">("all");
   const [promoIsActive, setPromoIsActive] = useState(true);
+  const [promoStackable, setPromoStackable] = useState(false);
   const [promoName, setPromoName] = useState("");
   const [promoType, setPromoType] = useState<AdminPromo["type"]>("REFERRAL_CODE");
   const [promoDiscount, setPromoDiscount] = useState("15");
@@ -757,6 +759,7 @@ export function AdminDashboardClient({
     setPromoVideoId("");
     setPromoMaxUses("");
     setPromoIsActive(true);
+    setPromoStackable(false);
     setPromoError(null);
   };
 
@@ -774,6 +777,7 @@ export function AdminDashboardClient({
     setPromoVideoId(promo.videoId || "");
     setPromoMaxUses(promo.maxUses ? String(promo.maxUses) : "");
     setPromoIsActive(promo.isActive);
+    setPromoStackable(Boolean(promo.isStackable));
     setPromoError(null);
     setFormSuccess(null);
     if (typeof window !== "undefined") {
@@ -809,6 +813,7 @@ export function AdminDashboardClient({
             promoType === "RANDOM_USER" ? Number(promoLuckyPer100) : null,
           videoId: promoVideoId || null,
           maxUses: promoMaxUses ? Number(promoMaxUses) : null,
+          isStackable: promoStackable,
           isActive: promoIsActive,
         }),
       });
@@ -4265,15 +4270,32 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-medium text-[#121212] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={promoIsActive}
-                  onChange={(e) => setPromoIsActive(e.target.checked)}
-                  className="h-4 w-4 accent-[#000000]"
-                />
-                <span>Promo Aktif (uncheck untuk Archive / Pause promo)</span>
-              </label>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-[#121212] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={promoIsActive}
+                    onChange={(e) => setPromoIsActive(e.target.checked)}
+                    className="h-4 w-4 accent-[#000000]"
+                  />
+                  <span>Promo Aktif (uncheck untuk Archive / Pause promo)</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-xs font-medium text-[#121212] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={promoStackable}
+                    onChange={(e) => setPromoStackable(e.target.checked)}
+                    className="h-4 w-4 accent-[#FF6228]"
+                  />
+                  <span>
+                    Bisa digabung dengan promo lain{" "}
+                    <span className="text-[#757575]">
+                      (uncheck jika promo tidak boleh digabung dengan promo lain)
+                    </span>
+                  </span>
+                </label>
+              </div>
 
               <button
                 type="submit"
@@ -4384,9 +4406,22 @@ export function AdminDashboardClient({
                             </p>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="font-heading inline-block bg-[#111111] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                              {promo.type.replace("_", " ")}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-heading inline-block bg-[#111111] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                                {promo.type.replace("_", " ")}
+                              </span>
+                              <span
+                                className={`font-heading inline-block px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                                  promo.isStackable
+                                    ? "bg-emerald-100 text-emerald-900"
+                                    : "bg-[#EEEEEE] text-[#646463]"
+                                }`}
+                              >
+                                {promo.isStackable
+                                  ? "BISA DIGABUNG"
+                                  : "TIDAK DIGABUNG"}
+                              </span>
+                            </div>
                             <div className="mt-1 text-[11px] text-[#4A4A4A]">
                               {promo.type === "REFERRAL_CODE" && (
                                 <span className="font-mono font-bold text-[#FF6228]">
