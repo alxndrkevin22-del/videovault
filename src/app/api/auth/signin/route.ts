@@ -76,6 +76,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (user.isRevoked) {
+      return NextResponse.json(
+        {
+          error:
+            "Akun kamu sedang dinonaktifkan (revoked) oleh admin HAHAHA Digital. Hubungi kami jika ini kesalahan.",
+        },
+        { status: 403 }
+      );
+    }
+
     if (!user.emailVerified && user.role === "MEMBER") {
       const code = crypto.randomInt(100000, 999999).toString();
       await prisma.verificationCode.deleteMany({ where: { email: user.email } });

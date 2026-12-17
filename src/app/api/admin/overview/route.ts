@@ -59,6 +59,7 @@ export async function GET() {
           fullName: true,
           email: true,
           phone: true,
+          isRevoked: true,
           createdAt: true,
           orders: {
             where: { status: "PAID" },
@@ -189,6 +190,7 @@ export async function GET() {
       fullName: m.fullName,
       email: m.email,
       phone: m.phone || "-",
+      isRevoked: m.isRevoked,
       createdAt: m.createdAt,
       accountAgeDays: Math.max(
         0,

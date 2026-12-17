@@ -47,6 +47,8 @@ function SignInForm() {
   const [error, setError] = useState<string | null>(
     oauthError === "google_not_configured"
       ? "Google Login belum dikonfigurasi di Vercel (`GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`). Gunakan login Email / No. HP di bawah."
+      : oauthError === "account_revoked"
+      ? "Akun kamu telah dinonaktifkan (revoked) oleh admin HAHAHA Digital. Hubungi kami jika ini kesalahan."
       : oauthError === "google_failed"
       ? "Login Google gagal atau dibatalkan. Silakan coba lagi."
       : null

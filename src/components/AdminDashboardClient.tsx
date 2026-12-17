@@ -42,6 +42,7 @@ import { AdminSiteSettingsPanel } from "@/components/AdminSiteSettingsPanel";
 import { AdminInboxPanel } from "@/components/AdminInboxPanel";
 import { AdminVideoSourcesInput } from "@/components/AdminVideoSourcesInput";
 import { AdminMaintenanceControl } from "@/components/AdminMaintenanceControl";
+import { AdminMemberActionModal } from "@/components/AdminMemberActionModal";
 import {
   getDefaultVideoSource,
   parseVideoSources,
@@ -146,6 +147,7 @@ interface AdminMemberAnalytics {
   fullName: string;
   email: string;
   phone: string;
+  isRevoked?: boolean;
   createdAt: string;
   accountAgeDays: number;
   paidOrdersCount: number;
@@ -333,6 +335,8 @@ export function AdminDashboardClient({
   const currentAdminId = data?.currentAdmin?.id;
   const can = (perm: string) => effectivePerms.includes(perm);
   const [loading, setLoading] = useState(true);
+  const [managingMember, setManagingMember] =
+    useState<AdminMemberAnalytics | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
@@ -2609,22 +2613,42 @@ export function AdminDashboardClient({
                     <th className="px-4 py-3">Pembelian</th>
                     <th className="px-4 py-3">Kategori Produk</th>
                     <th className="px-4 py-3 text-right">Total Belanja</th>
+                    {can("catalog:edit") && (
+                      <th className="px-4 py-3 text-right">Aksi</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEEEEE]">
                   {filteredMembers.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-[#757575]">
+                      <td
+                        colSpan={can("catalog:edit") ? 7 : 6}
+                        className="px-4 py-8 text-center text-xs text-[#757575]"
+                      >
                         Tidak ada member yang cocok dengan filter segmen ini.
                       </td>
                     </tr>
                   ) : (
                     filteredMembers.map((m) => (
-                      <tr key={m.id} className="hover:bg-[#FAFAFA]">
+                      <tr
+                        key={m.id}
+                        className={
+                          m.isRevoked
+                            ? "bg-red-50/40 hover:bg-red-50/70"
+                            : "hover:bg-[#FAFAFA]"
+                        }
+                      >
                         <td className="px-4 py-3">
-                          <p className="font-heading font-bold text-[#121212]">
-                            {m.fullName}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-heading font-bold text-[#121212]">
+                              {m.fullName}
+                            </p>
+                            {m.isRevoked && (
+                              <span className="font-heading bg-red-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                                REVOKED
+                              </span>
+                            )}
+                          </div>
                           <p className="font-mono text-[11px] text-[#757575]">
                             {m.email}
                           </p>
@@ -2665,6 +2689,21 @@ export function AdminDashboardClient({
                         <td className="px-4 py-3 text-right font-heading font-bold text-[#000000]">
                           {formatIdr(m.totalSpentIdr)}
                         </td>
+                        {can("catalog:edit") && (
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setManagingMember(m)}
+                              className={`font-heading border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                                m.isRevoked
+                                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white"
+                                  : "border-[#CFCFCF] bg-white text-[#121212] hover:border-[#000000] hover:bg-[#000000] hover:text-white"
+                              }`}
+                            >
+                              {m.isRevoked ? "Restore / Kelola" : "Kelola"}
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}
@@ -4894,6 +4933,18 @@ export function AdminDashboardClient({
             </div>
           </div>
         </div>
+      )}
+
+      {managingMember && (
+        <AdminMemberActionModal
+          member={managingMember}
+          onClose={() => setManagingMember(null)}
+          onCompleted={async (summary) => {
+            setManagingMember(null);
+            setFormSuccess(summary);
+            await loadOverview();
+          }}
+        />
       )}
     </div>
   );
