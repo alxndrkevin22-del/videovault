@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteSettings, isMaintenanceActive } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +15,9 @@ export async function GET() {
     otpEmailSenderAddress: settings.otpEmailSenderAddress,
     otpWhatsappSenderName: settings.otpWhatsappSenderName,
     otpWhatsappNumber: settings.otpWhatsappNumber,
+    maintenanceEnabled: settings.maintenanceEnabled,
+    maintenanceUntil: settings.maintenanceUntil,
+    maintenanceMessage: settings.maintenanceMessage,
+    maintenanceActive: isMaintenanceActive(settings),
   });
 }

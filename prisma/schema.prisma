@@ -161,17 +161,20 @@ model VerificationCode {
 }
 
 model SiteSettings {
-  id                      String   @id @default("default")
-  bgmEnabled              Boolean  @default(true)
-  bgmCaption              String   @default("PROMO · OFFICIAL SOUNDTRACK")
-  bgmTitle                String   @default("HAHAHA Corp Theme — Studio Vault Mix")
+  id                      String    @id @default("default")
+  bgmEnabled              Boolean   @default(true)
+  bgmCaption              String    @default("PROMO · OFFICIAL SOUNDTRACK")
+  bgmTitle                String    @default("HAHAHA Corp Theme — Studio Vault Mix")
   bgmAudioUrl             String?
   bgmLogoUrl              String?
-  otpEmailSenderName      String   @default("HAHAHA Digital")
-  otpEmailSenderAddress   String   @default("onboarding@resend.dev")
-  otpWhatsappSenderName   String   @default("HAHAHA Corp Official WA")
-  otpWhatsappNumber       String   @default("+62 812-3456-7890")
-  updatedAt               DateTime @updatedAt
+  otpEmailSenderName      String    @default("HAHAHA Digital")
+  otpEmailSenderAddress   String    @default("onboarding@resend.dev")
+  otpWhatsappSenderName   String    @default("HAHAHA Corp Official WA")
+  otpWhatsappNumber       String    @default("+62 812-3456-7890")
+  maintenanceEnabled      Boolean   @default(false)
+  maintenanceUntil        DateTime?
+  maintenanceMessage      String    @default("Kami sedang melakukan pemeliharaan server untuk pengalaman menonton yang lebih baik.")
+  updatedAt               DateTime  @updatedAt
 }
 
 model ContactMessage {

@@ -10,6 +10,9 @@ export interface SiteSettingsData {
   otpEmailSenderAddress: string;
   otpWhatsappSenderName: string;
   otpWhatsappNumber: string;
+  maintenanceEnabled: boolean;
+  maintenanceUntil: string | null;
+  maintenanceMessage: string;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -24,7 +27,20 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   otpEmailSenderAddress: "onboarding@resend.dev",
   otpWhatsappSenderName: "HAHAHA Corp Official WA",
   otpWhatsappNumber: "+62 812-3456-7890",
+  maintenanceEnabled: false,
+  maintenanceUntil: null,
+  maintenanceMessage:
+    "Kami sedang melakukan pemeliharaan server untuk pengalaman menonton yang lebih baik.",
 };
+
+export function isMaintenanceActive(
+  settings: Pick<SiteSettingsData, "maintenanceEnabled" | "maintenanceUntil">,
+  nowMs = Date.now()
+): boolean {
+  if (!settings.maintenanceEnabled) return false;
+  if (!settings.maintenanceUntil) return true;
+  return new Date(settings.maintenanceUntil).getTime() > nowMs;
+}
 
 export async function getSiteSettings(): Promise<SiteSettingsData> {
   try {
@@ -42,6 +58,11 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
       otpEmailSenderAddress: row.otpEmailSenderAddress,
       otpWhatsappSenderName: row.otpWhatsappSenderName,
       otpWhatsappNumber: row.otpWhatsappNumber,
+      maintenanceEnabled: row.maintenanceEnabled,
+      maintenanceUntil: row.maintenanceUntil
+        ? row.maintenanceUntil.toISOString()
+        : null,
+      maintenanceMessage: row.maintenanceMessage,
     };
   } catch {
     return DEFAULT_SITE_SETTINGS;

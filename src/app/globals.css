@@ -98,6 +98,83 @@ h4,
   animation: hcReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Branded entry splash choreography */
+@keyframes hcSplashLogoIn {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+@keyframes hcSplashDividerIn {
+  0% {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes hcSplashTitleSlide {
+  0% {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hcSplashPoweredIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hcSplashProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-splash-logo {
+  animation: hcSplashLogoIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-splash-divider {
+  animation: hcSplashDividerIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+.animate-splash-title {
+  animation: hcSplashTitleSlide 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+.animate-splash-powered {
+  animation: hcSplashPoweredIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
+}
+
+.animate-splash-progress {
+  transform-origin: left;
+  animation: hcSplashProgress 1.45s cubic-bezier(0.4, 0, 0.2, 1) 0.08s both;
+}
+
 /* Prevent accidental text selection on the secure video player */
 .no-select {
   -webkit-user-select: none;

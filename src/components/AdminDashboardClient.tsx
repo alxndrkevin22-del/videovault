@@ -41,6 +41,7 @@ import { formatFileSize, formatIdr } from "@/lib/format";
 import { AdminSiteSettingsPanel } from "@/components/AdminSiteSettingsPanel";
 import { AdminInboxPanel } from "@/components/AdminInboxPanel";
 import { AdminVideoSourcesInput } from "@/components/AdminVideoSourcesInput";
+import { AdminMaintenanceControl } from "@/components/AdminMaintenanceControl";
 import {
   getDefaultVideoSource,
   parseVideoSources,
@@ -1283,6 +1284,7 @@ export function AdminDashboardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <AdminMaintenanceControl canEdit={can("catalog:edit")} />
           <button
             onClick={loadOverview}
             className="font-heading inline-flex items-center gap-1.5 border border-[#CFCFCF] bg-[#FFFFFF] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] cursor-pointer"
