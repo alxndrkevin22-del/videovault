@@ -1399,11 +1399,7 @@ export function AdminSiteSettingsPanel({
           >
             <Save className="h-4 w-4" />
             <span>
-              {saving
-                ? "MENYIMPAN..."
-                : section === "contact"
-                ? "SIMPAN KONTAK & OTP"
-                : "SIMPAN PENGATURAN"}
+              {saving ? "MENYIMPAN..." : "SIMPAN PENGATURAN"}
             </span>
           </button>
         </div>
