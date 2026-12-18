@@ -158,7 +158,7 @@ export default async function HomePage() {
       </div>
 
       <footer className="relative z-10 border-t border-white/10 bg-[#0A0A0A] text-[#FDFDFD]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             <HahahaWordmark size="sm" subtitle={"DIGITAL\nVAULT"} />
             <p className="mt-3 text-xs text-[#9A9A9A]">
@@ -176,23 +176,25 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="text-xs text-[#9A9A9A] sm:text-right">
+          <div className="flex flex-col text-xs text-[#9A9A9A] sm:items-end sm:text-right">
             <p>
               &copy; {new Date().getFullYear()} HAHAHA Corp. All rights reserved.
             </p>
-            <div className="mt-2.5 flex items-center gap-1.5 sm:justify-end">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/whytemilo-dog.png"
-                alt="whytemilo22"
-                className="h-8 w-8 shrink-0 object-contain"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/whytemilo-wordmark.png"
-                alt="powered by whytemilo22"
-                className="h-6 w-auto object-contain"
-              />
+            <div className="mt-3 flex sm:justify-end">
+              <div className="group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#060606] px-3.5 py-1.5 shadow-[0_0_20px_rgba(0,0,0,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF6228]/50 hover:bg-[#0D0D0D] hover:shadow-[0_8px_28px_rgba(255,98,40,0.28)] cursor-default">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/whytemilo-dog.png"
+                  alt="whytemilo22"
+                  className="h-8 w-8 shrink-0 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/whytemilo-wordmark.png"
+                  alt="powered by whytemilo22"
+                  className="h-6 w-auto select-none object-contain opacity-95 transition-opacity duration-300 group-hover:opacity-100"
+                />
+              </div>
             </div>
           </div>
         </div>
