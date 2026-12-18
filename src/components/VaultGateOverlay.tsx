@@ -606,7 +606,7 @@ export function VaultGateOverlay({
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-col items-center pt-2">
+        <div className="relative z-10 flex items-center justify-center gap-2 pt-2">
           <button
             type="button"
             onClick={() => {
@@ -614,10 +614,20 @@ export function VaultGateOverlay({
               setAdminPassword("");
               setAdminUnlockOpen(true);
             }}
-            className="text-[9px] font-normal tracking-[0.24em] text-white/80 transition hover:text-white cursor-pointer"
+            aria-label="whytemilo22"
+            className="flex shrink-0 items-center justify-center transition-transform duration-200 hover:scale-110 cursor-pointer"
           >
-            powered by whytemilo22
+            <img
+              src="/whytemilo-dog.png"
+              alt="whytemilo22"
+              className="h-7 w-7 object-contain"
+            />
           </button>
+          <img
+            src="/whytemilo-wordmark.png"
+            alt="powered by whytemilo22"
+            className="h-8 w-auto select-none object-contain opacity-90"
+          />
         </div>
 
         {adminUnlockOpen && (
@@ -798,13 +808,22 @@ export function VaultGateOverlay({
           </div>
         </div>
 
-        <p
-          className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 text-center text-[9px] font-normal tracking-[0.24em] text-white/80 transition-opacity duration-500 ${
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 flex items-center justify-center gap-2 transition-opacity duration-500 ${
             isOpening ? "opacity-0" : "opacity-100"
           }`}
         >
-          powered by whytemilo22
-        </p>
+          <img
+            src="/whytemilo-dog.png"
+            alt="whytemilo22"
+            className="h-7 w-7 shrink-0 object-contain"
+          />
+          <img
+            src="/whytemilo-wordmark.png"
+            alt="powered by whytemilo22"
+            className="h-8 w-auto object-contain opacity-90"
+          />
+        </div>
       </div>
     );
   }

@@ -179,9 +179,20 @@ export default async function HomePage() {
             <p>
               &copy; {new Date().getFullYear()} HAHAHA Corp. All rights reserved.
             </p>
-            <p className="mt-1.5 text-[10px] tracking-[0.22em] text-white/75">
-              powered by whytemilo22
-            </p>
+            <div className="mt-2.5 flex items-center gap-2 sm:justify-end">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/whytemilo-dog.png"
+                alt="whytemilo22"
+                className="h-7 w-7 shrink-0 object-contain"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/whytemilo-wordmark.png"
+                alt="powered by whytemilo22"
+                className="h-8 w-auto object-contain opacity-90"
+              />
+            </div>
           </div>
         </div>
       </footer>
