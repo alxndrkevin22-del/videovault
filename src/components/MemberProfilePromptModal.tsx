@@ -29,55 +29,6 @@ const QUICK_CITIES = [
   "Kota Denpasar",
 ] as const;
 
-function HahaComicBadge() {
-  return (
-    <svg
-      viewBox="0 0 130 100"
-      className="h-20 w-24 shrink-0 drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] sm:h-24 sm:w-28"
-      aria-hidden="true"
-    >
-      {/* Orange comic burst speech bubble */}
-      <polygon
-        points="14,30 62,19 67,8 79,16 106,10 116,68 42,81 36,92 28,82 8,84"
-        fill="#FF6228"
-        stroke="#4A4A4A"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      {/* Shadow layer for HAHA! text */}
-      <text
-        x="63"
-        y="64"
-        textAnchor="middle"
-        transform="rotate(-9 63 54)"
-        fontFamily="Impact, 'Arial Black', sans-serif"
-        fontWeight="900"
-        fontSize="33"
-        letterSpacing="1.5"
-        fill="#3B3B3B"
-      >
-        HAHA!
-      </text>
-      {/* Yellow comic HAHA! text */}
-      <text
-        x="60"
-        y="61"
-        textAnchor="middle"
-        transform="rotate(-9 60 51)"
-        fontFamily="Impact, 'Arial Black', sans-serif"
-        fontWeight="900"
-        fontSize="33"
-        letterSpacing="1.5"
-        fill="#FFD200"
-        stroke="#2B2B2B"
-        strokeWidth="1.5"
-      >
-        HAHA!
-      </text>
-    </svg>
-  );
-}
-
 export function MemberProfilePromptModal() {
   const { user, loadingAuth, refreshAuth } = useApp();
   const pathname = usePathname() || "/";
@@ -190,12 +141,12 @@ export function MemberProfilePromptModal() {
       aria-label="Bantu Kami Mengenal Kamu"
       className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-xs"
     >
-      <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-[#FF6228] bg-[#0D0D0D] text-[#FDFDFD] shadow-[8px_8px_0px_#FF6228]">
+      <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-white bg-[#0D0D0D]/90 text-[#FDFDFD] shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-md">
         {/* Pop-Art Comic Header with diagonal stripe texture */}
         <div
-          className="relative border-b-2 border-[#FF6228] px-6 py-5"
+          className="relative border-b border-white/80 px-6 py-5"
           style={{
-            backgroundColor: "#141414",
+            backgroundColor: "rgba(20, 20, 20, 0.9)",
             backgroundImage:
               "repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 4px, transparent 4px, transparent 10px)",
           }}
@@ -210,7 +161,11 @@ export function MemberProfilePromptModal() {
           </button>
 
           <div className="flex items-center gap-3.5">
-            <HahaComicBadge />
+            <img
+              src="/hahaha-corp-logo-white.png"
+              alt="HAHAHA Corp"
+              className="-my-3 h-24 w-24 shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)] sm:h-28 sm:w-28"
+            />
             <div className="min-w-0 pr-5">
               <span className="inline-flex items-center gap-1 rounded-sm bg-[#FFD200] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#0A0A0A]">
                 <Sparkles className="h-3 w-3" />
