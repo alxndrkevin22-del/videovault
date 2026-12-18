@@ -1217,8 +1217,6 @@ export function AdminSiteSettingsPanel({
             <span>
               {saving
                 ? "MENYIMPAN..."
-                : section === "promo"
-                ? "SIMPAN PROMO SPESIAL EVENT"
                 : section === "contact"
                 ? "SIMPAN KONTAK & OTP"
                 : "SIMPAN PENGATURAN"}
