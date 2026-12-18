@@ -1181,16 +1181,16 @@ export function AdminDashboardClient({
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {(() => {
           const REVENUE_RANGES = [
-            { key: "1H", code: "1H", label: "1 Jam Terakhir" },
-            { key: "12H", code: "12H", label: "12 Jam Terakhir" },
-            { key: "1D", code: "1D", label: "24 Jam Terakhir" },
-            { key: "1W", code: "1W", label: "7 Hari Terakhir" },
-            { key: "1M", code: "1M", label: "30 Hari Terakhir" },
-            { key: "D", code: "D", label: "Hari Ini (Today)" },
-            { key: "W", code: "W", label: "Minggu Ini" },
-            { key: "M", code: "M", label: "Bulan Ini" },
-            { key: "Y", code: "Y", label: "Tahun Ini" },
-            { key: "ALL", code: "∞", label: "All Time" },
+            { key: "1H", label: "1 Jam Terakhir" },
+            { key: "12H", label: "12 Jam Terakhir" },
+            { key: "1D", label: "24 Jam Terakhir" },
+            { key: "1W", label: "7 Hari Terakhir" },
+            { key: "1M", label: "30 Hari Terakhir" },
+            { key: "D", label: "Hari Ini" },
+            { key: "W", label: "Minggu Ini" },
+            { key: "M", label: "Bulan Ini" },
+            { key: "Y", label: "Tahun Ini" },
+            { key: "ALL", label: "All Time" },
           ] as const;
 
           const activeRangeMeta =
@@ -1242,28 +1242,20 @@ export function AdminDashboardClient({
                     onClick={() => setRevenueMenuOpen((p) => !p)}
                     aria-expanded={revenueMenuOpen}
                     title={`Rentang waktu: ${activeRangeMeta.label}`}
-                    className={`font-heading inline-flex items-center gap-1.5 border bg-[#111111] px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white transition cursor-pointer ${
-                      revenueMenuOpen
-                        ? "border-[#FF6228] ring-1 ring-[#FF6228]/40"
-                        : "border-[#2A2A2A] hover:border-[#FF6228]"
-                    }`}
+                    className="inline-flex items-center rounded-sm bg-[#111111] p-0.5 transition cursor-pointer"
                   >
-                    <span className="inline-flex min-w-[20px] items-center justify-center bg-[#FF6228] px-1.5 py-0.5 text-[10px] font-extrabold text-black">
-                      {activeRangeMeta.key === "ALL" ? (
-                        <InfinityIcon className="h-3 w-3" />
-                      ) : (
-                        activeRangeMeta.code
-                      )}
+                    <span className="font-heading inline-flex items-center gap-1 rounded-[2px] bg-[#FF6228] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                      <span>{activeRangeMeta.label}</span>
+                      <ChevronDown
+                        className={`h-3 w-3 transition-transform duration-150 ${
+                          revenueMenuOpen ? "rotate-180" : ""
+                        }`}
+                      />
                     </span>
-                    <ChevronDown
-                      className={`h-3 w-3 text-[#C4C4C4] transition-transform duration-150 ${
-                        revenueMenuOpen ? "rotate-180 text-[#FF6228]" : ""
-                      }`}
-                    />
                   </button>
 
                   {revenueMenuOpen && (
-                    <div className="absolute right-0 top-full z-40 mt-1.5 w-48 border border-[#2A2A2A] bg-[#111111] p-1 shadow-2xl">
+                    <div className="absolute right-0 top-full z-40 mt-1.5 w-44 rounded-sm bg-[#111111] p-1 shadow-xl ring-1 ring-white/10">
                       {REVENUE_RANGES.map((opt, idx) => {
                         const selected = revenueRange === opt.key;
                         return (
@@ -1277,32 +1269,14 @@ export function AdminDashboardClient({
                                 setRevenueRange(opt.key);
                                 setRevenueMenuOpen(false);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left transition cursor-pointer ${
+                              className={`font-heading flex w-full items-center justify-between rounded-[2px] px-2.5 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
                                 selected
-                                  ? "bg-[#FF6228] text-black"
-                                  : "text-[#D4D4D4] hover:bg-white/10 hover:text-white"
+                                  ? "bg-[#FF6228] text-white"
+                                  : "text-[#C4C4C4] hover:bg-white/10 hover:text-white"
                               }`}
                             >
-                              <span
-                                className={`font-heading inline-flex min-w-[28px] items-center justify-center px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider ${
-                                  selected
-                                    ? "bg-black text-[#FF6228]"
-                                    : "bg-white/10 text-[#FF6228]"
-                                }`}
-                              >
-                                {opt.key === "ALL" ? (
-                                  <InfinityIcon className="h-3 w-3" />
-                                ) : (
-                                  opt.code
-                                )}
-                              </span>
-                              <span
-                                className={`flex-1 text-[11px] ${
-                                  selected ? "font-bold text-black" : "font-medium"
-                                }`}
-                              >
-                                {opt.label}
-                              </span>
+                              <span>{opt.label}</span>
+                              {selected && <Check className="h-3 w-3 shrink-0" />}
                             </button>
                           </div>
                         );
