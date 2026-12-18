@@ -170,6 +170,7 @@ model VerificationCode {
 model SiteSettings {
   id                      String    @id @default("default")
   bgmEnabled              Boolean   @default(true)
+  bgmAutoplay             Boolean   @default(true)
   bgmCaption              String    @default("PROMO · OFFICIAL SOUNDTRACK")
   bgmTitle                String    @default("HAHAHA Corp Theme — Studio Vault Mix")
   bgmAudioUrl             String?

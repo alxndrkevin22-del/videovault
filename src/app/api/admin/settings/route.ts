@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const updateSchema = z.object({
   bgmEnabled: z.boolean(),
+  bgmAutoplay: z.boolean().optional(),
   bgmCaption: z.string().trim().min(1, "Caption wajib diisi").max(60),
   bgmTitle: z.string().trim().min(1, "Judul lagu wajib diisi").max(100),
   bgmAudioUrl: z.string().trim().max(500).nullable().optional(),
@@ -59,6 +60,7 @@ export async function PATCH(request: Request) {
     const d = parsed.data;
     const updatePayload: Record<string, unknown> = {
       bgmEnabled: d.bgmEnabled,
+      ...(d.bgmAutoplay !== undefined ? { bgmAutoplay: d.bgmAutoplay } : {}),
       bgmCaption: d.bgmCaption,
       bgmTitle: d.bgmTitle,
       bgmAudioUrl: d.bgmAudioUrl || null,
@@ -84,6 +86,7 @@ export async function PATCH(request: Request) {
       create: {
         id: "default",
         bgmEnabled: d.bgmEnabled,
+        bgmAutoplay: d.bgmAutoplay ?? true,
         bgmCaption: d.bgmCaption,
         bgmTitle: d.bgmTitle,
         bgmAudioUrl: d.bgmAudioUrl || null,

@@ -6,6 +6,7 @@ import { extractYouTubeId } from "@/lib/youtube";
 
 interface PublicBgmSettings {
   bgmEnabled: boolean;
+  bgmAutoplay: boolean;
   bgmCaption: string;
   bgmTitle: string;
   bgmAudioUrl: string | null;
@@ -14,6 +15,7 @@ interface PublicBgmSettings {
 
 const DEFAULT_PUBLIC_BGM: PublicBgmSettings = {
   bgmEnabled: false,
+  bgmAutoplay: true,
   bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
   bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
   bgmAudioUrl:
@@ -58,6 +60,7 @@ const DEFAULT_BGM_VOLUME = 75;
       const data = await res.json();
       setSettings({
         bgmEnabled: Boolean(data.bgmEnabled),
+        bgmAutoplay: data.bgmAutoplay !== undefined ? Boolean(data.bgmAutoplay) : true,
         bgmCaption: data.bgmCaption || DEFAULT_PUBLIC_BGM.bgmCaption,
         bgmTitle: data.bgmTitle || DEFAULT_PUBLIC_BGM.bgmTitle,
         bgmAudioUrl: data.bgmAudioUrl || null,
@@ -74,6 +77,7 @@ const DEFAULT_BGM_VOLUME = 75;
         const detail = event.detail as Partial<PublicBgmSettings>;
         setSettings((prev) => ({
           bgmEnabled: detail.bgmEnabled ?? prev.bgmEnabled,
+          bgmAutoplay: detail.bgmAutoplay ?? prev.bgmAutoplay,
           bgmCaption: detail.bgmCaption || prev.bgmCaption,
           bgmTitle: detail.bgmTitle || prev.bgmTitle,
           bgmAudioUrl:
@@ -207,7 +211,7 @@ const DEFAULT_BGM_VOLUME = 75;
   }, [settings.bgmEnabled, playing, youtubeId, sendYtCommand, stopSynthFallback]);
 
   useEffect(() => {
-    if (!settings.bgmEnabled || userPausedRef.current || playing) return;
+    if (!settings.bgmEnabled || !settings.bgmAutoplay || userPausedRef.current || playing) return;
 
     let cancelled = false;
     let interactionBound = false;
@@ -285,6 +289,7 @@ const DEFAULT_BGM_VOLUME = 75;
     };
   }, [
     settings.bgmEnabled,
+    settings.bgmAutoplay,
     settings.bgmAudioUrl,
     youtubeId,
     playing,

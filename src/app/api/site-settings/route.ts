@@ -8,6 +8,7 @@ export async function GET() {
   const settings = await getSiteSettings();
   return NextResponse.json({
     bgmEnabled: settings.bgmEnabled,
+    bgmAutoplay: settings.bgmAutoplay,
     bgmCaption: settings.bgmCaption,
     bgmTitle: settings.bgmTitle,
     bgmAudioUrl: settings.bgmAudioUrl,

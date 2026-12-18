@@ -28,6 +28,7 @@ import { extractYouTubeId } from "@/lib/youtube";
 
 interface SiteSettingsForm {
   bgmEnabled: boolean;
+  bgmAutoplay: boolean;
   bgmCaption: string;
   bgmTitle: string;
   bgmAudioUrl: string;
@@ -59,6 +60,7 @@ const DEFAULT_MARQUEE_TEXT = [
 
 const DEFAULT_FORM: SiteSettingsForm = {
   bgmEnabled: false,
+  bgmAutoplay: true,
   bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
   bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
   bgmAudioUrl:
@@ -97,6 +99,7 @@ export function AdminSiteSettingsPanel({
   const [saving, setSaving] = useState(false);
   const [syncingNavbar, setSyncingNavbar] = useState<"idle" | "syncing" | "done">("idle");
   const [togglingBgm, setTogglingBgm] = useState(false);
+  const [togglingAutoplay, setTogglingAutoplay] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
@@ -119,6 +122,10 @@ export function AdminSiteSettingsPanel({
           setStyles(parsedStyles);
           setForm({
             bgmEnabled: Boolean(d.settings.bgmEnabled),
+            bgmAutoplay:
+              d.settings.bgmAutoplay !== undefined
+                ? Boolean(d.settings.bgmAutoplay)
+                : true,
             bgmCaption: d.settings.bgmCaption || DEFAULT_FORM.bgmCaption,
             bgmTitle: d.settings.bgmTitle || DEFAULT_FORM.bgmTitle,
             bgmAudioUrl: d.settings.bgmAudioUrl || "",
@@ -305,6 +312,62 @@ export function AdminSiteSettingsPanel({
     }
   };
 
+  const handleToggleAutoplay = async (nextAutoplay: boolean) => {
+    if (!canEdit || togglingAutoplay) return;
+    const prevForm = formRef.current;
+    const nextForm = { ...prevForm, bgmAutoplay: nextAutoplay };
+    formRef.current = nextForm;
+    setForm(nextForm);
+    setTogglingAutoplay(true);
+    setError(null);
+    setSuccess(null);
+
+    window.dispatchEvent(
+      new CustomEvent("hahaha:site-settings-updated", { detail: nextForm })
+    );
+
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...nextForm,
+          bgmAudioUrl: nextForm.bgmAudioUrl.trim() || null,
+          bgmLogoUrl: nextForm.bgmLogoUrl.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        formRef.current = prevForm;
+        setForm(prevForm);
+        window.dispatchEvent(
+          new CustomEvent("hahaha:site-settings-updated", { detail: prevForm })
+        );
+        setError(data.error || "Gagal mengubah status Autoplay.");
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", {
+          detail: data.settings ?? nextForm,
+        })
+      );
+      setSuccess(
+        nextAutoplay
+          ? "Autoplay lagu Navbar diaktifkan!"
+          : "Autoplay lagu Navbar dimatikan (user klik Play manual)."
+      );
+    } catch {
+      formRef.current = prevForm;
+      setForm(prevForm);
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", { detail: prevForm })
+      );
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setTogglingAutoplay(false);
+    }
+  };
+
   const handleSyncNavbar = async () => {
     if (!canEdit || syncingNavbar === "syncing") return;
     setSyncingNavbar("syncing");
@@ -437,39 +500,90 @@ export function AdminSiteSettingsPanel({
 
           <div className="flex items-center gap-2">
             {canEdit && (
-              <button
-                type="button"
-                disabled={syncingNavbar === "syncing"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSyncNavbar();
-                }}
-                title={
-                  syncingNavbar === "syncing"
-                    ? "Syncing ke Navbar..."
-                    : syncingNavbar === "done"
-                    ? "Tersync ke Navbar Live!"
-                    : "Sync ke Navbar Live"
-                }
-                aria-label="Sync ke Navbar Live"
-                className={`inline-flex h-8 w-8 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
-                  syncingNavbar === "done"
-                    ? "border-emerald-500 bg-emerald-600 text-white scale-105"
-                    : syncingNavbar === "syncing"
-                    ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
-                    : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
-                }`}
-              >
-                {syncingNavbar === "done" ? (
-                  <CheckCircle2 className="h-4 w-4" />
-                ) : (
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${
-                      syncingNavbar === "syncing" ? "animate-spin" : ""
-                    }`}
-                  />
-                )}
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={togglingAutoplay}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleAutoplay(!form.bgmAutoplay);
+                  }}
+                  title={
+                    form.bgmAutoplay
+                      ? "Autoplay: AKTIF (klik untuk matikan)"
+                      : "Autoplay: NONAKTIF (klik untuk aktifkan)"
+                  }
+                  aria-label={
+                    form.bgmAutoplay
+                      ? "Matikan autoplay lagu navbar"
+                      : "Aktifkan autoplay lagu navbar"
+                  }
+                  className={`relative inline-flex h-8 w-8 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
+                    form.bgmAutoplay
+                      ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228] shadow-[0_0_12px_rgba(255,98,40,0.35)] hover:bg-[#FF6228] hover:text-white"
+                      : "border-white/20 bg-[#2A2A2A] text-[#7C7C7C] hover:border-white/50 hover:text-white"
+                  }`}
+                >
+                  {togglingAutoplay ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                      <polyline points="21 3 21 9 15 9" />
+                      <polygon
+                        points="10 8.5 15.5 12 10 15.5"
+                        fill="currentColor"
+                        stroke="none"
+                      />
+                    </svg>
+                  )}
+                  {form.bgmAutoplay && !togglingAutoplay && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#FF6228] ring-2 ring-[#1A1A1A]" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={syncingNavbar === "syncing"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSyncNavbar();
+                  }}
+                  title={
+                    syncingNavbar === "syncing"
+                      ? "Syncing ke Navbar..."
+                      : syncingNavbar === "done"
+                      ? "Tersync ke Navbar Live!"
+                      : "Sync ke Navbar Live"
+                  }
+                  aria-label="Sync ke Navbar Live"
+                  className={`inline-flex h-8 w-8 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
+                    syncingNavbar === "done"
+                      ? "border-emerald-500 bg-emerald-600 text-white scale-105"
+                      : syncingNavbar === "syncing"
+                      ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
+                      : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
+                  }`}
+                >
+                  {syncingNavbar === "done" ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${
+                        syncingNavbar === "syncing" ? "animate-spin" : ""
+                      }`}
+                    />
+                  )}
+                </button>
+              </>
             )}
             <button
               type="button"

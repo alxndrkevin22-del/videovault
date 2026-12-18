@@ -65,6 +65,7 @@ export function parseHomepageStyles(raw?: string | null): HomepageStylesConfig {
 
 export interface SiteSettingsData {
   bgmEnabled: boolean;
+  bgmAutoplay: boolean;
   bgmCaption: string;
   bgmTitle: string;
   bgmAudioUrl: string | null;
@@ -120,6 +121,7 @@ export function parseMarqueeItems(raw?: string | null): string[] {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   bgmEnabled: false,
+  bgmAutoplay: true,
   bgmCaption: "TONTON PULKAM SEKARANG DI BIOSKOP TERDEKAT",
   bgmTitle: "Pulo Samosir — Axelo Nababan (OST Pulang Kampung)",
   bgmAudioUrl:
@@ -163,6 +165,7 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
     if (!row) return DEFAULT_SITE_SETTINGS;
     return {
       bgmEnabled: row.bgmEnabled,
+      bgmAutoplay: row.bgmAutoplay,
       bgmCaption: row.bgmCaption,
       bgmTitle: row.bgmTitle,
       bgmAudioUrl: row.bgmAudioUrl,
