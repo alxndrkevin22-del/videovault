@@ -6,10 +6,14 @@ import { upload } from "@vercel/blob/client";
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
   BarChart3,
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Code2,
   Copy,
   Dices,
@@ -19,6 +23,7 @@ import {
   EyeOff,
   FileVideo,
   Film,
+  GripVertical,
   HardDrive,
   Hash,
   Link2,
@@ -132,11 +137,14 @@ interface AdminLabelRule {
   showAsPopup: boolean;
   popupIntervalMin: number;
   resolutionContains: string | null;
+  keywordContains?: string | null;
   topSalesRank: number | null;
   minSales: number | null;
   topClicksRank: number | null;
   minClicks: number | null;
   releasedWithinDays: number | null;
+  releaseDaysOp?: "LTE" | "GTE" | null;
+  minPriceIdr?: number | null;
   maxPriceIdr: number | null;
   scopeType: "ALL" | "CATEGORY" | "SELECTED_VIDEOS";
   scopeCategory: string | null;
@@ -191,6 +199,13 @@ interface OverviewData {
     uploadedVideoGb: number;
     uploadedVideoCount: number;
     uploadedTotalMb: number;
+    miscMb?: number;
+    videoBreakdown?: Array<{
+      id: string;
+      title: string;
+      sizeMb: number;
+      fileCount: number;
+    }>;
     vaultCapacityGb: number;
     blobCapacityMb: number;
     dbSizeMb: number | null;
@@ -399,20 +414,31 @@ export function AdminDashboardClient({
   const [labelActive, setLabelActive] = useState(true);
   const [labelShowAsPopup, setLabelShowAsPopup] = useState(false);
   const [labelPopupInterval, setLabelPopupInterval] = useState("5");
-  const [labelResolution, setLabelResolution] = useState("");
+  const [labelKeywords, setLabelKeywords] = useState("");
   const [labelTopSales, setLabelTopSales] = useState("");
   const [labelMinSales, setLabelMinSales] = useState("");
   const [labelTopClicks, setLabelTopClicks] = useState("");
   const [labelMinClicks, setLabelMinClicks] = useState("");
   const [labelReleaseDays, setLabelReleaseDays] = useState("");
+  const [labelReleaseOp, setLabelReleaseOp] = useState<"LTE" | "GTE">("LTE");
+  const [labelMinPrice, setLabelMinPrice] = useState("");
   const [labelMaxPrice, setLabelMaxPrice] = useState("");
   const [labelScopeType, setLabelScopeType] = useState<"ALL" | "CATEGORY" | "SELECTED_VIDEOS">("ALL");
   const [labelScopeCategory, setLabelScopeCategory] = useState("");
   const [labelScopeVideoIds, setLabelScopeVideoIds] = useState<string[]>([]);
   const [labelSubmitting, setLabelSubmitting] = useState(false);
   const [labelError, setLabelError] = useState<string | null>(null);
+  const [draggingRuleId, setDraggingRuleId] = useState<string | null>(null);
+  const [dragOverRuleId, setDragOverRuleId] = useState<string | null>(null);
+  const [reorderingRules, setReorderingRules] = useState(false);
 
-  // Interactive KPI Analytics State
+  // Interactive KPI Analytics State & UI helpers
+  const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
+  const [revenueRange, setRevenueRange] = useState<"today" | "month" | "all">("all");
+  const [hoveredStorageKey, setHoveredStorageKey] = useState<string | null>(null);
+  const [minimizedPanels, setMinimizedPanels] = useState<Record<string, boolean>>({});
+  const togglePanel = (key: string) =>
+    setMinimizedPanels((prev) => ({ ...prev, [key]: !prev[key] }));
   const [activeKpiPanel, setActiveKpiPanel] = useState<
     "none" | "revenue" | "storage" | "members"
   >("none");
@@ -471,6 +497,23 @@ export function AdminDashboardClient({
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  const handleManualRefresh = async () => {
+    if (refreshStatus === "loading") return;
+    setRefreshStatus("loading");
+    try {
+      await Promise.all([
+        loadOverview(),
+        new Promise((r) => setTimeout(r, 380)),
+      ]);
+      setRefreshStatus("done");
+      setTimeout(() => {
+        setRefreshStatus((prev) => (prev === "done" ? "idle" : prev));
+      }, 1800);
+    } catch {
+      setRefreshStatus("idle");
+    }
+  };
 
   const copyText = async (text: string, key: string) => {
     try {
@@ -641,6 +684,7 @@ export function AdminDashboardClient({
     setFormError(null);
     setFormSuccess(null);
     setShowAddForm(true);
+    setMinimizedPanels((prev) => ({ ...prev, videoForm: false }));
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -781,6 +825,7 @@ export function AdminDashboardClient({
     setPromoStackable(Boolean(promo.isStackable));
     setPromoError(null);
     setFormSuccess(null);
+    setMinimizedPanels((prev) => ({ ...prev, promoForm: false }));
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -872,16 +917,18 @@ export function AdminDashboardClient({
   const resetLabelForm = () => {
     setEditingLabelId(null);
     setLabelName("");
-    setLabelPriority("1");
+    setLabelPriority(String((data?.labelRules?.length ?? 0) + 1));
     setLabelActive(true);
     setLabelShowAsPopup(false);
     setLabelPopupInterval("5");
-    setLabelResolution("");
+    setLabelKeywords("");
     setLabelTopSales("");
     setLabelMinSales("");
     setLabelTopClicks("");
     setLabelMinClicks("");
     setLabelReleaseDays("");
+    setLabelReleaseOp("LTE");
+    setLabelMinPrice("");
     setLabelMaxPrice("");
     setLabelScopeType("ALL");
     setLabelScopeCategory("");
@@ -891,12 +938,14 @@ export function AdminDashboardClient({
 
   const applyLabelPreset = (preset: string) => {
     setLabelName(preset);
-    setLabelResolution("");
+    setLabelKeywords("");
     setLabelTopSales("");
     setLabelMinSales("");
     setLabelTopClicks("");
     setLabelMinClicks("");
     setLabelReleaseDays("");
+    setLabelReleaseOp("LTE");
+    setLabelMinPrice("");
     setLabelMaxPrice("");
     setLabelScopeType("ALL");
     setLabelScopeCategory("");
@@ -904,32 +953,27 @@ export function AdminDashboardClient({
     setLabelActive(true);
 
     if (preset === "NEW RELEASE") {
-      setLabelPriority("1");
       setLabelReleaseDays("30");
+      setLabelReleaseOp("LTE");
       setLabelShowAsPopup(true);
       setLabelPopupInterval("5");
     } else if (preset === "MOST POPULAR") {
-      setLabelPriority("2");
       setLabelTopSales("1");
       setLabelMinSales("1");
       setLabelShowAsPopup(false);
     } else if (preset === "FAN FAVORITE") {
-      setLabelPriority("3");
       setLabelTopClicks("1");
       setLabelMinClicks("1");
       setLabelShowAsPopup(false);
     } else if (preset === "TOUR EDITION") {
-      setLabelPriority("4");
       setLabelScopeType("CATEGORY");
       setLabelScopeCategory("Comedy Tour");
       setLabelShowAsPopup(false);
     } else if (preset === "BEST VALUE") {
-      setLabelPriority("5");
       setLabelMaxPrice("150000");
       setLabelShowAsPopup(false);
     } else if (preset === "FULL SHOW 4K") {
-      setLabelPriority("6");
-      setLabelResolution("4K");
+      setLabelKeywords("4k, full show");
       setLabelShowAsPopup(false);
     }
   };
@@ -941,12 +985,14 @@ export function AdminDashboardClient({
     setLabelActive(rule.isActive);
     setLabelShowAsPopup(Boolean(rule.showAsPopup));
     setLabelPopupInterval(String(rule.popupIntervalMin ?? 5));
-    setLabelResolution(rule.resolutionContains || "");
+    setLabelKeywords(rule.keywordContains || rule.resolutionContains || "");
     setLabelTopSales(rule.topSalesRank ? String(rule.topSalesRank) : "");
     setLabelMinSales(rule.minSales !== null ? String(rule.minSales) : "");
     setLabelTopClicks(rule.topClicksRank ? String(rule.topClicksRank) : "");
     setLabelMinClicks(rule.minClicks !== null ? String(rule.minClicks) : "");
     setLabelReleaseDays(rule.releasedWithinDays ? String(rule.releasedWithinDays) : "");
+    setLabelReleaseOp(rule.releaseDaysOp === "GTE" ? "GTE" : "LTE");
+    setLabelMinPrice(rule.minPriceIdr ? String(rule.minPriceIdr) : "");
     setLabelMaxPrice(rule.maxPriceIdr ? String(rule.maxPriceIdr) : "");
     setLabelScopeType(rule.scopeType);
     setLabelScopeCategory(rule.scopeCategory || "");
@@ -958,6 +1004,7 @@ export function AdminDashboardClient({
     }
     setLabelError(null);
     setFormSuccess(null);
+    setMinimizedPanels((prev) => ({ ...prev, labelForm: false }));
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -981,16 +1028,19 @@ export function AdminDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           label: labelName,
-          priority: Number(labelPriority) || 10,
+          ...(isEditing ? { priority: Number(labelPriority) || 1 } : {}),
           isActive: labelActive,
           showAsPopup: labelShowAsPopup,
           popupIntervalMin: labelPopupInterval !== "" ? Number(labelPopupInterval) : 5,
-          resolutionContains: labelResolution || null,
+          keywordContains: labelKeywords.trim() || null,
+          resolutionContains: null,
           topSalesRank: labelTopSales ? Number(labelTopSales) : null,
           minSales: labelMinSales !== "" ? Number(labelMinSales) : null,
           topClicksRank: labelTopClicks ? Number(labelTopClicks) : null,
           minClicks: labelMinClicks !== "" ? Number(labelMinClicks) : null,
           releasedWithinDays: labelReleaseDays ? Number(labelReleaseDays) : null,
+          releaseDaysOp: labelReleaseOp,
+          minPriceIdr: labelMinPrice !== "" ? Number(labelMinPrice) : null,
           maxPriceIdr: labelMaxPrice ? Number(labelMaxPrice) : null,
           scopeType: labelScopeType,
           scopeCategory: labelScopeType === "CATEGORY" ? labelScopeCategory || null : null,
@@ -1016,6 +1066,43 @@ export function AdminDashboardClient({
     } finally {
       setLabelSubmitting(false);
     }
+  };
+
+  const handleReorderLabelRules = async (orderedRules: AdminLabelRule[]) => {
+    const withUpdatedPriority = orderedRules.map((r, idx) => ({
+      ...r,
+      priority: idx + 1,
+    }));
+    setData((prev) =>
+      prev ? { ...prev, labelRules: withUpdatedPriority } : prev
+    );
+    setReorderingRules(true);
+    try {
+      const res = await fetch("/api/admin/labels/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderedIds: withUpdatedPriority.map((r) => r.id),
+        }),
+      });
+      if (res.ok) {
+        setFormSuccess("Urutan prioritas label berhasil diperbarui!");
+      }
+      await loadOverview();
+    } finally {
+      setReorderingRules(false);
+    }
+  };
+
+  const moveLabelRule = (ruleId: string, direction: -1 | 1) => {
+    if (!data?.labelRules) return;
+    const idx = data.labelRules.findIndex((r) => r.id === ruleId);
+    const targetIdx = idx + direction;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= data.labelRules.length) return;
+    const next = [...data.labelRules];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    void handleReorderLabelRules(next);
   };
 
   const toggleLabelRuleActive = async (rule: AdminLabelRule) => {
@@ -1071,6 +1158,7 @@ export function AdminDashboardClient({
     setTeamPerms(member.permissions);
     setTeamError(null);
     setFormSuccess(null);
+    setMinimizedPanels((prev) => ({ ...prev, teamForm: false }));
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1296,17 +1384,40 @@ export function AdminDashboardClient({
         <div className="flex flex-wrap items-center gap-2.5">
           <AdminMaintenanceControl canEdit={can("catalog:edit")} />
           <button
-            onClick={loadOverview}
-            className="font-heading inline-flex items-center gap-1.5 border border-[#CFCFCF] bg-[#FFFFFF] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] cursor-pointer"
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={refreshStatus === "loading"}
+            className={`font-heading inline-flex items-center gap-1.5 border px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all duration-150 active:scale-95 cursor-pointer ${
+              refreshStatus === "done"
+                ? "border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm"
+                : refreshStatus === "loading"
+                ? "border-[#FF6228] bg-[#111111] text-[#FF6228]"
+                : "border-[#CFCFCF] bg-[#FFFFFF] text-[#121212] hover:border-[#000000]"
+            }`}
           >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Refresh</span>
+            {refreshStatus === "done" ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  refreshStatus === "loading" ? "animate-spin text-[#FF6228]" : ""
+                }`}
+              />
+            )}
+            <span>
+              {refreshStatus === "loading"
+                ? "Syncing..."
+                : refreshStatus === "done"
+                ? "Updated!"
+                : "Refresh"}
+            </span>
           </button>
           {can("catalog:edit") && (
             <button
               onClick={() => {
                 setTab("catalog");
                 setShowAddForm(true);
+                setMinimizedPanels((prev) => ({ ...prev, videoForm: false }));
               }}
               className="font-heading inline-flex items-center gap-1.5 bg-[#000000] px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-[#FDFDFD] transition hover:bg-[#292929] cursor-pointer"
             >
@@ -1325,31 +1436,90 @@ export function AdminDashboardClient({
 
       {/* KPI Strip (Interactive Analytics Cards) */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() =>
-            setActiveKpiPanel((p) => (p === "revenue" ? "none" : "revenue"))
-          }
-          className={`border bg-[#FFFFFF] p-5 text-left transition hover:border-[#000000] cursor-pointer ${
-            activeKpiPanel === "revenue"
-              ? "border-[#000000] ring-1 ring-[#000000]"
-              : "border-[#EEEEEE]"
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#757575]">
-            <span className="font-heading text-[11px] font-bold uppercase tracking-wider">
-              Total Revenue
-            </span>
-            <BarChart3 className="h-4 w-4 text-[#FF6228]" />
-          </div>
-          <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
-            {formatIdr(data.stats.totalRevenueIdr)}
-          </p>
-          <p className="mt-1 text-[11px] text-[#757575]">
-            {data.stats.paidOrdersCount} paid · {data.stats.pendingOrdersCount} pending ·{" "}
-            <span className="font-semibold text-[#FF6228]">Analisa →</span>
-          </p>
-        </button>
+        {(() => {
+          const now = new Date();
+          const todayPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+          const monthPrefix = todayPrefix.slice(0, 7);
+          const matchingOrders =
+            revenueRange === "all"
+              ? data.orders
+              : data.orders.filter((o) => {
+                  const d = new Date(o.createdAt);
+                  const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                  return revenueRange === "today"
+                    ? localDay === todayPrefix
+                    : localDay.slice(0, 7) === monthPrefix;
+                });
+          const paidOrders = matchingOrders.filter((o) => o.status === "PAID");
+          const pendingOrders = matchingOrders.filter((o) => o.status === "PENDING");
+          const revTotal =
+            revenueRange === "all"
+              ? data.stats.totalRevenueIdr
+              : paidOrders.reduce((sum, o) => sum + o.totalIdr, 0);
+          const paidCount =
+            revenueRange === "all" ? data.stats.paidOrdersCount : paidOrders.length;
+          const pendingCount =
+            revenueRange === "all" ? data.stats.pendingOrdersCount : pendingOrders.length;
+
+          return (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                setActiveKpiPanel((p) => (p === "revenue" ? "none" : "revenue"))
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveKpiPanel((p) => (p === "revenue" ? "none" : "revenue"));
+                }
+              }}
+              className={`border bg-[#FFFFFF] p-5 text-left transition hover:border-[#000000] cursor-pointer ${
+                activeKpiPanel === "revenue"
+                  ? "border-[#000000] ring-1 ring-[#000000]"
+                  : "border-[#EEEEEE]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-[#757575]">
+                <span className="font-heading text-[11px] font-bold uppercase tracking-wider">
+                  Total Revenue
+                </span>
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center rounded-sm bg-[#111111] p-0.5"
+                >
+                  {(
+                    [
+                      { key: "today", label: "Today" },
+                      { key: "month", label: "Month" },
+                      { key: "all", label: "All" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setRevenueRange(opt.key)}
+                      className={`font-heading px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                        revenueRange === opt.key
+                          ? "bg-[#FF6228] text-white"
+                          : "text-[#C4C4C4] hover:text-white"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
+                {formatIdr(revTotal)}
+              </p>
+              <p className="mt-1 text-[11px] text-[#757575]">
+                {paidCount} paid · {pendingCount} pending ·{" "}
+                <span className="font-semibold text-[#FF6228]">Analisa →</span>
+              </p>
+            </div>
+          );
+        })()}
 
         <button
           type="button"
@@ -1740,15 +1910,15 @@ export function AdminDashboardClient({
                     </>
                   )}
 
-                  {/* Sleek Pill Lite / Pro Switch on Right */}
-                  <div className="inline-flex items-center rounded-full border border-white/15 bg-[#1B1B1B] p-1 shadow-inner">
+                  {/* Sleek Bold Black-Orange Pill Lite / Pro Switch on Right */}
+                  <div className="inline-flex items-center rounded-full border-2 border-[#FF6228]/70 bg-[#080808] p-1 shadow-[0_0_20px_rgba(255,98,40,0.28)]">
                     <button
                       type="button"
                       onClick={() => setRevAnalyticsTier("lite")}
-                      className={`font-heading rounded-full px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition-all cursor-pointer ${
+                      className={`font-heading rounded-full px-4 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] transition-all cursor-pointer ${
                         revAnalyticsTier === "lite"
-                          ? "bg-[#FDFDFD] text-[#0A0A0A] shadow-sm"
-                          : "text-white/60 hover:text-white"
+                          ? "border border-white/25 bg-[#1F1F1F] text-white shadow-sm"
+                          : "text-white/55 hover:text-white"
                       }`}
                     >
                       Lite
@@ -1756,10 +1926,10 @@ export function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => setRevAnalyticsTier("pro")}
-                      className={`font-heading inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] transition-all cursor-pointer ${
+                      className={`font-heading inline-flex items-center gap-1 rounded-full px-4 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] transition-all cursor-pointer ${
                         revAnalyticsTier === "pro"
-                          ? "bg-gradient-to-r from-[#FF6228] to-[#FF8A3D] text-white shadow-[0_0_16px_rgba(255,98,40,0.55)]"
-                          : "text-white/60 hover:text-white"
+                          ? "bg-gradient-to-r from-[#FF5500] via-[#FF6228] to-[#FF7F32] text-[#0A0A0A] shadow-[0_0_18px_rgba(255,98,40,0.75)]"
+                          : "text-[#FF6228] hover:text-[#FF8A3D]"
                       }`}
                     >
                       <Sparkles className="h-3 w-3" />
@@ -1888,7 +2058,7 @@ export function AdminDashboardClient({
                   </div>
                   <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
                     <p className="font-heading text-[10px] font-bold uppercase text-[#757575]">
-                      Rata-Rata / Order (AOV)
+                      Rata-Rata Pembelian / Order
                     </p>
                     <p className="font-heading mt-1 text-xl font-bold text-[#FF6228]">
                       {formatIdr(avgOrderVal)}
@@ -2185,118 +2355,201 @@ export function AdminDashboardClient({
         );
       })()}
 
-      {activeKpiPanel === "storage" && (
-        <div className="mt-5 border border-[#000000] bg-[#FFFFFF] shadow-[0_10px_28px_rgba(0,0,0,0.06)]">
-          <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
-            <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-              Kapasitas Vault Storage (Live Uploaded Files) &amp; Database PostgreSQL
-            </h2>
-            <button
-              type="button"
-              onClick={() => setActiveKpiPanel("none")}
-              className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
-            >
-              Tutup ✕
-            </button>
-          </div>
-          <div className="grid gap-5 p-6 md:grid-cols-3">
-            <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
-              <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#646463]">
-                1. Master Video Terupload (Live)
-              </p>
-              <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
-                {data.storage.uploadedVideoMb < 1024
-                  ? `${data.storage.uploadedVideoMb} MB`
-                  : `${data.storage.uploadedVideoGb} GB`}{" "}
-                <span className="text-sm font-normal text-[#757575]">
-                  / {data.storage.vaultCapacityGb} GB
+      {activeKpiPanel === "storage" && (() => {
+        const VIDEO_PALETTE = [
+          "#FF6228",
+          "#2563EB",
+          "#7C3AED",
+          "#0891B2",
+          "#D97706",
+          "#DB2777",
+          "#4F46E5",
+          "#0D9488",
+        ];
+        const blobCap = data.storage.blobCapacityMb || 1000;
+        const dbCap = data.storage.dbCapacityMb || 512;
+        const totalCapMb = blobCap + dbCap;
+        const dbMb = data.storage.dbSizeMb ?? 0;
+        const miscMb = data.storage.miscMb ?? 0;
+        const videoList = data.storage.videoBreakdown ?? [];
+        const videoSumMb = videoList.reduce((sum, v) => sum + v.sizeMb, 0);
+        const totalUsedMb = Number((videoSumMb + dbMb + miscMb).toFixed(2));
+        const freeMb = Math.max(0, Number((totalCapMb - totalUsedMb).toFixed(2)));
+
+        const segments: Array<{
+          key: string;
+          label: string;
+          sizeMb: number;
+          color: string;
+          detail: string;
+        }> = [
+          ...videoList.map((v, idx) => ({
+            key: `vid-${v.id}`,
+            label: v.title,
+            sizeMb: v.sizeMb,
+            color: VIDEO_PALETTE[idx % VIDEO_PALETTE.length],
+            detail: `Master Video (${v.fileCount} file di cloud storage)`,
+          })),
+          {
+            key: "db-postgres",
+            label: "Database Customer (PostgreSQL)",
+            sizeMb: dbMb,
+            color: "#10B981",
+            detail: `${data.stats.totalMembers} member · ${data.stats.totalVideos} video · ${data.orders.length} order · ${data.playbackLogs.length} log`,
+          },
+          {
+            key: "misc-assets",
+            label: "Miscellaneous (Poster, Audio & Aset)",
+            sizeMb: miscMb,
+            color: "#F59E0B",
+            detail: "Poster katalog, logo/audio promo navbar & aset staging",
+          },
+        ];
+
+        const activeSeg =
+          segments.find((s) => s.key === hoveredStorageKey) ||
+          (hoveredStorageKey === "free-space"
+            ? {
+                key: "free-space",
+                label: "Ruang Tersedia (Free)",
+                sizeMb: freeMb,
+                color: "#D4D4D8",
+                detail: `Sisa kapasitas staging (Blob ${blobCap} MB + DB ${dbCap} MB)`,
+              }
+            : null);
+
+        const formatMbOrGb = (mb: number) =>
+          mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(2)} MB`;
+
+        return (
+          <div className="mt-5 border border-[#000000] bg-[#FFFFFF] shadow-[0_10px_28px_rgba(0,0,0,0.06)]">
+            <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+              <div>
+                <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                  Vault Storage Status (Live)
+                </h2>
+                <p className="text-[11px] text-[#C4C4C4]">
+                  Distribusi pemakaian storage real-time per video, database customer &amp; aset.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveKpiPanel("none")}
+                className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
+              >
+                Tutup ✕
+              </button>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span className="font-heading text-2xl font-bold text-[#000000]">
+                    {formatMbOrGb(totalUsedMb)}
+                  </span>{" "}
+                  <span className="text-sm text-[#646463]">
+                    terpakai dari {formatMbOrGb(totalCapMb)} (Live Staging)
+                  </span>
+                </div>
+                <span className="font-heading bg-[#111111] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FF6228]">
+                  Go-Live Target: {data.storage.vaultCapacityGb} GB Cloudflare R2
                 </span>
-              </p>
-              <div className="mt-2.5 h-2 w-full bg-[#DDDDDD]">
-                <div
-                  className="h-full bg-[#000000]"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.max(
-                        data.storage.uploadedVideoMb > 0 ? 2 : 0,
-                        Math.round(
-                          (data.storage.uploadedVideoGb /
-                            data.storage.vaultCapacityGb) *
-                            100
-                        )
-                      )
-                    )}%`,
-                  }}
-                />
               </div>
-              <p className="mt-2 text-[11px] text-[#646463]">
-                Dihitung langsung dari {data.storage.uploadedVideoCount} file master video di cloud storage (bukan caption).
-              </p>
-            </div>
 
-            <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
-              <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#646463]">
-                2. Total Cloud Staging (Video + Poster)
-              </p>
-              <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
-                {data.storage.uploadedTotalMb} / {data.storage.blobCapacityMb} MB
-              </p>
-              <div className="mt-2.5 h-2 w-full bg-[#DDDDDD]">
-                <div
-                  className="h-full bg-[#FF6228]"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.max(
-                        data.storage.uploadedTotalMb > 0 ? 2 : 0,
-                        Math.round(
-                          (data.storage.uploadedTotalMb /
-                            data.storage.blobCapacityMb) *
-                            100
-                        )
-                      )
-                    )}%`,
-                  }}
-                />
-              </div>
-              <p className="mt-2 text-[11px] text-[#646463]">
-                Kapasitas free tier Vercel Blob (1 GB). Production 520 GB+ pakai Cloudflare R2 (\$0 egress).
-              </p>
-            </div>
+              {/* Laptop-Style Segmented Storage Progress Bar */}
+              <div className="relative">
+                <div className="flex h-8 w-full overflow-hidden rounded-md border border-[#CCCCCC] bg-[#E5E7EB]">
+                  {segments.map((seg) => {
+                    if (seg.sizeMb <= 0) return null;
+                    const pct = (seg.sizeMb / totalCapMb) * 100;
+                    const isHovered = hoveredStorageKey === seg.key;
+                    return (
+                      <div
+                        key={seg.key}
+                        onMouseEnter={() => setHoveredStorageKey(seg.key)}
+                        onMouseLeave={() => setHoveredStorageKey(null)}
+                        style={{
+                          width: `${Math.max(1.2, pct)}%`,
+                          minWidth: "12px",
+                          backgroundColor: seg.color,
+                        }}
+                        className={`h-full border-r border-white/60 transition-all duration-150 cursor-pointer ${
+                          isHovered ? "brightness-110 ring-2 ring-inset ring-black/60" : ""
+                        }`}
+                      />
+                    );
+                  })}
+                  <div
+                    onMouseEnter={() => setHoveredStorageKey("free-space")}
+                    onMouseLeave={() => setHoveredStorageKey(null)}
+                    className="flex-1 h-full bg-[#E5E7EB] cursor-pointer"
+                  />
+                </div>
 
-            <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
-              <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#646463]">
-                3. PostgreSQL Database Live
-              </p>
-              <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
-                {data.storage.dbSizeMb ?? "-"} / {data.storage.dbCapacityMb} MB
-              </p>
-              <div className="mt-2.5 h-2 w-full bg-[#DDDDDD]">
-                <div
-                  className="h-full bg-emerald-600"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.max(
-                        2,
-                        Math.round(
-                          ((data.storage.dbSizeMb ?? 0) /
-                            data.storage.dbCapacityMb) *
-                            100
-                        )
-                      )
-                    )}%`,
-                  }}
-                />
+                {/* Hover Tooltip Callout */}
+                <div className="mt-3 min-h-[44px] flex items-center">
+                  {activeSeg ? (
+                    <div className="flex w-full flex-wrap items-center justify-between gap-2 border border-[#000000] bg-[#111111] px-4 py-2.5 text-xs text-[#FDFDFD]">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="h-3 w-3 shrink-0 rounded-sm"
+                          style={{ backgroundColor: activeSeg.color }}
+                        />
+                        <span className="font-heading font-bold uppercase tracking-wider">
+                          {activeSeg.label}
+                        </span>
+                        <span className="text-[#C4C4C4]">— {activeSeg.detail}</span>
+                      </div>
+                      <span className="font-mono font-bold text-[#FF6228]">
+                        {formatMbOrGb(activeSeg.sizeMb)} (
+                        {((activeSeg.sizeMb / totalCapMb) * 100).toFixed(2)}%)
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="w-full border border-dashed border-[#DDDDDD] bg-[#FAFAFA] px-4 py-2.5 text-xs text-[#757575]">
+                      Arahkan kursor ke blok warna di bar storage untuk melihat detail ukuran masing-masing item.
+                    </div>
+                  )}
+                </div>
               </div>
-              <p className="mt-2 text-[11px] text-[#646463]">
-                Live `pg_database_size`: {data.stats.totalVideos} video, {data.stats.totalMembers} member, {data.orders.length} order, {data.playbackLogs.length} log.
-              </p>
+
+              {/* Compact Color Legend */}
+              <div className="flex flex-wrap gap-3 border-t border-[#EEEEEE] pt-3">
+                {[
+                  ...segments,
+                  {
+                    key: "free-space",
+                    label: "Tersedia",
+                    sizeMb: freeMb,
+                    color: "#D4D4D8",
+                    detail: "",
+                  },
+                ].map((seg) => (
+                  <div
+                    key={seg.key}
+                    onMouseEnter={() => setHoveredStorageKey(seg.key)}
+                    onMouseLeave={() => setHoveredStorageKey(null)}
+                    className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] transition cursor-pointer ${
+                      hoveredStorageKey === seg.key
+                        ? "border-[#000000] bg-[#111111] text-white"
+                        : "border-[#EEEEEE] bg-[#FAFAFA] text-[#121212]"
+                    }`}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                      style={{ backgroundColor: seg.color }}
+                    />
+                    <span className="font-medium max-w-[180px] truncate">{seg.label}</span>
+                    <span className="font-mono text-[10px] opacity-75">
+                      {formatMbOrGb(seg.sizeMb)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {activeKpiPanel === "members" && (() => {
         const q = memberSearch.trim().toLowerCase();
@@ -2974,22 +3227,44 @@ export function AdminDashboardClient({
               onSubmit={handleSaveVideo}
               className="border border-[#000000] bg-[#FFFFFF] shadow-[0_10px_28px_rgba(0,0,0,0.08)]"
             >
-              <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => togglePanel("videoForm")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    togglePanel("videoForm");
+                  }
+                }}
+                className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+              >
                 <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                   {editingVideoId ? "Edit Produk Video" : "Tambah Produk Video Baru"}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetVideoForm();
-                    setShowAddForm(false);
-                  }}
-                  className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
-                >
-                  Tutup ✕
-                </button>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetVideoForm();
+                      setShowAddForm(false);
+                    }}
+                    className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
+                  >
+                    Tutup ✕
+                  </button>
+                  <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                    {minimizedPanels.videoForm ? (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    )}
+                  </span>
+                </div>
               </div>
 
+              {!minimizedPanels.videoForm && (
               <div className="grid gap-6 p-6 md:grid-cols-3">
                 <div className="space-y-4 md:col-span-2">
                   {formError && (
@@ -3326,6 +3601,7 @@ export function AdminDashboardClient({
                   </p>
                 </div>
               </div>
+              )}
             </form>
           )}
 
@@ -3544,26 +3820,50 @@ export function AdminDashboardClient({
             onSubmit={handleSaveLabelRule}
             className="border border-[#000000] bg-[#FFFFFF] shadow-[0_10px_28px_rgba(0,0,0,0.06)]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("labelForm")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("labelForm");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <div>
                 <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                   {editingLabelId ? "Edit Rule Label Otomatis" : "Buat Rule Label Otomatis Baru"}
                 </h2>
                 <p className="mt-0.5 text-[11px] text-[#C4C4C4]">
-                  Setiap video live dievaluasi berdasarkan prioritas (#1 paling tinggi). Semua kondisi yang diisi bersifat AND.
+                  Setiap video live dievaluasi berdasarkan urutan prioritas (#1 paling tinggi). Semua kondisi yang diisi bersifat AND.
                 </p>
               </div>
-              {editingLabelId && (
-                <button
-                  type="button"
-                  onClick={resetLabelForm}
-                  className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
-                >
-                  Batal Edit ✕
-                </button>
-              )}
+              <div className="flex items-center gap-2.5">
+                {editingLabelId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetLabelForm();
+                    }}
+                    className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
+                  >
+                    Batal Edit ✕
+                  </button>
+                )}
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.labelForm ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
 
+            {!minimizedPanels.labelForm && (
             <div className="space-y-5 p-6">
               {labelError && (
                 <div className="border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800">
@@ -3614,18 +3914,13 @@ export function AdminDashboardClient({
                     className="mt-1 w-full border border-[#CFCFCF] px-3 py-2 text-sm uppercase focus:border-[#000000] focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
-                    Prioritas (1 = Tertinggi)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={99}
-                    value={labelPriority}
-                    onChange={(e) => setLabelPriority(e.target.value)}
-                    className="mt-1 w-full border border-[#CFCFCF] px-3 py-2 text-sm focus:border-[#000000] focus:outline-none"
-                  />
+                <div className="flex flex-col justify-end">
+                  <div className="border border-dashed border-[#CCCCCC] bg-[#F8F8F8] px-3 py-2 text-[11px] text-[#646463]">
+                    <span className="font-heading font-bold uppercase text-[#121212]">
+                      Prioritas:
+                    </span>{" "}
+                    Atur urutan dengan drag &amp; drop pada daftar rule di bawah.
+                  </div>
                 </div>
                 <div className="flex flex-col justify-end gap-2">
                   <label className="flex items-center gap-2 text-xs font-medium text-[#121212] cursor-pointer">
@@ -3683,31 +3978,15 @@ export function AdminDashboardClient({
                 <div className="mt-3 grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
                   <div>
                     <label className="font-heading block text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                      Resolusi Video Master (Dari Database)
+                      Keyword Otomatis (Pisahkan Koma)
                     </label>
-                    <select
-                      value={labelResolution}
-                      onChange={(e) => setLabelResolution(e.target.value)}
+                    <input
+                      type="text"
+                      value={labelKeywords}
+                      onChange={(e) => setLabelKeywords(e.target.value)}
+                      placeholder="Contoh: open mic, ernest, 4k"
                       className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs focus:border-[#000000] focus:outline-none"
-                    >
-                      <option value="">-- Semua Resolusi --</option>
-                      <optgroup label="Resolusi Video di Database">
-                        {Array.from(new Set(data.videos.map((v) => v.resolution))).map(
-                          (res) => (
-                            <option key={res} value={res}>
-                              {res}
-                            </option>
-                          )
-                        )}
-                      </optgroup>
-                      <optgroup label="Tier Resolusi Standar">
-                        {["4K", "2K", "1080p", "720p"].map((tier) => (
-                          <option key={tier} value={tier}>
-                            Mengandung: {tier}
-                          </option>
-                        ))}
-                      </optgroup>
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="font-heading block text-[10px] font-bold uppercase tracking-wider text-[#646463]">
@@ -3763,29 +4042,51 @@ export function AdminDashboardClient({
                   </div>
                   <div>
                     <label className="font-heading block text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                      Date Release (≤ X Hari)
+                      Date Release (Hari)
                     </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={labelReleaseDays}
-                      onChange={(e) => setLabelReleaseDays(e.target.value)}
-                      placeholder="Contoh: 30 hari"
-                      className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs focus:border-[#000000] focus:outline-none"
-                    />
+                    <div className="mt-1 flex">
+                      <select
+                        value={labelReleaseOp}
+                        onChange={(e) =>
+                          setLabelReleaseOp(e.target.value === "GTE" ? "GTE" : "LTE")
+                        }
+                        className="border border-r-0 border-[#CFCFCF] bg-[#F5F5F5] px-2 py-2 text-xs font-semibold text-[#121212] focus:border-[#000000] focus:outline-none"
+                      >
+                        <option value="LTE">≤ Kurang dari</option>
+                        <option value="GTE">≥ Lebih dari</option>
+                      </select>
+                      <input
+                        type="number"
+                        min={1}
+                        value={labelReleaseDays}
+                        onChange={(e) => setLabelReleaseDays(e.target.value)}
+                        placeholder="30 hari"
+                        className="w-full min-w-0 border border-[#CFCFCF] bg-white px-2.5 py-2 text-xs focus:border-[#000000] focus:outline-none"
+                      />
+                    </div>
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="font-heading block text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                      Harga Maksimal (IDR)
+                      Rentang Harga Min — Max (IDR)
                     </label>
-                    <input
-                      type="number"
-                      min={1000}
-                      value={labelMaxPrice}
-                      onChange={(e) => setLabelMaxPrice(e.target.value)}
-                      placeholder="Contoh: 150000"
-                      className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs focus:border-[#000000] focus:outline-none"
-                    />
+                    <div className="mt-1 grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        value={labelMinPrice}
+                        onChange={(e) => setLabelMinPrice(e.target.value)}
+                        placeholder="Min (cth: 50000)"
+                        className="w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs focus:border-[#000000] focus:outline-none"
+                      />
+                      <input
+                        type="number"
+                        min={1000}
+                        value={labelMaxPrice}
+                        onChange={(e) => setLabelMaxPrice(e.target.value)}
+                        placeholder="Max (cth: 150000)"
+                        className="w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs focus:border-[#000000] focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -3886,18 +4187,30 @@ export function AdminDashboardClient({
                 </span>
               </button>
             </div>
+            )}
           </form>
 
-          {/* Active Label Rules Table */}
+          {/* Active Label Rules Table (Drag-and-Drop Priority) */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
-              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-                Daftar Rule Label Otomatis ({data.labelRules.length})
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+              <div>
+                <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                  Daftar Rule Label Otomatis ({data.labelRules.length})
+                </h2>
+                <p className="text-[11px] text-[#B8B8B8]">
+                  Tarik (drag &amp; drop) ke atas/bawah atau gunakan panah ↑↓ untuk mengatur prioritas (#1 paling tinggi).
+                </p>
+              </div>
+              {reorderingRules && (
+                <span className="font-heading inline-flex items-center gap-1.5 bg-[#FF6228] px-2.5 py-1 text-[10px] font-bold uppercase text-white">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Menyimpan Urutan...
+                </span>
+              )}
             </div>
 
             <div className="divide-y divide-[#EEEEEE]">
-              {data.labelRules.map((rule) => {
+              {data.labelRules.map((rule, ruleIdx) => {
                 const matchedIds = data.ruleMatches?.[rule.id] || [];
                 const displayedCount = rule.isActive
                   ? Object.values(data.videoBadges || {}).filter(
@@ -3905,13 +4218,24 @@ export function AdminDashboardClient({
                     ).length
                   : 0;
                 const conds: string[] = [];
-                if (rule.resolutionContains) conds.push(`Resolusi: "${rule.resolutionContains}"`);
+                if (rule.keywordContains) conds.push(`Keyword: "${rule.keywordContains}"`);
+                else if (rule.resolutionContains) conds.push(`Resolusi: "${rule.resolutionContains}"`);
                 if (rule.topSalesRank) conds.push(`Top ${rule.topSalesRank} Penjualan`);
                 if (rule.minSales !== null) conds.push(`Min. ${rule.minSales} Terjual`);
                 if (rule.topClicksRank) conds.push(`Top ${rule.topClicksRank} Klik`);
                 if (rule.minClicks !== null) conds.push(`Min. ${rule.minClicks} Klik`);
-                if (rule.releasedWithinDays) conds.push(`Rilis ≤ ${rule.releasedWithinDays} hari`);
-                if (rule.maxPriceIdr) conds.push(`Harga ≤ ${formatIdr(rule.maxPriceIdr)}`);
+                if (rule.releasedWithinDays) {
+                  conds.push(
+                    `Rilis ${rule.releaseDaysOp === "GTE" ? "≥" : "≤"} ${rule.releasedWithinDays} hari`
+                  );
+                }
+                if (rule.minPriceIdr && rule.maxPriceIdr) {
+                  conds.push(`Harga ${formatIdr(rule.minPriceIdr)} – ${formatIdr(rule.maxPriceIdr)}`);
+                } else if (rule.minPriceIdr) {
+                  conds.push(`Harga ≥ ${formatIdr(rule.minPriceIdr)}`);
+                } else if (rule.maxPriceIdr) {
+                  conds.push(`Harga ≤ ${formatIdr(rule.maxPriceIdr)}`);
+                }
 
                 const scopeText =
                   rule.scopeType === "CATEGORY"
@@ -3920,36 +4244,102 @@ export function AdminDashboardClient({
                     ? "Video Terpilih"
                     : "Semua Video Live";
 
+                const isDragged = draggingRuleId === rule.id;
+                const isDropTarget = dragOverRuleId === rule.id && draggingRuleId !== rule.id;
+
                 return (
                   <div
                     key={rule.id}
-                    className={`flex flex-wrap items-center justify-between gap-4 p-4 ${
+                    draggable
+                    onDragStart={(e) => {
+                      setDraggingRuleId(rule.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", rule.id);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      if (dragOverRuleId !== rule.id) setDragOverRuleId(rule.id);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const fromId = draggingRuleId || e.dataTransfer.getData("text/plain");
+                      setDraggingRuleId(null);
+                      setDragOverRuleId(null);
+                      if (!fromId || fromId === rule.id) return;
+                      const list = [...data.labelRules];
+                      const fromIdx = list.findIndex((r) => r.id === fromId);
+                      const toIdx = list.findIndex((r) => r.id === rule.id);
+                      if (fromIdx < 0 || toIdx < 0) return;
+                      const [moved] = list.splice(fromIdx, 1);
+                      list.splice(toIdx, 0, moved);
+                      void handleReorderLabelRules(list);
+                    }}
+                    onDragEnd={() => {
+                      setDraggingRuleId(null);
+                      setDragOverRuleId(null);
+                    }}
+                    className={`flex flex-wrap items-center justify-between gap-4 p-4 transition-all ${
+                      isDropTarget
+                        ? "border-t-2 border-t-[#FF6228] bg-[#FF6228]/5"
+                        : ""
+                    } ${isDragged ? "opacity-45 bg-[#F5F5F5]" : ""} ${
                       rule.isActive ? "" : "bg-[#FAFAFA] opacity-65"
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#646463]">
-                          #{rule.priority}
+                    <div className="flex items-start gap-3">
+                      <div className="flex flex-col items-center gap-0.5 pt-0.5">
+                        <span
+                          title="Drag ke atas atau bawah untuk ubah prioritas"
+                          className="cursor-grab active:cursor-grabbing text-[#9A9A9A] hover:text-[#121212]"
+                        >
+                          <GripVertical className="h-4 w-4" />
                         </span>
-                        <span className="font-heading bg-[#111111] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#FF6228]">
-                          {rule.label}
-                        </span>
-                        <span className="border border-[#DDDDDD] bg-[#F5F5F5] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#121212]">
-                          {scopeText}
-                        </span>
-                        <span className="text-[11px] font-semibold text-emerald-700">
-                          {matchedIds.length} cocok · {displayedCount} tampil di katalog
-                        </span>
-                        {rule.isActive && matchedIds.length > 0 && displayedCount === 0 && (
-                          <span className="text-[10px] font-medium text-amber-700">
-                            (ketimpa prioritas lebih tinggi)
-                          </span>
-                        )}
+                        <div className="flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            disabled={ruleIdx === 0 || reorderingRules}
+                            onClick={() => moveLabelRule(rule.id, -1)}
+                            title="Naikkan prioritas"
+                            className="p-0.5 text-[#757575] hover:text-[#FF6228] disabled:opacity-25 cursor-pointer"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={ruleIdx === data.labelRules.length - 1 || reorderingRules}
+                            onClick={() => moveLabelRule(rule.id, 1)}
+                            title="Turunkan prioritas"
+                            className="p-0.5 text-[#757575] hover:text-[#FF6228] disabled:opacity-25 cursor-pointer"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
-                      <p className="text-xs text-[#646463]">
-                        {conds.length > 0 ? conds.join(" · ") : "Tanpa syarat tambahan (semua video di cakupan)"}
-                      </p>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#646463]">
+                            #{ruleIdx + 1}
+                          </span>
+                          <span className="font-heading bg-[#111111] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#FF6228]">
+                            {rule.label}
+                          </span>
+                          <span className="border border-[#DDDDDD] bg-[#F5F5F5] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#121212]">
+                            {scopeText}
+                          </span>
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            {matchedIds.length} cocok · {displayedCount} tampil di katalog
+                          </span>
+                          {rule.isActive && matchedIds.length > 0 && displayedCount === 0 && (
+                            <span className="text-[10px] font-medium text-amber-700">
+                              (ketimpa prioritas lebih tinggi)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#646463]">
+                          {conds.length > 0 ? conds.join(" · ") : "Tanpa syarat tambahan (semua video di cakupan)"}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -4064,21 +4454,45 @@ export function AdminDashboardClient({
             onSubmit={handleSavePromo}
             className="border border-[#000000] bg-[#FFFFFF] shadow-[0_10px_28px_rgba(0,0,0,0.06)]"
           >
-            <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("promoForm")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("promoForm");
+                }
+              }}
+              className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                 {editingPromoId ? "Edit Promo & Diskon" : "Buat Promo Produk Baru"}
               </h2>
-              {editingPromoId && (
-                <button
-                  type="button"
-                  onClick={resetPromoForm}
-                  className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
-                >
-                  Batal Edit ✕
-                </button>
-              )}
+              <div className="flex items-center gap-2.5">
+                {editingPromoId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetPromoForm();
+                    }}
+                    className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
+                  >
+                    Batal Edit ✕
+                  </button>
+                )}
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.promoForm ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
 
+            {!minimizedPanels.promoForm && (
             <div className="space-y-5 p-6">
               {promoError && (
                 <div className="border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800">
@@ -4382,6 +4796,7 @@ export function AdminDashboardClient({
                 </span>
               </button>
             </div>
+            )}
           </form>
 
           {/* Active & Paused Promos Table */}
@@ -4610,7 +5025,18 @@ export function AdminDashboardClient({
             onSubmit={handleSaveTeamMember}
             className="border border-[#000000] bg-[#FFFFFF] shadow-[0_10px_28px_rgba(0,0,0,0.06)]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("teamForm")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("teamForm");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <div>
                 <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                   {editingTeamId ? "Edit Role & Izin Akun Admin" : "Buat Akun Admin Baru"}
@@ -4619,17 +5045,30 @@ export function AdminDashboardClient({
                   Atur role preset (Super Admin / Editor / Viewer) atau pilih izin granular per modul.
                 </p>
               </div>
-              {editingTeamId && (
-                <button
-                  type="button"
-                  onClick={resetTeamForm}
-                  className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
-                >
-                  Batal Edit ✕
-                </button>
-              )}
+              <div className="flex items-center gap-2.5">
+                {editingTeamId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetTeamForm();
+                    }}
+                    className="text-xs text-[#C4C4C4] hover:text-white cursor-pointer"
+                  >
+                    Batal Edit ✕
+                  </button>
+                )}
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.teamForm ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
 
+            {!minimizedPanels.teamForm && (
             <div className="space-y-5 p-6">
               {teamError && (
                 <div className="border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800">
@@ -4779,6 +5218,7 @@ export function AdminDashboardClient({
                 </span>
               </button>
             </div>
+            )}
           </form>
 
           {/* Team Members Table */}

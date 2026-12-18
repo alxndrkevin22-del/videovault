@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
   Phone,
@@ -56,6 +58,7 @@ function SignUpForm() {
   const [email, setEmail] = useState(() => (paramVerify ? paramEmail : ""));
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const [otpCode, setOtpCode] = useState("");
   const [stagingOtp, setStagingOtp] = useState<string | null>(() =>
@@ -278,14 +281,22 @@ function SignUpForm() {
                   <div className="relative mt-1.5">
                     <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#757575]" />
                     <input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       required
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Create a strong password"
-                      className="w-full border border-[#CFCFCF] bg-[#FDFDFD] py-3 pl-10 pr-3 text-sm text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
+                      className="w-full border border-[#CFCFCF] bg-[#FDFDFD] py-3 pl-10 pr-10 text-sm text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#757575] hover:text-[#121212] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
 

@@ -26,11 +26,19 @@ const patchLabelSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
+  keywordContains: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   topSalesRank: optionalPositiveInt,
   minSales: optionalNonNegInt,
   topClicksRank: optionalPositiveInt,
   minClicks: optionalNonNegInt,
   releasedWithinDays: optionalPositiveInt,
+  releaseDaysOp: z.enum(["LTE", "GTE"]).optional(),
+  minPriceIdr: optionalNonNegInt,
   maxPriceIdr: optionalPositiveInt,
   scopeType: z.enum(["ALL", "CATEGORY", "SELECTED_VIDEOS"]).optional(),
   scopeCategory: z
@@ -72,12 +80,17 @@ export async function PATCH(
     updateData.popupIntervalMin = d.popupIntervalMin;
   if (d.resolutionContains !== undefined)
     updateData.resolutionContains = d.resolutionContains;
+  if (d.keywordContains !== undefined)
+    updateData.keywordContains = d.keywordContains;
   if (d.topSalesRank !== undefined) updateData.topSalesRank = d.topSalesRank;
   if (d.minSales !== undefined) updateData.minSales = d.minSales;
   if (d.topClicksRank !== undefined) updateData.topClicksRank = d.topClicksRank;
   if (d.minClicks !== undefined) updateData.minClicks = d.minClicks;
   if (d.releasedWithinDays !== undefined)
     updateData.releasedWithinDays = d.releasedWithinDays;
+  if (d.releaseDaysOp !== undefined)
+    updateData.releaseDaysOp = d.releaseDaysOp;
+  if (d.minPriceIdr !== undefined) updateData.minPriceIdr = d.minPriceIdr;
   if (d.maxPriceIdr !== undefined) updateData.maxPriceIdr = d.maxPriceIdr;
 
   if (d.scopeType !== undefined) {

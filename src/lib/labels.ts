@@ -1,5 +1,9 @@
 export interface LabelCandidateVideo {
   id: string;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  slug?: string;
   category: string;
   resolution: string;
   priceIdr: number;
@@ -16,11 +20,14 @@ export interface CatalogLabelRuleInput {
   showAsPopup?: boolean;
   popupIntervalMin?: number;
   resolutionContains: string | null;
+  keywordContains?: string | null;
   topSalesRank: number | null;
   minSales: number | null;
   topClicksRank: number | null;
   minClicks: number | null;
   releasedWithinDays: number | null;
+  releaseDaysOp?: string | null;
+  minPriceIdr?: number | null;
   maxPriceIdr: number | null;
   scopeType: string;
   scopeCategory: string | null;
@@ -102,7 +109,17 @@ export function evaluateCatalogLabels(
     const matchedIds: string[] = [];
 
     for (const v of scopedVideos) {
-      if (rule.resolutionContains && rule.resolutionContains.trim() !== "") {
+      if (rule.keywordContains && rule.keywordContains.trim() !== "") {
+        const terms = rule.keywordContains
+          .split(",")
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+        if (terms.length > 0) {
+          const haystack = `${v.title || ""} ${v.subtitle || ""} ${v.description || ""} ${v.category || ""} ${v.slug || ""}`.toLowerCase();
+          const hasMatch = terms.some((term) => haystack.includes(term));
+          if (!hasMatch) continue;
+        }
+      } else if (rule.resolutionContains && rule.resolutionContains.trim() !== "") {
         if (
           !v.resolution
             .toLowerCase()
@@ -134,8 +151,16 @@ export function evaluateCatalogLabels(
         rule.releasedWithinDays !== null &&
         rule.releasedWithinDays !== undefined
       ) {
-        const ageMs = nowMs - new Date(v.createdAt).getTime();
-        if (ageMs > rule.releasedWithinDays * 86_400_000) continue;
+        const ageDays = (nowMs - new Date(v.createdAt).getTime()) / 86_400_000;
+        if ((rule.releaseDaysOp || "LTE") === "GTE") {
+          if (ageDays < rule.releasedWithinDays) continue;
+        } else {
+          if (ageDays > rule.releasedWithinDays) continue;
+        }
+      }
+
+      if (rule.minPriceIdr !== null && rule.minPriceIdr !== undefined) {
+        if (v.priceIdr < rule.minPriceIdr) continue;
       }
 
       if (rule.maxPriceIdr !== null && rule.maxPriceIdr !== undefined) {

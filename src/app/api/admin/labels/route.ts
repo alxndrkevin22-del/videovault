@@ -16,11 +16,17 @@ const optionalNonNegInt = z.preprocess(
 
 const createLabelSchema = z.object({
   label: z.string().trim().min(2, "Nama label minimal 2 karakter").max(32),
-  priority: z.coerce.number().int().min(1).max(99).default(10),
+  priority: z.coerce.number().int().min(1).max(99).optional(),
   isActive: z.boolean().default(true),
   showAsPopup: z.boolean().default(false),
   popupIntervalMin: z.coerce.number().int().min(0).max(1440).default(5),
   resolutionContains: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  keywordContains: z
     .string()
     .trim()
     .nullable()
@@ -31,6 +37,8 @@ const createLabelSchema = z.object({
   topClicksRank: optionalPositiveInt,
   minClicks: optionalNonNegInt,
   releasedWithinDays: optionalPositiveInt,
+  releaseDaysOp: z.enum(["LTE", "GTE"]).default("LTE"),
+  minPriceIdr: optionalNonNegInt,
   maxPriceIdr: optionalPositiveInt,
   scopeType: z.enum(["ALL", "CATEGORY", "SELECTED_VIDEOS"]).default("ALL"),
   scopeCategory: z
@@ -72,19 +80,24 @@ export async function POST(request: Request) {
     }
 
     const d = parsed.data;
+    const nextPriority =
+      d.priority ?? (await prisma.catalogLabelRule.count()) + 1;
     const rule = await prisma.catalogLabelRule.create({
       data: {
         label: d.label.toUpperCase(),
-        priority: d.priority,
+        priority: nextPriority,
         isActive: d.isActive,
         showAsPopup: d.showAsPopup,
         popupIntervalMin: d.popupIntervalMin,
         resolutionContains: d.resolutionContains ?? null,
+        keywordContains: d.keywordContains ?? null,
         topSalesRank: d.topSalesRank ?? null,
         minSales: d.minSales ?? null,
         topClicksRank: d.topClicksRank ?? null,
         minClicks: d.minClicks ?? null,
         releasedWithinDays: d.releasedWithinDays ?? null,
+        releaseDaysOp: d.releaseDaysOp,
+        minPriceIdr: d.minPriceIdr ?? null,
         maxPriceIdr: d.maxPriceIdr ?? null,
         scopeType: d.scopeType,
         scopeCategory: d.scopeType === "CATEGORY" ? d.scopeCategory ?? null : null,

@@ -56,6 +56,10 @@ export default async function HomePage() {
   const { badgeByVideoId, popupMatch } = evaluateCatalogLabels(
     rawVideos.map((v) => ({
       id: v.id,
+      title: v.title,
+      subtitle: v.subtitle,
+      description: v.description,
+      slug: v.slug,
       category: v.category,
       resolution: v.resolution,
       priceIdr: v.priceIdr,

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Loader2,
   Mail,
   Music2,
@@ -56,6 +58,8 @@ export function AdminSiteSettingsPanel({
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [minimizedPromo, setMinimizedPromo] = useState(false);
+  const [minimizedContact, setMinimizedContact] = useState(false);
 
   useEffect(() => {
     fetch("/api/admin/settings", { cache: "no-store" })
@@ -240,7 +244,18 @@ export function AdminSiteSettingsPanel({
       {/* Card 1: Promo Spesial Event (Navbar & Background Song) */}
       {showPromo && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD]">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setMinimizedPromo((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setMinimizedPromo((prev) => !prev);
+            }
+          }}
+          className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+        >
           <div className="flex items-center gap-2.5">
             <Music2 className="h-4 w-4 text-[#FF6228]" />
             <div>
@@ -253,29 +268,42 @@ export function AdminSiteSettingsPanel({
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={!canEdit || togglingBgm}
-            onClick={() => handleToggleBgm(!form.bgmEnabled)}
-            className={`inline-flex items-center gap-2 border px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider transition cursor-pointer disabled:opacity-60 ${
-              form.bgmEnabled
-                ? "border-[#FF6228] bg-[#FF6228] text-white hover:bg-[#e5531e]"
-                : "border-white/25 bg-[#2A2A2A] text-[#C4C4C4] hover:border-white hover:text-white"
-            }`}
-          >
-            {togglingBgm ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  form.bgmEnabled ? "bg-white" : "bg-[#757575]"
-                }`}
-              />
-            )}
-            <span>{form.bgmEnabled ? "AKTIF DI NAVBAR" : "NONAKTIF"}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!canEdit || togglingBgm}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleToggleBgm(!form.bgmEnabled);
+              }}
+              className={`inline-flex items-center gap-2 border px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider transition cursor-pointer disabled:opacity-60 ${
+                form.bgmEnabled
+                  ? "border-[#FF6228] bg-[#FF6228] text-white hover:bg-[#e5531e]"
+                  : "border-white/25 bg-[#2A2A2A] text-[#C4C4C4] hover:border-white hover:text-white"
+              }`}
+            >
+              {togglingBgm ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    form.bgmEnabled ? "bg-white" : "bg-[#757575]"
+                  }`}
+                />
+              )}
+              <span>{form.bgmEnabled ? "AKTIF DI NAVBAR" : "NONAKTIF"}</span>
+            </button>
+            <span className="inline-flex h-7 w-7 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+              {minimizedPromo ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </span>
+          </div>
         </div>
 
+        {!minimizedPromo && (
         <div className="grid gap-6 p-6 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -451,24 +479,46 @@ export function AdminSiteSettingsPanel({
             </p>
           </div>
         </div>
+        )}
       </div>
       )}
 
       {/* Card 2: OTP Sender Accounts (Email & WhatsApp) */}
       {showContact && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
-        <div className="flex items-center gap-2.5 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD]">
-          <Mail className="h-4 w-4 text-[#FF6228]" />
-          <div>
-            <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-              Identitas Pengirim OTP &amp; Kontak Resmi (WhatsApp / Gmail)
-            </h2>
-            <p className="text-[11px] text-[#B8B8B8]">
-              Email dan Nomor WA di bawah dipakai bersamaan untuk pengiriman OTP verifikasi sekaligus tombol Direct Contact (WA &amp; Gmail) di halaman utama.
-            </p>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setMinimizedContact((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setMinimizedContact((prev) => !prev);
+            }
+          }}
+          className="flex items-center justify-between gap-2.5 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <Mail className="h-4 w-4 text-[#FF6228]" />
+            <div>
+              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                Identitas Pengirim OTP &amp; Kontak Resmi (WhatsApp / Gmail)
+              </h2>
+              <p className="text-[11px] text-[#B8B8B8]">
+                Email dan Nomor WA di bawah dipakai bersamaan untuk pengiriman OTP verifikasi sekaligus tombol Direct Contact (WA &amp; Gmail) di halaman utama.
+              </p>
+            </div>
           </div>
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+            {minimizedContact ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronUp className="h-4 w-4" />
+            )}
+          </span>
         </div>
 
+        {!minimizedContact && (
         <div className="grid gap-6 p-6 md:grid-cols-2">
           {/* Email OTP Sender */}
           <div className="space-y-4 border border-[#EEEEEE] bg-[#FDFDFD] p-4">
@@ -588,6 +638,7 @@ export function AdminSiteSettingsPanel({
             </div>
           </div>
         </div>
+        )}
       </div>
       )}
 

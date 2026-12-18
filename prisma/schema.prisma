@@ -133,11 +133,14 @@ model CatalogLabelRule {
   showAsPopup        Boolean  @default(false)
   popupIntervalMin   Int      @default(5)
   resolutionContains String?
+  keywordContains    String?
   topSalesRank       Int?
   minSales           Int?
   topClicksRank      Int?
   minClicks          Int?
   releasedWithinDays Int?
+  releaseDaysOp      String   @default("LTE") // LTE | GTE
+  minPriceIdr        Int?
   maxPriceIdr        Int?
   scopeType          String   @default("ALL") // ALL | CATEGORY | SELECTED_VIDEOS
   scopeCategory      String?

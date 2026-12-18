@@ -133,6 +133,7 @@ export async function GET() {
   let uploadedVideoBytes = 0;
   let uploadedVideoCount = 0;
   let uploadedTotalBytes = 0;
+  const videoBytesMap = new Map<string, { id: string; title: string; bytes: number; fileCount: number }>();
   try {
     const { blobs } = await list({ limit: 1000 });
     for (const b of blobs) {
@@ -140,6 +141,23 @@ export async function GET() {
       if (b.pathname.startsWith("videos/")) {
         uploadedVideoBytes += b.size;
         uploadedVideoCount += 1;
+        const matchedVideo = videos.find(
+          (v) =>
+            v.storageKey === b.url ||
+            (v.videoSources && v.videoSources.includes(b.url)) ||
+            (v.storageKey && b.pathname.endsWith(v.storageKey.split("/").pop() || "___none___"))
+        );
+        const key = matchedVideo ? matchedVideo.id : "__unlinked_videos__";
+        const label = matchedVideo ? matchedVideo.title : "Video Lainnya (Unlinked)";
+        const prev = videoBytesMap.get(key) || {
+          id: key,
+          title: label,
+          bytes: 0,
+          fileCount: 0,
+        };
+        prev.bytes += b.size;
+        prev.fileCount += 1;
+        videoBytesMap.set(key, prev);
       }
     }
   } catch {
@@ -151,6 +169,10 @@ export async function GET() {
       .filter((v) => v.isPublished)
       .map((v) => ({
         id: v.id,
+        title: v.title,
+        subtitle: v.subtitle,
+        description: v.description,
+        slug: v.slug,
         category: v.category,
         resolution: v.resolution,
         priceIdr: v.priceIdr,
@@ -172,6 +194,16 @@ export async function GET() {
     (uploadedVideoBytes / (1024 * 1024 * 1024)).toFixed(3)
   );
   const uploadedTotalMb = Number((uploadedTotalBytes / (1024 * 1024)).toFixed(2));
+  const miscBytes = Math.max(0, uploadedTotalBytes - uploadedVideoBytes);
+  const miscMb = Number((miscBytes / (1024 * 1024)).toFixed(2));
+  const videoBreakdown = Array.from(videoBytesMap.values())
+    .map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      sizeMb: Number((entry.bytes / (1024 * 1024)).toFixed(2)),
+      fileCount: entry.fileCount,
+    }))
+    .sort((a, b) => b.sizeMb - a.sizeMb);
   const dbSizeMb =
     dbSizeBytes !== null ? Number((dbSizeBytes / (1024 * 1024)).toFixed(2)) : null;
 
@@ -241,6 +273,8 @@ export async function GET() {
       uploadedVideoGb,
       uploadedVideoCount,
       uploadedTotalMb,
+      miscMb,
+      videoBreakdown,
       vaultCapacityGb: 520,
       blobCapacityMb: 1000,
       dbSizeMb,
