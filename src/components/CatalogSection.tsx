@@ -77,6 +77,7 @@ export interface ContactSettingsProps {
   emailAddress: string;
   instagramUrl?: string;
   tiktokUrl?: string;
+  youtubeUrl?: string;
 }
 
 export interface CatalogHeaderProps {

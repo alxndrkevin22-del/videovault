@@ -28,6 +28,7 @@ const updateSchema = z.object({
   catalogSubtitle: z.string().trim().max(400).optional(),
   instagramUrl: z.string().trim().max(300).optional(),
   tiktokUrl: z.string().trim().max(300).optional(),
+  youtubeUrl: z.string().trim().max(300).optional(),
   homepageStyles: z.string().max(4000).nullable().optional(),
 });
 
@@ -77,6 +78,7 @@ export async function PATCH(request: Request) {
     if (d.catalogSubtitle) updatePayload.catalogSubtitle = d.catalogSubtitle;
     if (d.instagramUrl) updatePayload.instagramUrl = d.instagramUrl;
     if (d.tiktokUrl) updatePayload.tiktokUrl = d.tiktokUrl;
+    if (d.youtubeUrl) updatePayload.youtubeUrl = d.youtubeUrl;
     if (d.homepageStyles !== undefined)
       updatePayload.homepageStyles = d.homepageStyles || null;
 
@@ -102,6 +104,7 @@ export async function PATCH(request: Request) {
         ...(d.catalogSubtitle ? { catalogSubtitle: d.catalogSubtitle } : {}),
         ...(d.instagramUrl ? { instagramUrl: d.instagramUrl } : {}),
         ...(d.tiktokUrl ? { tiktokUrl: d.tiktokUrl } : {}),
+        ...(d.youtubeUrl ? { youtubeUrl: d.youtubeUrl } : {}),
         ...(d.homepageStyles !== undefined
           ? { homepageStyles: d.homepageStyles || null }
           : {}),

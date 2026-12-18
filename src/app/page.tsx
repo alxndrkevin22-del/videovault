@@ -152,6 +152,7 @@ export default async function HomePage() {
             emailAddress: siteSettings.otpEmailSenderAddress,
             instagramUrl: siteSettings.instagramUrl,
             tiktokUrl: siteSettings.tiktokUrl,
+            youtubeUrl: siteSettings.youtubeUrl,
           }}
         />
       </div>

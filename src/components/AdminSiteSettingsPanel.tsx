@@ -44,6 +44,7 @@ interface SiteSettingsForm {
   catalogSubtitle: string;
   instagramUrl: string;
   tiktokUrl: string;
+  youtubeUrl: string;
 }
 
 const DEFAULT_MARQUEE_TEXT = [
@@ -79,6 +80,7 @@ const DEFAULT_FORM: SiteSettingsForm = {
     "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.",
   instagramUrl: "https://www.instagram.com/hahaha_corp/",
   tiktokUrl: "https://www.tiktok.com/@hahaha_corp",
+  youtubeUrl: "https://www.youtube.com/@hahaha_tv",
 };
 
 export function AdminSiteSettingsPanel({
@@ -152,6 +154,7 @@ export function AdminSiteSettingsPanel({
             instagramUrl:
               d.settings.instagramUrl || DEFAULT_FORM.instagramUrl,
             tiktokUrl: d.settings.tiktokUrl || DEFAULT_FORM.tiktokUrl,
+            youtubeUrl: d.settings.youtubeUrl || DEFAULT_FORM.youtubeUrl,
           });
         }
       })
@@ -1352,7 +1355,7 @@ export function AdminSiteSettingsPanel({
               Nomor ini tampil sebagai nomor pengirim resmi saat fase Go-Live (Gateway WA Business / SMS API diaktifkan).
             </div>
 
-            <div className="grid gap-3 border-t border-[#EEEEEE] pt-3 sm:grid-cols-2">
+            <div className="grid gap-3 border-t border-[#EEEEEE] pt-3 sm:grid-cols-3">
               <div>
                 <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
                   Instagram Official URL
@@ -1380,6 +1383,21 @@ export function AdminSiteSettingsPanel({
                     setForm((p) => ({ ...p, tiktokUrl: e.target.value }))
                   }
                   placeholder="https://www.tiktok.com/@hahaha_corp"
+                  className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                  YouTube Official URL
+                </label>
+                <input
+                  type="url"
+                  disabled={!canEdit}
+                  value={form.youtubeUrl}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, youtubeUrl: e.target.value }))
+                  }
+                  placeholder="https://www.youtube.com/@hahaha_tv"
                   className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
                 />
               </div>

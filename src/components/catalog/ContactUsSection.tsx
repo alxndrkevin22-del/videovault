@@ -39,6 +39,8 @@ export function ContactUsSection({
       contactSettings?.instagramUrl || "https://www.instagram.com/hahaha_corp/",
     tiktokUrl:
       contactSettings?.tiktokUrl || "https://www.tiktok.com/@hahaha_corp",
+    youtubeUrl:
+      contactSettings?.youtubeUrl || "https://www.youtube.com/@hahaha_tv",
   });
   const [contactName, setContactName] = useState("");
   const [contactInfo, setContactInfo] = useState("");
@@ -94,6 +96,7 @@ export function ContactUsSection({
           detail.otpEmailSenderAddress || detail.emailAddress || prev.emailAddress,
         instagramUrl: detail.instagramUrl || prev.instagramUrl,
         tiktokUrl: detail.tiktokUrl || prev.tiktokUrl,
+        youtubeUrl: detail.youtubeUrl || prev.youtubeUrl,
       }));
     };
     window.addEventListener("hahaha:site-settings-updated", onSettingsUpdated);
@@ -375,7 +378,10 @@ export function ContactUsSection({
                   </svg>
                 </a>
                 <a
-                  href="https://www.youtube.com/@hahaha_tv"
+                  href={
+                    liveContact.youtubeUrl ||
+                    "https://www.youtube.com/@hahaha_tv"
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube Official HAHAHA TV"

@@ -84,6 +84,7 @@ export interface SiteSettingsData {
   catalogSubtitle: string;
   instagramUrl: string;
   tiktokUrl: string;
+  youtubeUrl: string;
   homepageStyles: string | null;
   surveyConfig: string | null;
   securityConfig: string | null;
@@ -145,6 +146,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
     "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.",
   instagramUrl: "https://www.instagram.com/hahaha_corp/",
   tiktokUrl: "https://www.tiktok.com/@hahaha_corp",
+  youtubeUrl: "https://www.youtube.com/@hahaha_tv",
   homepageStyles: null,
   surveyConfig: null,
   securityConfig: null,
@@ -188,6 +190,7 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
       catalogSubtitle: row.catalogSubtitle,
       instagramUrl: row.instagramUrl,
       tiktokUrl: row.tiktokUrl,
+      youtubeUrl: row.youtubeUrl,
       homepageStyles: row.homepageStyles ?? null,
       surveyConfig: row.surveyConfig ?? null,
       securityConfig: row.securityConfig ?? null,
