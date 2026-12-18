@@ -187,10 +187,28 @@ export function AdminDashboardClient({
   const [reorderingRules, setReorderingRules] = useState(false);
 
   const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
-  const [revenueRange, setRevenueRange] = useState<"today" | "month" | "all">("all");
+  const [revenueRange, setRevenueRange] = useState<
+    "ALL" | "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "Y"
+  >("ALL");
+  const [revenueMenuOpen, setRevenueMenuOpen] = useState(false);
+  const revenueMenuRef = useRef<HTMLDivElement | null>(null);
   const [salesRange, setSalesRange] = useState<
     "ALL" | "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "Y"
   >("ALL");
+
+  useEffect(() => {
+    if (!revenueMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        revenueMenuRef.current &&
+        !revenueMenuRef.current.contains(e.target as Node)
+      ) {
+        setRevenueMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [revenueMenuOpen]);
   const [minimizedPanels, setMinimizedPanels] = useState<Record<string, boolean>>({
     overviewOrders: true,
     overviewWatermarkLogs: true,
@@ -992,20 +1010,22 @@ export function AdminDashboardClient({
     await loadOverview();
   };
 
-  const getFilteredSalesOrders = () => {
-    if (!data) return [];
-    if (salesRange === "ALL") return data.orders;
+  const filterOrdersByTimeframe = (
+    orders: AdminOrder[],
+    range: "ALL" | "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "Y"
+  ) => {
+    if (range === "ALL") return orders;
     const now = new Date();
     const nowMs = now.getTime();
     let cutoffMs = 0;
-    if (salesRange === "1H") cutoffMs = nowMs - 3_600_000;
-    else if (salesRange === "12H") cutoffMs = nowMs - 12 * 3_600_000;
-    else if (salesRange === "1D") cutoffMs = nowMs - 24 * 3_600_000;
-    else if (salesRange === "1W") cutoffMs = nowMs - 7 * 86_400_000;
-    else if (salesRange === "1M") cutoffMs = nowMs - 30 * 86_400_000;
-    else if (salesRange === "D") {
+    if (range === "1H") cutoffMs = nowMs - 3_600_000;
+    else if (range === "12H") cutoffMs = nowMs - 12 * 3_600_000;
+    else if (range === "1D") cutoffMs = nowMs - 24 * 3_600_000;
+    else if (range === "1W") cutoffMs = nowMs - 7 * 86_400_000;
+    else if (range === "1M") cutoffMs = nowMs - 30 * 86_400_000;
+    else if (range === "D") {
       cutoffMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    } else if (salesRange === "W") {
+    } else if (range === "W") {
       const day = now.getDay();
       const diffToMonday = day === 0 ? 6 : day - 1;
       cutoffMs = new Date(
@@ -1013,12 +1033,17 @@ export function AdminDashboardClient({
         now.getMonth(),
         now.getDate() - diffToMonday
       ).getTime();
-    } else if (salesRange === "M") {
+    } else if (range === "M") {
       cutoffMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    } else if (salesRange === "Y") {
+    } else if (range === "Y") {
       cutoffMs = new Date(now.getFullYear(), 0, 1).getTime();
     }
-    return data.orders.filter((o) => new Date(o.createdAt).getTime() >= cutoffMs);
+    return orders.filter((o) => new Date(o.createdAt).getTime() >= cutoffMs);
+  };
+
+  const getFilteredSalesOrders = () => {
+    if (!data) return [];
+    return filterOrdersByTimeframe(data.orders, salesRange);
   };
 
   const exportSalesCsv = () => {
@@ -1155,29 +1180,34 @@ export function AdminDashboardClient({
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {(() => {
-          const now = new Date();
-          const todayPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-          const monthPrefix = todayPrefix.slice(0, 7);
-          const matchingOrders =
-            revenueRange === "all"
-              ? data.orders
-              : data.orders.filter((o) => {
-                  const d = new Date(o.createdAt);
-                  const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                  return revenueRange === "today"
-                    ? localDay === todayPrefix
-                    : localDay.slice(0, 7) === monthPrefix;
-                });
+          const REVENUE_RANGES = [
+            { key: "1H", code: "1H", label: "1 Jam Terakhir" },
+            { key: "12H", code: "12H", label: "12 Jam Terakhir" },
+            { key: "1D", code: "1D", label: "24 Jam Terakhir" },
+            { key: "1W", code: "1W", label: "7 Hari Terakhir" },
+            { key: "1M", code: "1M", label: "30 Hari Terakhir" },
+            { key: "D", code: "D", label: "Hari Ini (Today)" },
+            { key: "W", code: "W", label: "Minggu Ini" },
+            { key: "M", code: "M", label: "Bulan Ini" },
+            { key: "Y", code: "Y", label: "Tahun Ini" },
+            { key: "ALL", code: "∞", label: "All Time" },
+          ] as const;
+
+          const activeRangeMeta =
+            REVENUE_RANGES.find((r) => r.key === revenueRange) ??
+            REVENUE_RANGES[REVENUE_RANGES.length - 1];
+
+          const matchingOrders = filterOrdersByTimeframe(data.orders, revenueRange);
           const paidOrders = matchingOrders.filter((o) => o.status === "PAID");
           const pendingOrders = matchingOrders.filter((o) => o.status === "PENDING");
           const revTotal =
-            revenueRange === "all"
+            revenueRange === "ALL"
               ? data.stats.totalRevenueIdr
               : paidOrders.reduce((sum, o) => sum + o.totalIdr, 0);
           const paidCount =
-            revenueRange === "all" ? data.stats.paidOrdersCount : paidOrders.length;
+            revenueRange === "ALL" ? data.stats.paidOrdersCount : paidOrders.length;
           const pendingCount =
-            revenueRange === "all" ? data.stats.pendingOrdersCount : pendingOrders.length;
+            revenueRange === "ALL" ? data.stats.pendingOrdersCount : pendingOrders.length;
 
           return (
             <div
@@ -1203,29 +1233,82 @@ export function AdminDashboardClient({
                   Total Revenue
                 </span>
                 <div
+                  ref={revenueMenuRef}
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center rounded-sm bg-[#111111] p-0.5"
+                  className="relative"
                 >
-                  {(
-                    [
-                      { key: "today", label: "Today" },
-                      { key: "month", label: "Month" },
-                      { key: "all", label: "All" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setRevenueRange(opt.key)}
-                      className={`font-heading px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition cursor-pointer ${
-                        revenueRange === opt.key
-                          ? "bg-[#FF6228] text-white"
-                          : "text-[#C4C4C4] hover:text-white"
+                  <button
+                    type="button"
+                    onClick={() => setRevenueMenuOpen((p) => !p)}
+                    aria-expanded={revenueMenuOpen}
+                    title={`Rentang waktu: ${activeRangeMeta.label}`}
+                    className={`font-heading inline-flex items-center gap-1.5 border bg-[#111111] px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white transition cursor-pointer ${
+                      revenueMenuOpen
+                        ? "border-[#FF6228] ring-1 ring-[#FF6228]/40"
+                        : "border-[#2A2A2A] hover:border-[#FF6228]"
+                    }`}
+                  >
+                    <span className="inline-flex min-w-[20px] items-center justify-center bg-[#FF6228] px-1.5 py-0.5 text-[10px] font-extrabold text-black">
+                      {activeRangeMeta.key === "ALL" ? (
+                        <InfinityIcon className="h-3 w-3" />
+                      ) : (
+                        activeRangeMeta.code
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`h-3 w-3 text-[#C4C4C4] transition-transform duration-150 ${
+                        revenueMenuOpen ? "rotate-180 text-[#FF6228]" : ""
                       }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                    />
+                  </button>
+
+                  {revenueMenuOpen && (
+                    <div className="absolute right-0 top-full z-40 mt-1.5 w-48 border border-[#2A2A2A] bg-[#111111] p-1 shadow-2xl">
+                      {REVENUE_RANGES.map((opt, idx) => {
+                        const selected = revenueRange === opt.key;
+                        return (
+                          <div key={opt.key}>
+                            {idx === 5 && (
+                              <div className="my-1 border-t border-white/10" />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRevenueRange(opt.key);
+                                setRevenueMenuOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left transition cursor-pointer ${
+                                selected
+                                  ? "bg-[#FF6228] text-black"
+                                  : "text-[#D4D4D4] hover:bg-white/10 hover:text-white"
+                              }`}
+                            >
+                              <span
+                                className={`font-heading inline-flex min-w-[28px] items-center justify-center px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider ${
+                                  selected
+                                    ? "bg-black text-[#FF6228]"
+                                    : "bg-white/10 text-[#FF6228]"
+                                }`}
+                              >
+                                {opt.key === "ALL" ? (
+                                  <InfinityIcon className="h-3 w-3" />
+                                ) : (
+                                  opt.code
+                                )}
+                              </span>
+                              <span
+                                className={`flex-1 text-[11px] ${
+                                  selected ? "font-bold text-black" : "font-medium"
+                                }`}
+                              >
+                                {opt.label}
+                              </span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
               <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
