@@ -659,7 +659,7 @@ export function VaultGateOverlay({
         </div>
 
         <div className="relative z-20 flex items-center justify-center pt-2">
-          <div className="group flex items-center gap-1 rounded-full border border-white/10 bg-[#060606] px-4 py-1.5 shadow-[0_0_28px_rgba(0,0,0,0.98)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF6228]/50 hover:bg-[#0D0D0D] hover:shadow-[0_8px_28px_rgba(255,98,40,0.22)]">
+          <div className="group flex items-center gap-1.5 rounded-full border border-white/10 bg-[#060606] px-3.5 py-1.5 shadow-[0_0_28px_rgba(0,0,0,0.98)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF6228]/50 hover:bg-[#0D0D0D] hover:shadow-[0_8px_28px_rgba(255,98,40,0.22)]">
             <button
               type="button"
               onClick={() => {
@@ -673,13 +673,13 @@ export function VaultGateOverlay({
               <img
                 src="/whytemilo-dog.png"
                 alt="whytemilo22"
-                className="h-11 w-11 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]"
+                className="h-8 w-8 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]"
               />
             </button>
             <img
               src="/whytemilo-wordmark.png"
               alt="powered by whytemilo22"
-              className="h-11 w-auto select-none object-contain transition-opacity duration-300"
+              className="h-6 w-auto select-none object-contain transition-opacity duration-300"
             />
           </div>
         </div>
@@ -867,16 +867,16 @@ export function VaultGateOverlay({
             isOpening ? "opacity-0" : "opacity-100"
           }`}
         >
-          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#060606] px-4 py-1.5 shadow-[0_0_28px_rgba(0,0,0,0.98)]">
+          <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#060606] px-3.5 py-1.5 shadow-[0_0_28px_rgba(0,0,0,0.98)]">
             <img
               src="/whytemilo-dog.png"
               alt="whytemilo22"
-              className="h-11 w-11 shrink-0 object-contain"
+              className="h-8 w-8 shrink-0 object-contain"
             />
             <img
               src="/whytemilo-wordmark.png"
               alt="powered by whytemilo22"
-              className="h-11 w-auto object-contain"
+              className="h-6 w-auto object-contain"
             />
           </div>
         </div>
