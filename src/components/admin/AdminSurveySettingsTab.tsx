@@ -161,15 +161,35 @@ export function AdminSurveySettingsTab({ canEdit }: { canEdit: boolean }) {
           }}
           className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
         >
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-4 w-4 text-[#FF6228]" />
-            <div>
-              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-                Pengaturan Survey Window (Logo, Teks &amp; Opsi Rentang Umur)
-              </h2>
-              <p className="text-[11px] text-[#B8B8B8]">
-                Atur logo kiri atas, deskripsi rentang usia, opsi gender &amp; status aktif pop-up survey member.
-              </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="h-4 w-4 text-[#FF6228]" />
+              <div>
+                <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                  Pengaturan Survey
+                </h2>
+                <p className="text-[11px] text-[#B8B8B8]">
+                  Logo, teks &amp; opsi rentang umur
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-2.5 border border-[#FF6228]/40 bg-[#0B0B0B] px-3 py-1.5">
+              <span className="font-heading text-[9px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
+                Completion
+              </span>
+              <span className="font-heading text-xs font-extrabold text-white tabular-nums">
+                {stats.completionRatePct}%
+              </span>
+              <div className="hidden h-1.5 w-14 overflow-hidden bg-white/15 sm:block">
+                <div
+                  className="h-full bg-gradient-to-r from-[#FF5500] to-[#FF7F32] transition-all duration-500"
+                  style={{ width: `${stats.completionRatePct}%` }}
+                />
+              </div>
+              <span className="font-mono text-[10px] text-[#B8B8B8] tabular-nums">
+                ({stats.completedCount}/{stats.totalMembers})
+              </span>
             </div>
           </div>
 
@@ -554,30 +574,9 @@ export function AdminSurveySettingsTab({ canEdit }: { canEdit: boolean }) {
                   </div>
                 </div>
               </div>
-              <div className="mt-4 space-y-3">
-                <div className="border border-[#1A1A1A] bg-[#111111] p-4 text-[#FDFDFD]">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#FF6228]">
-                      Completion Rate
-                    </p>
-                    <span className="text-[11px] text-[#B8B8B8]">
-                      {stats.completedCount} / {stats.totalMembers} member
-                    </span>
-                  </div>
-                  <p className="font-heading mt-1 text-3xl font-extrabold">
-                    {stats.completionRatePct}%
-                  </p>
-                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-xs bg-white/15">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#FF5500] to-[#FF7F32] transition-all duration-500"
-                      style={{ width: `${stats.completionRatePct}%` }}
-                    />
-                  </div>
-                </div>
-                <p className="text-[11px] text-[#646463] leading-relaxed">
-                  Klik ikon sync (↻) di pojok kanan atas panel ini setelah selesai mengubah teks atau rentang usia.
-                </p>
-              </div>
+              <p className="mt-3 text-[11px] text-[#646463] leading-relaxed">
+                Klik ikon mata (👁) untuk preview full-size atau ikon sync (↻) untuk menyimpan perubahan.
+              </p>
             </div>
           </div>
         )}
