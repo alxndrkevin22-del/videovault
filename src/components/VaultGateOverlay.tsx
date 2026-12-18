@@ -241,6 +241,7 @@ export function VaultGateOverlay({
     useState<InitialMaintenanceState>(initialMaintenance);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [bgmEnabled, setBgmEnabled] = useState(false);
   const [bgmPlaying, setBgmPlaying] = useState(false);
 
@@ -255,22 +256,48 @@ export function VaultGateOverlay({
       : "logo"
   );
 
-  const fetchMaintenanceStatus = useCallback(async () => {
+  const fetchMaintenanceStatus = useCallback(async (manual = false) => {
     try {
       setCheckingStatus(true);
-      const res = await fetch("/api/site-settings", { cache: "no-store" });
-      if (!res.ok) return;
+      if (manual) setStatusFeedback(null);
+      const [res] = await Promise.all([
+        fetch("/api/site-settings", { cache: "no-store" }),
+        manual ? new Promise((r) => setTimeout(r, 450)) : Promise.resolve(),
+      ]);
+      if (!res.ok) {
+        if (manual) {
+          setStatusFeedback("Gagal memeriksa status server. Coba lagi sesaat lagi.");
+        }
+        return;
+      }
       const data = await res.json();
+      const stillActive = Boolean(data.maintenanceActive);
       setMaintenance({
         maintenanceEnabled: Boolean(data.maintenanceEnabled),
         maintenanceUntil: data.maintenanceUntil ?? null,
         maintenanceMessage:
           data.maintenanceMessage || initialMaintenance.maintenanceMessage,
-        maintenanceActive: Boolean(data.maintenanceActive),
+        maintenanceActive: stillActive,
       });
       setBgmEnabled(Boolean(data.bgmEnabled));
       setNowMs(Date.now());
+      if (manual) {
+        const checkedAt = new Intl.DateTimeFormat("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          timeZone: "Asia/Jakarta",
+        }).format(new Date());
+        setStatusFeedback(
+          stillActive
+            ? `Website masih dalam pemeliharaan / pengembangan (dicek ${checkedAt} WIB).`
+            : "Server sudah aktif kembali! Membuka Digital Vault..."
+        );
+      }
     } catch {
+      if (manual) {
+        setStatusFeedback("Koneksi terputus saat memeriksa status server.");
+      }
     } finally {
       setCheckingStatus(false);
     }
@@ -586,18 +613,26 @@ export function VaultGateOverlay({
               )}
             </div>
           ) : (
-            <div className="mt-4 border border-white/15 bg-black/70 px-5 py-4 backdrop-blur-md">
+            <div className="mt-4 flex flex-col items-center border border-white/15 bg-black/70 px-5 py-4 backdrop-blur-md">
               <button
                 type="button"
-                onClick={fetchMaintenanceStatus}
+                onClick={() => fetchMaintenanceStatus(true)}
                 disabled={checkingStatus}
                 className="font-heading inline-flex items-center gap-2 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#FDFDFD] transition hover:border-[#FF6228] hover:bg-[#FF6228] disabled:opacity-60 cursor-pointer"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
                 />
-                <span>Cek Status Server</span>
+                <span>
+                  {checkingStatus ? "Mengecek Status..." : "Cek Status Server"}
+                </span>
               </button>
+              {statusFeedback && (
+                <p className="mt-3 flex items-center gap-1.5 border border-[#FF6228]/35 bg-[#FF6228]/10 px-3 py-1.5 text-[11px] font-medium text-[#FFD7C7]">
+                  <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
+                  <span>{statusFeedback}</span>
+                </p>
+              )}
             </div>
           )}
 
