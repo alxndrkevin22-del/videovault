@@ -63,6 +63,7 @@ import {
   type AdminMemberAnalytics,
   type AdminOrder,
   type AdminPromo,
+  type AdminTeamMember,
   type AdminVideo,
   type OverviewData,
   type TabKey,
