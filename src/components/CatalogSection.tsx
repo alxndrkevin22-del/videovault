@@ -1156,54 +1156,38 @@ export function CatalogSection({
                   </p>
                 </div>
               </a>
+            </div>
 
-              <a
-                href={liveContact.instagramUrl || "https://www.instagram.com/hahaha_corp/"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#E1306C] hover:bg-[#26141C]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                      <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.65 1.45a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
-                    </svg>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E1306C]" />
-                </div>
-                <div className="mt-3">
-                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
-                    Instagram Official
-                  </p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
-                    @hahaha_corp
-                  </p>
-                </div>
-              </a>
-
-              <a
-                href={liveContact.tiktokUrl || "https://www.tiktok.com/@hahaha_corp"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#00F2EA] hover:bg-[#112224]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center bg-[#000000] border border-white/25 text-white">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.81a8.26 8.26 0 0 0 4.76 1.5v-3.4a4.85 4.85 0 0 1-1-.22Z" />
-                    </svg>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#00F2EA]" />
-                </div>
-                <div className="mt-3">
-                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
-                    TikTok Official
-                  </p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
-                    @hahaha_corp
-                  </p>
-                </div>
-              </a>
+            <div className="mt-3.5 flex items-center justify-between border-t border-white/10 pt-3">
+              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A9A9A]">
+                Social Media
+              </span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={liveContact.instagramUrl || "https://www.instagram.com/hahaha_corp/"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram Official HAHAHA Corp"
+                  title="Instagram @hahaha_corp"
+                  className="flex h-8 w-8 items-center justify-center border border-white/15 bg-[#1A1A1A] text-white transition hover:border-[#E1306C] hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF]"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.65 1.45a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
+                  </svg>
+                </a>
+                <a
+                  href={liveContact.tiktokUrl || "https://www.tiktok.com/@hahaha_corp"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok Official HAHAHA Corp"
+                  title="TikTok @hahaha_corp"
+                  className="flex h-8 w-8 items-center justify-center border border-white/15 bg-[#1A1A1A] text-white transition hover:border-[#00F2EA] hover:bg-[#000000] hover:text-[#00F2EA]"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.81a8.26 8.26 0 0 0 4.76 1.5v-3.4a4.85 4.85 0 0 1-1-.22Z" />
+                  </svg>
+                </a>
+              </div>
             </div>
           </div>
         </div>
