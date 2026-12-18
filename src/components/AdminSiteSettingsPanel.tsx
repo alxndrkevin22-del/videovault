@@ -857,13 +857,48 @@ export function AdminSiteSettingsPanel({
               </p>
             </div>
           </div>
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
-            {minimizedHomepage ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronUp className="h-4 w-4" />
+          <div className="flex items-center gap-2">
+            {canEdit && (
+              <button
+                type="button"
+                disabled={syncingNavbar === "syncing"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSyncNavbar();
+                }}
+                title={
+                  syncingNavbar === "syncing"
+                    ? "Menyimpan tampilan homepage..."
+                    : syncingNavbar === "done"
+                    ? "Tersimpan!"
+                    : "Simpan Tampilan Homepage"
+                }
+                aria-label="Simpan Tampilan Homepage"
+                className={`inline-flex h-7 w-7 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
+                  syncingNavbar === "done"
+                    ? "border-emerald-500 bg-emerald-600 text-white scale-105"
+                    : syncingNavbar === "syncing"
+                    ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
+                    : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
+                }`}
+              >
+                {syncingNavbar === "done" ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : syncingNavbar === "syncing" ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+              </button>
             )}
-          </span>
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+              {minimizedHomepage ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </span>
+          </div>
         </div>
 
         {!minimizedHomepage && (
@@ -1156,13 +1191,48 @@ export function AdminSiteSettingsPanel({
               </p>
             </div>
           </div>
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
-            {minimizedContact ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronUp className="h-4 w-4" />
+          <div className="flex items-center gap-2">
+            {canEdit && (
+              <button
+                type="button"
+                disabled={syncingNavbar === "syncing"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSyncNavbar();
+                }}
+                title={
+                  syncingNavbar === "syncing"
+                    ? "Menyimpan Kontak & OTP..."
+                    : syncingNavbar === "done"
+                    ? "Tersimpan!"
+                    : "Simpan Kontak & OTP"
+                }
+                aria-label="Simpan Kontak & OTP"
+                className={`inline-flex h-7 w-7 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
+                  syncingNavbar === "done"
+                    ? "border-emerald-500 bg-emerald-600 text-white scale-105"
+                    : syncingNavbar === "syncing"
+                    ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
+                    : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
+                }`}
+              >
+                {syncingNavbar === "done" ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : syncingNavbar === "syncing" ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+              </button>
             )}
-          </span>
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+              {minimizedContact ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </span>
+          </div>
         </div>
 
         {!minimizedContact && (
@@ -1320,7 +1390,7 @@ export function AdminSiteSettingsPanel({
       </div>
       )}
 
-      {canEdit && section !== "promo" && (
+      {canEdit && section === "all" && (
         <div className="flex justify-end">
           <button
             type="submit"

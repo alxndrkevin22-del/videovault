@@ -27,6 +27,7 @@ import {
   GripVertical,
   HardDrive,
   Hash,
+  Infinity as InfinityIcon,
   Link2,
   Loader2,
   MessageSquare,
@@ -184,6 +185,9 @@ export function AdminDashboardClient({
 
   const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
   const [revenueRange, setRevenueRange] = useState<"today" | "month" | "all">("all");
+  const [salesRange, setSalesRange] = useState<
+    "ALL" | "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M"
+  >("ALL");
   const [minimizedPanels, setMinimizedPanels] = useState<Record<string, boolean>>({
     overviewOrders: true,
     overviewWatermarkLogs: true,
@@ -985,11 +989,39 @@ export function AdminDashboardClient({
     await loadOverview();
   };
 
+  const getFilteredSalesOrders = () => {
+    if (!data) return [];
+    if (salesRange === "ALL") return data.orders;
+    const now = new Date();
+    const nowMs = now.getTime();
+    let cutoffMs = 0;
+    if (salesRange === "1H") cutoffMs = nowMs - 3_600_000;
+    else if (salesRange === "12H") cutoffMs = nowMs - 12 * 3_600_000;
+    else if (salesRange === "1D") cutoffMs = nowMs - 24 * 3_600_000;
+    else if (salesRange === "1W") cutoffMs = nowMs - 7 * 86_400_000;
+    else if (salesRange === "1M") cutoffMs = nowMs - 30 * 86_400_000;
+    else if (salesRange === "D") {
+      cutoffMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    } else if (salesRange === "W") {
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? 6 : day - 1;
+      cutoffMs = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - diffToMonday
+      ).getTime();
+    } else if (salesRange === "M") {
+      cutoffMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    }
+    return data.orders.filter((o) => new Date(o.createdAt).getTime() >= cutoffMs);
+  };
+
   const exportSalesCsv = () => {
     if (!data) return;
+    const filtered = getFilteredSalesOrders();
     const rows = [
       ["Order Code", "Date", "Buyer Name", "Buyer Email", "Items", "Provider", "Total IDR", "Status"],
-      ...data.orders.map((o) => [
+      ...filtered.map((o) => [
         o.orderCode,
         new Date(o.createdAt).toISOString(),
         o.user.fullName,
@@ -1007,7 +1039,8 @@ export function AdminDashboardClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `hahaha-digital-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+    const rangeTag = salesRange === "ALL" ? "all" : salesRange.toLowerCase();
+    a.download = `hahaha-digital-sales-${rangeTag}-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1395,7 +1428,24 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {tab === "overview" && (
+      {tab === "overview" && (() => {
+        const filteredSalesOrders = getFilteredSalesOrders();
+        const SALES_RANGES: Array<{
+          key: "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "ALL";
+          label: string;
+          title: string;
+        }> = [
+          { key: "1H", label: "1H", title: "1 Jam Terakhir" },
+          { key: "12H", label: "12H", title: "12 Jam Terakhir" },
+          { key: "1D", label: "1D", title: "24 Jam Terakhir" },
+          { key: "1W", label: "1W", title: "7 Hari Terakhir" },
+          { key: "1M", label: "1M", title: "30 Hari Terakhir" },
+          { key: "D", label: "D", title: "Today (Hari Ini)" },
+          { key: "W", label: "W", title: "This Week (Minggu Ini)" },
+          { key: "M", label: "M", title: "This Month (Bulan Ini)" },
+          { key: "ALL", label: "ALL", title: "All-Time (Semua)" },
+        ];
+        return (
         <div className="mt-6 space-y-8">
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
@@ -1411,9 +1461,40 @@ export function AdminDashboardClient({
               className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
             >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-                Update Penjualan Terbaru ({data.orders.length})
+                Update Penjualan Terbaru ({filteredSalesOrders.length})
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center border border-white/15 bg-[#0C0C0C] p-0.5"
+                >
+                  {SALES_RANGES.map((r) => {
+                    const active = salesRange === r.key;
+                    return (
+                      <button
+                        key={r.key}
+                        type="button"
+                        title={r.title}
+                        onClick={() =>
+                          setSalesRange((prev) =>
+                            prev === r.key && r.key !== "ALL" ? "ALL" : r.key
+                          )
+                        }
+                        className={`font-mono inline-flex h-6 items-center justify-center px-1.5 text-[10px] font-bold uppercase transition cursor-pointer ${
+                          active
+                            ? "bg-[#FF6228] text-[#0A0A0A]"
+                            : "text-[#A3A3A3] hover:text-white"
+                        }`}
+                      >
+                        {r.key === "ALL" ? (
+                          <InfinityIcon className="h-3.5 w-3.5" />
+                        ) : (
+                          r.label
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
                 <button
                   type="button"
                   disabled={refreshStatus === "loading"}
@@ -1469,9 +1550,11 @@ export function AdminDashboardClient({
 
             {!minimizedPanels.overviewOrders && (
               <>
-            {data.orders.length === 0 ? (
+            {filteredSalesOrders.length === 0 ? (
               <p className="p-8 text-center text-sm text-[#757575]">
-                Belum ada transaksi tercatat. Coba checkout dengan akun member untuk melihat live update di sini.
+                {salesRange === "ALL"
+                  ? "Belum ada transaksi tercatat. Coba checkout dengan akun member untuk melihat live update di sini."
+                  : `Tidak ada transaksi pada rentang ${salesRange}.`}
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -1487,7 +1570,7 @@ export function AdminDashboardClient({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EEEEEE]">
-                    {data.orders.map((order) => (
+                    {filteredSalesOrders.map((order) => (
                       <tr key={order.id} className="hover:bg-[#FAFAFA]">
                         <td className="px-4 py-3 font-mono font-semibold text-[#121212]">
                           {order.orderCode}
@@ -1608,7 +1691,8 @@ export function AdminDashboardClient({
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {tab === "catalog" && (
         <div className="mt-6 space-y-6">

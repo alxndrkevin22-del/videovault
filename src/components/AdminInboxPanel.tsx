@@ -42,17 +42,23 @@ export function AdminInboxPanel({
 }) {
   const [messages, setMessages] = useState<ContactMsg[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
   const [filter, setFilter] = useState<"ALL" | "UNREAD" | "RESOLVED">("ALL");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadMessages = useCallback(async () => {
+  const loadMessages = useCallback(async (manual = false) => {
     setLoading(true);
+    if (manual) setRefreshStatus("loading");
     setError(null);
     try {
-      const res = await fetch("/api/admin/messages", { cache: "no-store" });
+      const [res] = await Promise.all([
+        fetch("/api/admin/messages", { cache: "no-store" }),
+        manual ? new Promise((r) => setTimeout(r, 420)) : Promise.resolve(),
+      ]);
       if (!res.ok) {
         setError("Gagal memuat inbox pesan.");
+        if (manual) setRefreshStatus("idle");
         return;
       }
       const data = (await res.json()) as {
@@ -66,8 +72,15 @@ export function AdminInboxPanel({
           ? data.unreadCount
           : list.filter((m) => m.status === "UNREAD").length
       );
+      if (manual) {
+        setRefreshStatus("done");
+        setTimeout(() => {
+          setRefreshStatus((prev) => (prev === "done" ? "idle" : prev));
+        }, 1800);
+      }
     } catch {
       setError("Koneksi error saat memuat inbox.");
+      if (manual) setRefreshStatus("idle");
     } finally {
       setLoading(false);
     }
@@ -159,12 +172,32 @@ export function AdminInboxPanel({
 
           <button
             type="button"
-            onClick={() => void loadMessages()}
-            disabled={loading}
-            className="font-heading inline-flex items-center gap-2 border border-[#CFCFCF] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] cursor-pointer disabled:opacity-60"
+            onClick={() => void loadMessages(true)}
+            disabled={refreshStatus === "loading"}
+            className={`font-heading inline-flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer active:scale-95 disabled:opacity-70 ${
+              refreshStatus === "done"
+                ? "border-emerald-600 bg-emerald-600 text-white"
+                : refreshStatus === "loading"
+                ? "border-[#FF6228] bg-[#111111] text-[#FF6228]"
+                : "border-[#CFCFCF] bg-white text-[#121212] hover:border-[#000000]"
+            }`}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            {refreshStatus === "done" ? (
+              <CheckCheck className="h-3.5 w-3.5" />
+            ) : (
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  refreshStatus === "loading" ? "animate-spin" : ""
+                }`}
+              />
+            )}
+            <span>
+              {refreshStatus === "loading"
+                ? "Syncing..."
+                : refreshStatus === "done"
+                ? "Updated!"
+                : "Refresh"}
+            </span>
           </button>
         </div>
 
