@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Loader2, Lock, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Loader2, Lock, RefreshCw, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
 
 export interface InitialMaintenanceState {
   maintenanceEnabled: boolean;
@@ -233,6 +233,8 @@ export function VaultGateOverlay({
     useState<InitialMaintenanceState>(initialMaintenance);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [bgmEnabled, setBgmEnabled] = useState(false);
+  const [bgmPlaying, setBgmPlaying] = useState(false);
 
   const [adminUnlockOpen, setAdminUnlockOpen] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
@@ -258,6 +260,7 @@ export function VaultGateOverlay({
           data.maintenanceMessage || initialMaintenance.maintenanceMessage,
         maintenanceActive: Boolean(data.maintenanceActive),
       });
+      setBgmEnabled(Boolean(data.bgmEnabled));
       setNowMs(Date.now());
     } catch {
     } finally {
@@ -268,6 +271,21 @@ export function VaultGateOverlay({
   useEffect(() => {
     fetchMaintenanceStatus();
   }, [fetchMaintenanceStatus]);
+
+  useEffect(() => {
+    const onBgmState = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail) {
+        const detail = event.detail as { enabled?: boolean; playing?: boolean };
+        if (typeof detail.enabled === "boolean") setBgmEnabled(detail.enabled);
+        if (typeof detail.playing === "boolean") setBgmPlaying(detail.playing);
+      }
+    };
+    window.addEventListener("hahaha:bgm-state", onBgmState);
+    window.dispatchEvent(new CustomEvent("hahaha:bgm-request-state"));
+    return () => {
+      window.removeEventListener("hahaha:bgm-state", onBgmState);
+    };
+  }, []);
 
   useEffect(() => {
     if (!maintenance.maintenanceActive) return;
@@ -411,6 +429,24 @@ export function VaultGateOverlay({
         </div>
 
         <div className="relative z-10 flex flex-col items-center gap-4 pt-1">
+          {bgmEnabled && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("hahaha:bgm-toggle"))}
+              aria-label={bgmPlaying ? "Mute background music" : "Unmute background music"}
+              title={bgmPlaying ? "Mute Lagu" : "Unmute Lagu"}
+              className="fixed bottom-5 right-5 z-[110] inline-flex items-center gap-2 border border-white/25 bg-[#111111]/90 px-3 py-2 text-[#FDFDFD] opacity-50 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-sm transition-all duration-300 hover:border-[#FF6228] hover:opacity-100 cursor-pointer"
+            >
+              {bgmPlaying ? (
+                <Volume2 className="h-4 w-4 text-[#FF6228]" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-white/75" />
+              )}
+              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em]">
+                {bgmPlaying ? "Mute" : "Unmute"}
+              </span>
+            </button>
+          )}
           <div className="inline-flex items-center gap-2 border border-red-500/35 bg-red-500/10 px-3.5 py-1.5 backdrop-blur-sm">
             <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
             <span className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-red-200 sm:text-[11px]">

@@ -219,7 +219,7 @@ export function NavbarPromoPlayer() {
     };
   }, [settings.bgmEnabled, settings.bgmAudioUrl, playing, startSynthFallback]);
 
-  const togglePlay = async () => {
+  const togglePlay = useCallback(async () => {
     if (playing) {
       userPausedRef.current = true;
       if (audioRef.current) audioRef.current.pause();
@@ -242,7 +242,33 @@ export function NavbarPromoPlayer() {
       startSynthFallback();
       setPlaying(true);
     }
-  };
+  }, [playing, settings.bgmAudioUrl, startSynthFallback, stopSynthFallback]);
+
+  useEffect(() => {
+    const broadcast = () => {
+      window.dispatchEvent(
+        new CustomEvent("hahaha:bgm-state", {
+          detail: { enabled: settings.bgmEnabled, playing },
+        })
+      );
+    };
+    broadcast();
+    window.addEventListener("hahaha:bgm-request-state", broadcast);
+    return () => {
+      window.removeEventListener("hahaha:bgm-request-state", broadcast);
+    };
+  }, [settings.bgmEnabled, playing]);
+
+  useEffect(() => {
+    const onToggle = () => {
+      if (!settings.bgmEnabled) return;
+      void togglePlay();
+    };
+    window.addEventListener("hahaha:bgm-toggle", onToggle);
+    return () => {
+      window.removeEventListener("hahaha:bgm-toggle", onToggle);
+    };
+  }, [settings.bgmEnabled, togglePlay]);
 
   if (!settings.bgmEnabled) return null;
 
