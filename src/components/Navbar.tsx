@@ -32,7 +32,6 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#000000] sm:h-20">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 pl-4 sm:pl-6 lg:gap-6 lg:pl-8">
-        {/* Left: Official HAHAHA CORP Wordmark */}
         <Link
           href="/"
           onClick={() => setMobileOpen(false)}
@@ -41,10 +40,8 @@ export function Navbar() {
           <HahahaWordmark size="sm" subtitle={"DIGITAL\nVAULT"} />
         </Link>
 
-        {/* Promo Background Song Window */}
         <NavbarPromoPlayer />
 
-        {/* Center: Desktop Uppercase Barlow Navigation */}
         <nav className="hidden min-w-0 items-center gap-4 lg:flex xl:gap-7">
           <a
             href="https://hahahacorp.com"
@@ -104,7 +101,6 @@ export function Navbar() {
           )}
         </nav>
 
-        {/* Right: Signature Full-Height White Block CTA + Mobile Menu Toggle */}
         <div className="flex h-full shrink-0 items-center">
           <button
             type="button"
@@ -163,7 +159,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer (iOS / Android friendly) */}
       {mobileOpen && (
         <div className="border-b border-white/15 bg-[#0A0A0A] px-4 py-5 lg:hidden">
           <div className="flex flex-col gap-3">

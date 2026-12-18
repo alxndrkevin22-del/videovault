@@ -191,7 +191,6 @@ function SignUpForm() {
                 watermark personal saat pemutaran video.
               </p>
 
-              {/* Google / Gmail Quick Sign Up */}
               <a
                 href="/api/auth/google"
                 className="font-heading mt-5 flex w-full items-center justify-center gap-2.5 border border-[#CFCFCF] bg-[#FFFFFF] py-3 text-xs font-bold uppercase tracking-wider text-[#121212] transition hover:border-[#000000] hover:bg-[#F5F5F5]"

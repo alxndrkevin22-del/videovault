@@ -24,7 +24,6 @@ export async function GET(
   const candidateExact = path.resolve(storageRoot, payload.storageKey);
   const candidateFallback = path.resolve(storageRoot, "sample.mp4");
 
-  // Prevent path traversal outside storageRoot
   const safeExact = candidateExact.startsWith(storageRoot) ? candidateExact : "";
   const filePath =
     safeExact && fs.existsSync(safeExact)

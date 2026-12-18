@@ -159,7 +159,6 @@ export function AdminMemberActionModal({
         onClick={(e) => e.stopPropagation()}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-[#222222] bg-[#FFFFFF] shadow-2xl"
       >
-        {/* Header */}
         <div className="flex items-center justify-between bg-[#000000] px-5 py-4 text-[#FDFDFD]">
           <div>
             <p className="font-heading text-[10px] font-bold uppercase tracking-[0.18em] text-[#FF6228]">
@@ -183,7 +182,6 @@ export function AdminMemberActionModal({
         </div>
 
         <div className="space-y-4 p-5">
-          {/* Paid Customer Safeguard Banner */}
           {isPaidMember && (
             <div className="border border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950">
               <div className="flex items-start gap-2.5">
@@ -204,7 +202,6 @@ export function AdminMemberActionModal({
             </div>
           )}
 
-          {/* Mode Tabs */}
           <div className="grid grid-cols-2 border border-[#DDDDDD] bg-[#F5F5F5] p-1">
             <button
               type="button"
@@ -242,7 +239,6 @@ export function AdminMemberActionModal({
             </button>
           </div>
 
-          {/* Reason Selector (shared for Revoke & Delete) */}
           <div>
             <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
               Alasan {mode === "delete" ? "Penghapusan" : member.isRevoked ? "Tindakan" : "Revoke"}
@@ -269,7 +265,6 @@ export function AdminMemberActionModal({
             )}
           </div>
 
-          {/* Optional Admin Note */}
           <div>
             <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
               Catatan Tambahan ke Member (Opsional)
@@ -284,7 +279,6 @@ export function AdminMemberActionModal({
             />
           </div>
 
-          {/* Email Notification Toggle */}
           <label className="flex items-start gap-2.5 border border-[#EEEEEE] bg-[#FAFAFA] px-3.5 py-2.5 text-xs cursor-pointer">
             <input
               type="checkbox"

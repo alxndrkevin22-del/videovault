@@ -107,12 +107,9 @@ export default async function HomePage() {
 
   return (
     <div className="bg-[#000000]">
-      {/* Sticky Full-Viewport High-Contrast Showreel Hero */}
       <InteractiveHero totalGb={totalGb} heroVideoUrl={siteSettings.heroVideoUrl} />
 
-      {/* Scroll-Driven Rising Editorial Sheet gliding cleanly over the Showreel */}
       <div className="relative z-10 overflow-hidden rounded-t-[40px] bg-[#F5F5F5] text-[#121212] shadow-[0_-24px_60px_rgba(0,0,0,0.65)]">
-        {/* Monochrome Marquee Strip capping the rising sheet */}
         <div className="overflow-hidden border-b border-[#E5E5E5] bg-[#111111] py-3.5 text-[#FDFDFD]">
           <div className="animate-hc-marquee">
             {[...marqueeItems, ...marqueeItems].map((item, idx) => (
@@ -159,7 +156,6 @@ export default async function HomePage() {
         />
       </div>
 
-      {/* Dark Footer matching hahahacorp.com */}
       <footer className="relative z-10 border-t border-white/10 bg-[#0A0A0A] text-[#FDFDFD]">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>

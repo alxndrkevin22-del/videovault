@@ -23,11 +23,6 @@ export function formatFileSize(mb: number): string {
   return `${mb} MB`;
 }
 
-/**
- * Tiered bundle discount to encourage multi-video purchases:
- * - 2 videos: 10% OFF
- * - 3+ videos: 20% OFF
- */
 export function calculateBundlePricing(prices: number[]): {
   subtotalIdr: number;
   discountPercent: number;

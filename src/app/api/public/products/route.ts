@@ -10,9 +10,6 @@ export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
-/**
- * Public Product Feed API for external platforms (hahahacorp.com, Linktree, mobile apps).
- */
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   const videos = await prisma.video.findMany({

@@ -161,7 +161,6 @@ export async function GET() {
       }
     }
   } catch {
-    // Fallback if BLOB_READ_WRITE_TOKEN is unavailable locally
   }
 
   const labelEval = evaluateCatalogLabels(

@@ -123,7 +123,6 @@ const HAHAHA_TALENTS = [
   },
 ];
 
-// Merchandising metadata to make each card feel alive & high-converting
 function getMerchMeta(index: number) {
   const presets = [
     { badge: "NEW RELEASE", rating: "4.9", viewers: "2.4k+ ditonton", anchorMult: 1.35 },
@@ -368,7 +367,6 @@ export function CatalogSection({
     [selectedVideos]
   );
 
-  // Live server-evaluated promo preview (Date, Pembelian ke-N, Random User VIP, & Referral Code)
   useEffect(() => {
     if (selectedVideos.length === 0) {
       setServerPricing(null);
@@ -408,7 +406,6 @@ export function CatalogSection({
     : null;
   const featuredPromoLabel = popupPromo?.label || "New Release";
 
-  // Brief visual pulse when user searches so they immediately notice live filtering
   useEffect(() => {
     if (!searchQuery.trim()) {
       setIsSearchingPulse(false);
@@ -419,7 +416,6 @@ export function CatalogSection({
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  // Auto-dismiss floating promo pop-up after 30s; raise opacity to 100% in the last 5s
   useEffect(() => {
     if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
       return;
@@ -438,7 +434,6 @@ export function CatalogSection({
     };
   }, [featuredPromo, selectedVideos.length, promoDismissed]);
 
-  // Drop opacity to 60% after 10s if cursor doesn't approach; restore on hover
   useEffect(() => {
     if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
       return;
@@ -453,7 +448,6 @@ export function CatalogSection({
     return () => clearTimeout(dimTimer);
   }, [featuredPromo, selectedVideos.length, promoDismissed, promoHovered]);
 
-  // Re-open floating pop-up every N minutes if admin configured a recurrence interval
   useEffect(() => {
     if (!promoDismissed || !popupPromo?.intervalMin || popupPromo.intervalMin <= 0) {
       return;
@@ -469,7 +463,6 @@ export function CatalogSection({
     fetch(`/api/videos/${video.id}/click`, { method: "POST" }).catch(() => {});
   };
 
-  // Cross-sell videos inside the teaser modal
   const crossSellForPreview = useMemo(() => {
     if (!previewVideo) return [];
     return videos.filter((v) => v.id !== previewVideo.id).slice(0, 2);
@@ -513,7 +506,6 @@ export function CatalogSection({
 
   return (
     <section id="catalog" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-      {/* Editorial Section Header */}
       {(() => {
         const st = catalogHeader?.styles ?? DEFAULT_HOMEPAGE_STYLES;
         const promoSize =
@@ -592,7 +584,6 @@ export function CatalogSection({
           </p>
         </div>
 
-        {/* Search + Sort Bar */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative">
             <Search
@@ -639,7 +630,6 @@ export function CatalogSection({
         );
       })()}
 
-      {/* Category Filter Pills */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
@@ -665,7 +655,6 @@ export function CatalogSection({
         </span>
       </div>
 
-      {/* HIGH-CONVERTING ALL-ACCESS BUNDLE STRIP */}
       {unownedVideos.length >= 3 && (
         <div className="mt-7 overflow-hidden border border-[#1A1A1A] bg-[#111111] text-[#FDFDFD] shadow-[0_12px_30px_rgba(0,0,0,0.12)]">
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -767,7 +756,6 @@ export function CatalogSection({
         </div>
       )}
 
-      {/* High-Converting Video Cards Grid */}
       {filteredVideos.length === 0 ? (
         <div className="mt-8 border border-[#DDDDDD] bg-[#FFFFFF] px-6 py-14 text-center">
           <Search className="mx-auto h-7 w-7 text-[#9A9A9A]" />
@@ -811,7 +799,6 @@ export function CatalogSection({
                   : "border-[#EEEEEE] hover:border-[#121212] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]"
               }`}
             >
-              {/* Dark #1A1A1A top header strip */}
               <div className="flex items-center justify-between bg-[#1A1A1A] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#FDFDFD]">
                 <span className="font-heading">{video.category}</span>
                 <div className="flex items-center gap-2">
@@ -826,7 +813,6 @@ export function CatalogSection({
                 </div>
               </div>
 
-              {/* Official square event poster + Interactive Teaser Preview Overlay */}
               <div className="relative aspect-square overflow-hidden bg-[#111111]">
                 <img
                   src={video.thumbnailUrl}
@@ -869,7 +855,6 @@ export function CatalogSection({
               </div>
 
               <div className="flex flex-1 flex-col p-5">
-                {/* Social proof & technical specs */}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#757575]">
                   <span className="inline-flex items-center gap-1 font-semibold text-[#121212]">
                     <Star className="h-3.5 w-3.5 fill-[#FF6228] text-[#FF6228]" />
@@ -957,7 +942,6 @@ export function CatalogSection({
       </div>
       )}
 
-      {/* Interactive Talent Spotlight Strip (All 10 Talents, Compact Full Grid) */}
       <div className="mt-20 border-t border-[#DDDDDD] pt-14">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -1045,7 +1029,6 @@ export function CatalogSection({
         </div>
       </div>
 
-      {/* Asymmetric Bento Showcase with Official ALL-TALENT Photo */}
       <div className="mt-16 grid gap-5 lg:grid-cols-12">
         <div className="flex flex-col overflow-hidden border border-[#1A1A1A] bg-[#000000] lg:col-span-7">
           <div
@@ -1095,7 +1078,6 @@ export function CatalogSection({
           ref={contactSectionRef}
           className="grid scroll-mt-24 gap-5 lg:col-span-5"
         >
-          {/* 01 / CONTACT US — Simple Chatbox to Admin Inbox */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF] p-6 transition hover:border-[#121212]">
             <div className="flex items-center justify-between">
               <div className="flex h-10 w-10 items-center justify-center bg-[#111111] text-[#FDFDFD]">
@@ -1172,7 +1154,6 @@ export function CatalogSection({
             </form>
           </div>
 
-          {/* 02 / OFFICIAL CHANNELS — WhatsApp & Gmail Direct Links */}
           <div className="border border-[#1A1A1A] bg-[#111111] p-6 text-[#FDFDFD]">
             <div className="flex items-center justify-between">
               <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
@@ -1276,7 +1257,6 @@ export function CatalogSection({
         </div>
       </div>
 
-      {/* FLOATING CUSTOMER SERVICE BUTTON (Bottom-Left, 50% opacity icon-only until hovered) */}
       <button
         type="button"
         onClick={() =>
@@ -1300,7 +1280,6 @@ export function CatalogSection({
         </span>
       </button>
 
-      {/* FLOATING CART WINDOW (Minimized Pill OR Expanded Window) */}
       {selectedVideos.length > 0 && !cartOpen && (
         <button
           id="checkout-bar"
@@ -1340,7 +1319,6 @@ export function CatalogSection({
           id="checkout-bar"
           className="fixed inset-x-3 bottom-3 z-40 border border-white/20 bg-[#111111] text-[#FDFDFD] shadow-[0_24px_60px_rgba(0,0,0,0.7)] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[440px]"
         >
-          {/* Floating Window Header */}
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0A0A0A] px-4 py-3">
             <div className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4 text-[#FF6228]" />
@@ -1377,7 +1355,6 @@ export function CatalogSection({
             </div>
           )}
 
-          {/* Live Tiered Bundle Progress Incentive Banner */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1A1A1A] px-4 py-2 text-[11px]">
             <span className="font-heading font-bold uppercase tracking-wider text-[#FDFDFD]">
               {selectedVideos.length === 1
@@ -1407,7 +1384,6 @@ export function CatalogSection({
             </div>
           </div>
 
-          {/* Selected Videos List */}
           <div className="max-h-44 divide-y divide-white/10 overflow-y-auto px-4">
             {selectedVideos.map((v) => (
               <div key={v.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -1438,7 +1414,6 @@ export function CatalogSection({
             ))}
           </div>
 
-          {/* Referral, Total & Checkout Actions */}
           <div className="space-y-3 border-t border-white/15 bg-[#0E0E0E] p-4">
             <div className="flex items-center border border-white/25 bg-black/60">
               <input
@@ -1520,7 +1495,6 @@ export function CatalogSection({
         </div>
       )}
 
-      {/* Floating Featured Release Toast (when cart is empty; full bouncing + 60% opacity after 10s idle) */}
       {featuredPromo && selectedVideos.length === 0 && !promoDismissed && (() => {
         const isFullOpacity = promoHovered || promoEndingSoon || !promoDimmed;
         return (
@@ -1578,7 +1552,6 @@ export function CatalogSection({
         );
       })()}
 
-      {/* Interactive Teaser Preview Modal with Cross-Sell */}
       {previewVideo && (
         <div
           onClick={() => setPreviewVideo(null)}
@@ -1666,7 +1639,6 @@ export function CatalogSection({
               </div>
             </div>
 
-            {/* Cross-sell inside modal so shoppers discover more shows */}
             {crossSellForPreview.length > 0 && (
               <div className="border-t border-white/10 bg-[#0A0A0A] px-5 py-4">
                 <p className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A9A9A]">

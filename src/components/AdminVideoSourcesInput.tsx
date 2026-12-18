@@ -278,7 +278,6 @@ export function AdminVideoSourcesInput({
         })}
       </div>
 
-      {/* Optional WebVTT Subtitle File */}
       <div className="border-t border-[#DDDDDD] pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

@@ -37,11 +37,6 @@ function getR2Client(): S3Client {
   });
 }
 
-/**
- * Generates a short-lived signed playback URL for a video.
- * - In production ("r2" driver): signs a Cloudflare R2 / S3 GetObject URL (supports HTTP Range requests for 4K seeking).
- * - In local dev ("local" driver): issues a short-lived JWT-signed URL to `/api/stream/[videoId]`.
- */
 export async function generateSignedVideoUrl(params: {
   videoId: string;
   storageKey: string;
@@ -67,7 +62,6 @@ export async function generateSignedVideoUrl(params: {
     return { url, expiresAt, driver: "r2" };
   }
 
-  // Local signed token stream (works out-of-the-box without cloud keys)
   const token = await new SignJWT({
     videoId: params.videoId,
     userId: params.userId,

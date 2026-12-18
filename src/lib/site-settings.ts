@@ -109,7 +109,6 @@ export function parseMarqueeItems(raw?: string | null): string[] {
       if (cleaned.length > 0) return cleaned;
     }
   } catch {
-    // Fallback to newline / pipe / comma separated text
   }
   const lines = raw
     .split(/\r?\n|\||,/)

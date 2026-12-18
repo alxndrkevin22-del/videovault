@@ -20,10 +20,6 @@ interface EligiblePromoCandidate {
   isStackable: boolean;
 }
 
-/**
- * Deterministic 0..99 bucket for a (userId, promoId) pair so that exactly
- * `luckyPer100` out of every 100 newly registered users win the lucky drop.
- */
 function getUserLuckyBucket(userId: string, promoId: string): number {
   const hash = crypto
     .createHash("sha256")
@@ -32,12 +28,6 @@ function getUserLuckyBucket(userId: string, promoId: string): number {
   return hash.readUInt16BE(0) % 100;
 }
 
-/**
- * Evaluates ALL active database Promotions
- * (BUNDLE, DATE_BASED, PURCHASE_NTH, REFERRAL_CODE, RANDOM_USER),
- * supporting both stackable (`isStackable = true`, summed up to 90%)
- * and exclusive (`isStackable = false`, single best) promos.
- */
 export async function evaluateCheckoutDiscount(params: {
   userId?: string | null;
   videos: Array<{ id: string; priceIdr: number }>;
@@ -63,7 +53,6 @@ export async function evaluateCheckoutDiscount(params: {
   let promoError: string | undefined;
   const eligibleList: EligiblePromoCandidate[] = [];
 
-  // Validate explicitly typed referral code first if provided
   if (normalizedCode) {
     const matched = activePromos.find(
       (p) =>
@@ -86,7 +75,6 @@ export async function evaluateCheckoutDiscount(params: {
     }
   }
 
-  // Evaluate automatic DB promos (BUNDLE, DATE_BASED, PURCHASE_NTH, RANDOM_USER)
   let bestEligibleBundle: EligiblePromoCandidate | null = null;
 
   for (const promo of activePromos) {
@@ -134,7 +122,6 @@ export async function evaluateCheckoutDiscount(params: {
       isStackable: Boolean(promo.isStackable),
     };
 
-    // Keep only the single highest eligible BUNDLE tier so 2+ vs 3+ bundles don't stack with each other
     if (promo.type === "BUNDLE") {
       if (
         !bestEligibleBundle ||

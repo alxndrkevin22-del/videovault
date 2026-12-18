@@ -25,7 +25,6 @@ export default async function ShortUrlProductPage({
     notFound();
   }
 
-  // Increment click analytics counter for external short-link tracking
   const [, relatedVideos] = await Promise.all([
     prisma.video.update({
       where: { id: video.id },
@@ -58,7 +57,6 @@ export default async function ShortUrlProductPage({
       </Link>
 
       <div className="mt-6 grid overflow-hidden border border-[#DDDDDD] bg-[#FFFFFF] shadow-[0_12px_32px_rgba(0,0,0,0.06)] md:grid-cols-2">
-        {/* Left: Official Square Poster */}
         <div className="flex flex-col bg-[#111111]">
           <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#FDFDFD]">
             <span className="font-heading">{video.category}</span>
@@ -73,7 +71,6 @@ export default async function ShortUrlProductPage({
           </div>
         </div>
 
-        {/* Right: Focused Conversion Panel */}
         <div className="flex flex-col justify-between p-6 sm:p-8">
           <div>
             <p className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-[#FF6228]">
@@ -136,7 +133,6 @@ export default async function ShortUrlProductPage({
         </div>
       </div>
 
-      {/* Cross-Sell Section: Keep direct-link visitors exploring the vault */}
       {relatedVideos.length > 0 && (
         <div className="mt-14 border-t border-[#DDDDDD] pt-10">
           <div className="flex flex-wrap items-end justify-between gap-2">

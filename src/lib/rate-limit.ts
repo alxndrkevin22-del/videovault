@@ -84,7 +84,6 @@ export async function recordRateLimitAttempt(
       },
     });
   } catch {
-    // ignore transient rate-limit write errors
   }
 }
 
@@ -92,6 +91,5 @@ export async function clearRateLimit(key: string): Promise<void> {
   try {
     await prisma.rateLimitBucket.delete({ where: { key } });
   } catch {
-    // ignore if bucket doesn't exist
   }
 }

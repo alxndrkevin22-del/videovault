@@ -426,7 +426,6 @@ export function AdminSiteSettingsPanel({
         </div>
       )}
 
-      {/* Card 1: Promo Spesial Event (Navbar & Background Song) */}
       {showPromo && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div
@@ -605,7 +604,6 @@ export function AdminSiteSettingsPanel({
             )}
           </div>
 
-          {/* Live Navbar Pill Preview */}
           <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4 flex flex-col justify-between">
             <div>
               <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
@@ -668,7 +666,6 @@ export function AdminSiteSettingsPanel({
       </div>
       )}
 
-      {/* Card 2: Homepage CMS (Hero Video, Running Text & Catalog Captions) */}
       {showContact && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div
@@ -705,7 +702,6 @@ export function AdminSiteSettingsPanel({
 
         {!minimizedHomepage && (
         <div className="space-y-6 p-6">
-          {/* Hero Video Background */}
           <div className="grid gap-5 border border-[#EEEEEE] bg-[#FAFAFA] p-4 lg:grid-cols-5">
             <div className="space-y-3 lg:col-span-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -773,7 +769,6 @@ export function AdminSiteSettingsPanel({
             </div>
           </div>
 
-          {/* Running Text & Catalog Captions */}
           <div className="grid gap-6 md:grid-cols-2">
             <div>
               <div className="flex items-center justify-between">
@@ -906,7 +901,6 @@ export function AdminSiteSettingsPanel({
                 />
               </div>
 
-              {/* Live Typography Preview */}
               <div className="border border-[#DDDDDD] bg-[#F5F5F5] p-3.5">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-heading text-[9px] font-bold uppercase tracking-wider text-[#757575]">
@@ -971,7 +965,6 @@ export function AdminSiteSettingsPanel({
       </div>
       )}
 
-      {/* Card 3: OTP Sender Accounts (Email, WhatsApp & Social Media) */}
       {showContact && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div
@@ -1008,7 +1001,6 @@ export function AdminSiteSettingsPanel({
 
         {!minimizedContact && (
         <div className="grid gap-6 p-6 md:grid-cols-2">
-          {/* Email OTP Sender */}
           <div className="space-y-4 border border-[#EEEEEE] bg-[#FDFDFD] p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -1068,7 +1060,6 @@ export function AdminSiteSettingsPanel({
             </div>
           </div>
 
-          {/* WhatsApp / Phone OTP Sender */}
           <div className="space-y-4 border border-[#EEEEEE] bg-[#FDFDFD] p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

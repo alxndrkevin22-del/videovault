@@ -43,10 +43,6 @@ function pickSupportedMimeType(): { mimeType: string; ext: string } {
   return { mimeType: "video/webm", ext: "webm" };
 }
 
-/**
- * Generates a small (~300 KB, 4-second) playable demo video with the member's
- * personal email, member ID, and forensic download code burned directly into every frame.
- */
 async function generateWatermarkedDemoVideo(
   payload: DownloadAuthResponse,
   onProgress: (pct: number) => void
@@ -91,7 +87,6 @@ async function generateWatermarkedDemoVideo(
       const t = Math.min(1, elapsed / durationMs);
       onProgress(Math.round(t * 100));
 
-      // Monochrome HAHAHA Corp stage backdrop
       const grad = ctx.createRadialGradient(
         width * (0.5 + 0.15 * Math.sin(t * Math.PI * 2)),
         height * 0.45,
@@ -106,7 +101,6 @@ async function generateWatermarkedDemoVideo(
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
-      // Animated coral-orange stage sweep
       const sweepX = -100 + t * (width + 200);
       const glow = ctx.createRadialGradient(sweepX, height * 0.35, 5, sweepX, height * 0.35, 160);
       glow.addColorStop(0, "rgba(255, 98, 40, 0.32)");
@@ -114,18 +108,15 @@ async function generateWatermarkedDemoVideo(
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
 
-      // Editorial border frame
       ctx.strokeStyle = "rgba(255,255,255,0.18)";
       ctx.lineWidth = 2;
       ctx.strokeRect(18, 18, width - 36, height - 36);
 
-      // Top brand badge
       ctx.fillStyle = "#FDFDFD";
       ctx.font = "800 13px system-ui, sans-serif";
       ctx.textAlign = "left";
       ctx.fillText("HAHAHA CORP · DIGITAL VAULT DEMO DOWNLOAD", 32, 44);
 
-      // Event Title (wrapped cleanly)
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "800 22px system-ui, sans-serif";
       ctx.textAlign = "center";
@@ -144,13 +135,11 @@ async function generateWatermarkedDemoVideo(
         height / 2 + 16
       );
 
-      // Progress bar inside demo video
       ctx.fillStyle = "rgba(255,255,255,0.15)";
       ctx.fillRect(140, height / 2 + 36, width - 280, 4);
       ctx.fillStyle = "#FF6228";
       ctx.fillRect(140, height / 2 + 36, (width - 280) * t, 4);
 
-      // Diagonal anti-crop ghost watermark burned into pixels
       ctx.save();
       ctx.translate(width / 2, height / 2);
       ctx.rotate(-0.35);
@@ -163,7 +152,6 @@ async function generateWatermarkedDemoVideo(
       ctx.fillText(ghostLine, 0, 100);
       ctx.restore();
 
-      // Moving forensic watermark pill burned into every frame
       const pillW = 260;
       const pillH = 42;
       const pillX = 36 + (width - pillW - 72) * (0.5 + 0.45 * Math.sin(t * Math.PI * 2));
@@ -188,7 +176,6 @@ async function generateWatermarkedDemoVideo(
         pillY + 33
       );
 
-      // Footer forensic stamp
       ctx.fillStyle = "rgba(200,200,200,0.75)";
       ctx.font = "500 10px monospace";
       ctx.textAlign = "right";

@@ -95,7 +95,6 @@ export function MemberProfilePromptModal() {
     try {
       sessionStorage.setItem(`vv_profile_skipped_${user.id}`, "1");
     } catch {
-      // ignore storage errors
     }
     setSkippedThisSession(true);
   };
@@ -142,7 +141,6 @@ export function MemberProfilePromptModal() {
       className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-xs"
     >
       <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-white bg-[#0D0D0D]/90 text-[#FDFDFD] shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-md">
-        {/* Pop-Art Comic Header with diagonal stripe texture */}
         <div
           className="relative border-b border-white/80 px-6 py-5"
           style={{
@@ -183,9 +181,7 @@ export function MemberProfilePromptModal() {
           </p>
         </div>
 
-        {/* Voluntary Form Body */}
         <form onSubmit={handleSave} className="space-y-4 p-6">
-          {/* 1. Jenis Kelamin */}
           <div>
             <label className="font-heading block text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFD200]">
               Jenis Kelamin
@@ -211,7 +207,6 @@ export function MemberProfilePromptModal() {
             </div>
           </div>
 
-          {/* 2. Rentang Umur */}
           <div>
             <label className="font-heading block text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFD200]">
               Rentang Umur
@@ -248,7 +243,6 @@ export function MemberProfilePromptModal() {
             </div>
           </div>
 
-          {/* 3. Domisili */}
           <div>
             <label className="font-heading block text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFD200]">
               Domisili (Kota / Kabupaten)
@@ -319,7 +313,6 @@ export function MemberProfilePromptModal() {
             </p>
           )}
 
-          {/* Actions */}
           <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
             <button
               type="button"

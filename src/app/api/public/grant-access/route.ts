@@ -10,11 +10,6 @@ const grantSchema = z.object({
   externalOrderRef: z.string().trim().optional(),
 });
 
-/**
- * External Platform Fulfillment Endpoint.
- * Lets third-party platforms (Goers, Lynk.id, Tokopedia, etc.) grant access to a video
- * by sending `x-api-key` + `{ email, shortCode }`.
- */
 export async function POST(request: Request) {
   const providedKey = request.headers.get("x-api-key");
   if (!providedKey || providedKey !== getExternalApiKey()) {

@@ -168,7 +168,6 @@ export function AdminInboxPanel({
           </button>
         </div>
 
-        {/* Summary Strip */}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="border border-[#EEEEEE] bg-[#F5F5F5] px-4 py-3">
             <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#757575]">
@@ -196,7 +195,6 @@ export function AdminInboxPanel({
           </div>
         </div>
 
-        {/* Filter Tabs */}
         <div className="mt-4 flex flex-wrap gap-2">
           {(
             [

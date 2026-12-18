@@ -46,7 +46,6 @@ export function NavbarPromoPlayer() {
         bgmLogoUrl: data.bgmLogoUrl || null,
       });
     } catch {
-      // keep current settings
     }
   }, []);
 
@@ -100,7 +99,6 @@ export function NavbarPromoPlayer() {
     const ctx = new AudioCtx();
     audioCtxRef.current = ctx;
 
-    // Gentle warm lo-fi chord progression (Cmaj9 -> Am9 -> Fmaj7 -> G6)
     const chords = [
       [261.63, 329.63, 392.0, 493.88],
       [220.0, 261.63, 329.63, 392.0],
@@ -143,7 +141,6 @@ export function NavbarPromoPlayer() {
     };
   }, [stopSynthFallback]);
 
-  // If audio URL changes or player disabled while playing, reset playback cleanly
   useEffect(() => {
     if (!settings.bgmEnabled && playing) {
       if (audioRef.current) audioRef.current.pause();
@@ -152,7 +149,6 @@ export function NavbarPromoPlayer() {
     }
   }, [settings.bgmEnabled, playing, stopSynthFallback]);
 
-  // Attempt autoplay when enabled; if browser blocks autoplay, start on first user gesture
   useEffect(() => {
     if (!settings.bgmEnabled || userPausedRef.current || playing) return;
 
@@ -239,7 +235,6 @@ export function NavbarPromoPlayer() {
         await audioRef.current.play();
         setPlaying(true);
       } catch {
-        // Fallback to gentle ambient synth if external URL fails to play
         startSynthFallback();
         setPlaying(true);
       }
@@ -263,7 +258,6 @@ export function NavbarPromoPlayer() {
         />
       )}
 
-      {/* Small Logo */}
       <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white/5">
         {settings.bgmLogoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -277,7 +271,6 @@ export function NavbarPromoPlayer() {
         )}
       </div>
 
-      {/* Play / Pause Button */}
       <button
         type="button"
         onClick={togglePlay}
@@ -295,7 +288,6 @@ export function NavbarPromoPlayer() {
         )}
       </button>
 
-      {/* Caption & Song Title (Running Text) */}
       <div className="min-w-0 flex-1 space-y-0.5 leading-tight">
         <div className="flex items-center gap-1.5">
           {playing && (

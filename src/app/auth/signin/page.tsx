@@ -40,7 +40,6 @@ function SignInForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Inline OTP verification if signing in with an unverified account
   const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
   const [stagingOtp, setStagingOtp] = useState<string | null>(null);

@@ -88,7 +88,6 @@ export async function POST(request: Request) {
       }
       startsAt = new Date(data.startsAt);
       endsAt = new Date(data.endsAt);
-      // Include the entire end day
       endsAt.setHours(23, 59, 59, 999);
       if (endsAt < startsAt) {
         return NextResponse.json(

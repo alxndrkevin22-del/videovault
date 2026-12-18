@@ -358,7 +358,6 @@ export function AdminDashboardClient({
   const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [catalogFilter, setCatalogFilter] = useState<"all" | "live" | "archived">("all");
 
-  // Add video form state
   const [title, setTitle] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [eventVenue, setEventVenue] = useState("");
@@ -388,7 +387,6 @@ export function AdminDashboardClient({
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
-  // Promo builder state
   const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
   const [promoFilter, setPromoFilter] = useState<"all" | "active" | "archived">("all");
   const [promoIsActive, setPromoIsActive] = useState(true);
@@ -407,7 +405,6 @@ export function AdminDashboardClient({
   const [promoSubmitting, setPromoSubmitting] = useState(false);
   const [promoError, setPromoError] = useState<string | null>(null);
 
-  // Auto-label rule builder state
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [labelName, setLabelName] = useState("");
   const [labelPriority, setLabelPriority] = useState("1");
@@ -432,7 +429,6 @@ export function AdminDashboardClient({
   const [dragOverRuleId, setDragOverRuleId] = useState<string | null>(null);
   const [reorderingRules, setReorderingRules] = useState(false);
 
-  // Interactive KPI Analytics State & UI helpers
   const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
   const [revenueRange, setRevenueRange] = useState<"today" | "month" | "all">("all");
   const [hoveredStorageKey, setHoveredStorageKey] = useState<string | null>(null);
@@ -456,7 +452,6 @@ export function AdminDashboardClient({
   const [memberSort, setMemberSort] = useState<"spent" | "orders" | "age" | "newest">("spent");
   const [revAnalyticsTier, setRevAnalyticsTier] = useState<"lite" | "pro">("lite");
 
-  // Team & RBAC management state
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [teamName, setTeamName] = useState("");
   const [teamEmail, setTeamEmail] = useState("");
@@ -521,7 +516,6 @@ export function AdminDashboardClient({
       setCopiedId(key);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      // ignore clipboard errors
     }
   };
 
@@ -531,7 +525,6 @@ export function AdminDashboardClient({
     setVideoUploading(true);
     setVideoUploadProgress(0);
 
-    // Auto-fill file size (GB) & probe video duration (minutes)
     const sizeGb = Math.max(0.001, Number((file.size / (1024 * 1024 * 1024)).toFixed(3)));
     setFileSizeGb(String(sizeGb));
 
@@ -1350,7 +1343,6 @@ export function AdminDashboardClient({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      {/* Header */}
       <div className="flex flex-col gap-4 border-b border-[#DDDDDD] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-[#FF6228]">
@@ -1434,7 +1426,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* KPI Strip (Interactive Analytics Cards) */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {(() => {
           const now = new Date();
@@ -1639,7 +1630,6 @@ export function AdminDashboardClient({
         </button>
       </div>
 
-      {/* LIVE REVENUE ANALYTICS WINDOW (MODAL) */}
       {activeKpiPanel === "revenue" && (() => {
         const paid = data.orders.filter((o) => o.status === "PAID");
         const filteredPaid = paid.filter((o) => {
@@ -1658,7 +1648,6 @@ export function AdminDashboardClient({
             ? Math.round(filteredTotalRev / filteredPaid.length)
             : 0;
 
-        // Group by Daily or Monthly bucket
         const bucketMap = new Map<
           string,
           { key: string; count: number; buyers: Set<string>; revenue: number }
@@ -1680,7 +1669,6 @@ export function AdminDashboardClient({
           bucketMap.set(k, prev);
         }
 
-        // Also ensure dates/months with newly deployed promos or newly uploaded videos appear on timeline
         for (const p of data.promos) {
           const pk = (p.startsAt || p.createdAt || "").slice(
             0,
@@ -1741,7 +1729,6 @@ export function AdminDashboardClient({
               bucketKey
           );
 
-        // Monthly sales summary
         const monthlyMap = new Map<
           string,
           { month: string; orders: number; buyers: Set<string>; revenue: number }
@@ -1763,7 +1750,6 @@ export function AdminDashboardClient({
           b.month.localeCompare(a.month)
         );
 
-        // Top ranking per video product
         const videoRankMap = new Map<
           string,
           {
@@ -1800,7 +1786,6 @@ export function AdminDashboardClient({
         );
         const maxVideoRev = Math.max(1, ...topVideos.map((v) => v.revenue));
 
-        // Total revenue per HAHAHA Corp talent
         const talentMap = new Map<
           string,
           {
@@ -1847,7 +1832,6 @@ export function AdminDashboardClient({
               onClick={(e) => e.stopPropagation()}
               className="max-h-[92vh] w-full max-w-6xl overflow-y-auto border border-[#000000] bg-[#FFFFFF] shadow-2xl"
             >
-              {/* Window Top Bar */}
               <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-[#111111] px-5 py-4 text-[#FDFDFD] border-b border-white/15">
                 <div>
                   <p className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
@@ -1919,7 +1903,6 @@ export function AdminDashboardClient({
                     </>
                   )}
 
-                  {/* Sleek Bold Black-Orange Pill Lite / Pro Switch on Right */}
                   <div className="inline-flex items-center rounded-full border-2 border-[#FF6228]/70 bg-[#080808] p-1 shadow-[0_0_20px_rgba(255,98,40,0.28)]">
                     <button
                       type="button"
@@ -1978,7 +1961,6 @@ export function AdminDashboardClient({
               ) : (
                 <>
 
-              {/* Filter Bar */}
               <div className="flex flex-wrap items-center gap-3 border-b border-[#EEEEEE] bg-[#F5F5F5] px-5 py-3 text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="font-heading text-[10px] font-bold uppercase text-[#646463]">
@@ -2039,7 +2021,6 @@ export function AdminDashboardClient({
               </div>
 
               <div className="space-y-6 p-5 sm:p-6">
-                {/* 4 Mini Summary KPI */}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
                     <p className="font-heading text-[10px] font-bold uppercase text-[#757575]">
@@ -2075,7 +2056,6 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                {/* SVG Bar Chart + Promo/Catalog Event Markers */}
                 <div className="border border-[#EEEEEE] bg-[#FFFFFF] p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-[#121212]">
@@ -2180,7 +2160,6 @@ export function AdminDashboardClient({
                     </div>
                   )}
 
-                  {/* Event Timeline Breakdown */}
                   {chartRows.length > 0 && (
                     <div className="mt-3 max-h-44 overflow-y-auto border-t border-[#EEEEEE] pt-3 space-y-1.5 text-xs">
                       {[...chartRows].reverse().map((row) => {
@@ -2234,7 +2213,6 @@ export function AdminDashboardClient({
                   )}
                 </div>
 
-                {/* Monthly Sales Summary */}
                 {monthlySummary.length > 0 && (
                   <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
                     <div className="bg-[#F5F5F5] px-4 py-2.5 border-b border-[#EEEEEE]">
@@ -2260,9 +2238,7 @@ export function AdminDashboardClient({
                   </div>
                 )}
 
-                {/* 2-Column Top Ranking: Video Product & Talent */}
                 <div className="grid gap-6 lg:grid-cols-2">
-                  {/* Left: Top Ranking per Video Product */}
                   <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
                     <div className="bg-[#1A1A1A] px-4 py-3 text-[#FDFDFD]">
                       <h3 className="font-heading text-xs font-bold uppercase tracking-wider">
@@ -2309,7 +2285,6 @@ export function AdminDashboardClient({
                     )}
                   </div>
 
-                  {/* Right: Total Revenue per Talent */}
                   <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
                     <div className="bg-[#1A1A1A] px-4 py-3 text-[#FDFDFD]">
                       <h3 className="font-heading text-xs font-bold uppercase tracking-wider">
@@ -2465,7 +2440,6 @@ export function AdminDashboardClient({
                 </span>
               </div>
 
-              {/* Laptop-Style Segmented Storage Progress Bar */}
               <div className="relative">
                 <div className="flex h-8 w-full overflow-hidden rounded-md border border-[#CCCCCC] bg-[#E5E7EB]">
                   {segments.map((seg) => {
@@ -2495,7 +2469,6 @@ export function AdminDashboardClient({
                   />
                 </div>
 
-                {/* Hover Tooltip Callout */}
                 <div className="mt-3 min-h-[44px] flex items-center">
                   {activeSeg ? (
                     <div className="flex w-full flex-wrap items-center justify-between gap-2 border border-[#000000] bg-[#111111] px-4 py-2.5 text-xs text-[#FDFDFD]">
@@ -2522,7 +2495,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Compact Color Legend */}
               <div className="flex flex-wrap gap-3 border-t border-[#EEEEEE] pt-3">
                 {[
                   ...segments,
@@ -2634,9 +2606,7 @@ export function AdminDashboardClient({
               </button>
             </div>
 
-            {/* Quick Audience Presets + Filters + Clean Export Bar */}
             <div className="space-y-4 border-b border-[#EEEEEE] bg-[#F5F5F5] p-4">
-              {/* 1-Click Audience Segments */}
               <div>
                 <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
                   Quick Segmen Campaign
@@ -2733,7 +2703,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Structured Filters */}
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
                 <input
                   value={memberSearch}
@@ -2805,7 +2774,6 @@ export function AdminDashboardClient({
                 </select>
               </div>
 
-              {/* Clean Action Export Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <p className="text-xs text-[#4A4A4A]">
                   Menampilkan <strong>{filteredMembers.length}</strong> member sesuai segmen
@@ -3038,7 +3006,6 @@ export function AdminDashboardClient({
         );
       })()}
 
-      {/* Navigation Tabs */}
       <div className="mt-8 flex flex-wrap gap-2 border-b border-[#DDDDDD] pb-4">
         {[
           { key: "overview", label: "Penjualan & Audit", icon: ShoppingBag },
@@ -3090,7 +3057,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 1: OVERVIEW & SALES */}
       {tab === "overview" && (
         <div className="mt-6 space-y-8">
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
@@ -3194,7 +3160,6 @@ export function AdminDashboardClient({
             )}
           </div>
 
-          {/* Anti-Piracy Audit Log */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"
@@ -3274,7 +3239,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 2: CATALOG MANAGEMENT */}
       {tab === "catalog" && (
         <div className="mt-6 space-y-6">
           {showAddForm && (
@@ -3561,7 +3525,6 @@ export function AdminDashboardClient({
                     </div>
                   </div>
 
-                  {/* Multi-Resolution Master Video Slots + Default Tickbox + Optional .VTT Subtitle */}
                   <AdminVideoSourcesInput
                     sources={videoSourcesState}
                     onChange={(next) => {
@@ -3630,7 +3593,6 @@ export function AdminDashboardClient({
                   </button>
                 </div>
 
-                {/* Live Poster Preview */}
                 <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
                   <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#646463]">
                     Live Poster Preview
@@ -3660,7 +3622,6 @@ export function AdminDashboardClient({
             </form>
           )}
 
-          {/* Product List Table */}
           <div id="catalog-product-list" className="border border-[#EEEEEE] bg-[#FFFFFF] scroll-mt-24">
             <div
               role="button"
@@ -3895,7 +3856,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 3: LABEL OTOMATIS KATALOG */}
       {tab === "labels" && (
         <div className="mt-6 space-y-6">
           <form
@@ -3953,7 +3913,6 @@ export function AdminDashboardClient({
                 </div>
               )}
 
-              {/* Quick Presets */}
               <div>
                 <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#757575]">
                   Quick Preset Nama Label
@@ -4052,7 +4011,6 @@ export function AdminDashboardClient({
                 </div>
               )}
 
-              {/* Condition Variables */}
               <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
                 <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#121212]">
                   Variabel Kondisi (Kosongkan yang tidak dipakai)
@@ -4173,7 +4131,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Scope Filter */}
               <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
                 <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#121212]">
                   Cakupan Video yang Masuk ke Filter
@@ -4272,7 +4229,6 @@ export function AdminDashboardClient({
             )}
           </form>
 
-          {/* Active Label Rules Table (Drag-and-Drop Priority) */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"
@@ -4499,7 +4455,6 @@ export function AdminDashboardClient({
             )}
           </div>
 
-          {/* Live Catalog Evaluation Preview */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"
@@ -4573,7 +4528,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 4: PROMO & DISKON */}
       {tab === "promos" && (
         <div className="mt-6 space-y-6">
           <form
@@ -4626,7 +4580,6 @@ export function AdminDashboardClient({
                 </div>
               )}
 
-              {/* 5 Promo Type Selector Cards */}
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                 {[
                   {
@@ -4693,7 +4646,6 @@ export function AdminDashboardClient({
                 })}
               </div>
 
-              {/* Dynamic Fields */}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
@@ -4750,7 +4702,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Type-specific inputs */}
               <div className="grid gap-4 sm:grid-cols-3">
                 {promoType === "DATE_BASED" && (
                   <>
@@ -4925,7 +4876,6 @@ export function AdminDashboardClient({
             )}
           </form>
 
-          {/* Active & Paused Promos Table */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"
@@ -5171,7 +5121,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB 5: TIM & AKSES ADMIN (RBAC) */}
       {tab === "team" && can("team:manage") && (
         <div className="mt-6 space-y-6">
           <form
@@ -5229,7 +5178,6 @@ export function AdminDashboardClient({
                 </div>
               )}
 
-              {/* 3 Role Presets */}
               <div>
                 <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
                   Pilih Role Preset
@@ -5265,7 +5213,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Account Credentials */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
@@ -5320,7 +5267,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Granular Permissions */}
               <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4">
                 <p className="font-heading text-[11px] font-bold uppercase tracking-wider text-[#121212]">
                   Izin Akses Granular (Custom per Akun)
@@ -5374,7 +5320,6 @@ export function AdminDashboardClient({
             )}
           </form>
 
-          {/* Team Members Table */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"
@@ -5514,7 +5459,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* TAB INBOX PESAN CONTACT US */}
       {tab === "inbox" && (
         <AdminInboxPanel
           canEdit={can("catalog:edit")}
@@ -5522,15 +5466,12 @@ export function AdminDashboardClient({
         />
       )}
 
-      {/* TAB 6: KONTAK & AKUN OTP */}
       {tab === "settings" && (
         <AdminSiteSettingsPanel canEdit={can("catalog:edit")} section="contact" />
       )}
 
-      {/* TAB 4: SHORT URL & EXTERNAL PLATFORM API */}
       {tab === "api" && (
         <div className="mt-6 space-y-6">
-          {/* Short URLs & JSON Endpoints */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"
@@ -5621,7 +5562,6 @@ export function AdminDashboardClient({
             )}
           </div>
 
-          {/* External Platform Fulfillment Webhook / API */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
             <div
               role="button"

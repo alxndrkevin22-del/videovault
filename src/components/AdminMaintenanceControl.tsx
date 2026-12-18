@@ -71,7 +71,6 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
       }
       setNowMs(Date.now());
     } catch {
-      // ignore transient errors
     }
   }, []);
 
@@ -168,7 +167,6 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6 backdrop-blur-xs">
           <div className="w-full max-w-md border border-[#222222] bg-[#FFFFFF] shadow-2xl">
-            {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-[#EEEEEE] bg-[#000000] px-5 py-4 text-[#FDFDFD]">
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 text-[#FF6228]" />
@@ -187,7 +185,6 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
             </div>
 
             <div className="space-y-4 p-5">
-              {/* Live status banner */}
               <div
                 className={`border px-4 py-3 text-xs ${
                   state.maintenanceActive
@@ -217,7 +214,6 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
                 )}
               </div>
 
-              {/* Quick duration presets */}
               <div>
                 <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
                   Durasi Maintenance (Menit)
@@ -256,7 +252,6 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
                 </p>
               </div>
 
-              {/* Custom message */}
               <div>
                 <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
                   Pesan di Layar Maintenance

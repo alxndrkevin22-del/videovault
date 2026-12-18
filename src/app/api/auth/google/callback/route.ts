@@ -73,7 +73,6 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}/auth/signin?error=account_revoked`);
     }
 
-    // Require 6-digit email OTP verification for new Google sign-ups or unverified accounts
     if (!existing || !existing.emailVerified) {
       if (!existing) {
         await prisma.user.create({

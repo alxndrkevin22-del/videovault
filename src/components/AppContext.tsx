@@ -55,7 +55,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {
-      // ignore transient network errors
     } finally {
       setLoadingAuth(false);
     }
@@ -71,7 +70,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {
-      // ignore
     }
     refreshAuth();
   }, [refreshAuth]);
@@ -80,7 +78,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartIds));
     } catch {
-      // ignore
     }
   }, [cartIds]);
 
@@ -120,7 +117,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {
-      // ignore storage errors
     }
     setUser(null);
     setOwnedVideoIds([]);

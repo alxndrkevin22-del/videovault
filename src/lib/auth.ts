@@ -107,7 +107,6 @@ export async function getCurrentUser() {
 
   if (!user || user.isRevoked) return null;
 
-  // Single-device session lock for MEMBER accounts
   if (
     user.role === "MEMBER" &&
     user.activeSessionId &&

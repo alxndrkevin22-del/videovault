@@ -44,7 +44,6 @@ export function getEffectivePermissions(user: {
         if (valid.length > 0) return valid;
       }
     } catch {
-      // fall through to role defaults
     }
   }
   return ROLE_DEFAULT_PERMISSIONS[user.role];

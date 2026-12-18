@@ -122,7 +122,6 @@ export async function POST(
       userId: user.id,
     });
 
-    // Check if local file exists when using local driver; if not, tell player it can render the synthesized preview stream
     let hasPhysicalLocalFile = true;
     if (signed.driver === "local") {
       const storageRoot = path.join(process.cwd(), "storage");

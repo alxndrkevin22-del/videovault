@@ -29,7 +29,6 @@ export function InteractiveHero({
   const isCustomDirectVideo = Boolean(customTrimmed && !customYoutubeId);
   const youtubeId = customYoutubeId || "Hg1h6tGrCu4";
 
-  // Smooth, Safari/mobile-safe scroll-driven progress (0 at top -> 1 after 1 viewport height)
   useEffect(() => {
     let rafId = 0;
 
@@ -62,7 +61,6 @@ export function InteractiveHero({
       data-vault-gb={totalGb}
       className="sticky top-20 z-0 h-[calc(100dvh-5rem)] min-h-[540px] w-full overflow-hidden bg-[#000000]"
     >
-      {/* High-Contrast Full-Color Showreel Video Layer */}
       <div
         style={{
           transform: `scale(${scale})`,
@@ -88,7 +86,6 @@ export function InteractiveHero({
           />
         )}
 
-        {/* Balanced cinema vignette: keeps video vivid & punchy while ensuring crisp white text contrast */}
         <div
           className="absolute inset-0"
           style={{
@@ -106,7 +103,6 @@ export function InteractiveHero({
         />
       </div>
 
-      {/* Foreground Editorial Content (recedes smoothly on scroll) */}
       <div
         style={{
           opacity: contentOpacity,
@@ -154,7 +150,6 @@ export function InteractiveHero({
           </Link>
         </div>
 
-        {/* Sales-driven value strip matching HAHAHA Corp identity */}
         <div
           className="animate-hc-reveal mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border border-white/20 bg-black/55 px-5 py-2.5 text-xs text-[#FDFDFD] backdrop-blur-md"
           style={{ animationDelay: "230ms" }}
@@ -175,7 +170,6 @@ export function InteractiveHero({
           </span>
         </div>
 
-        {/* Scroll-Driven Cue */}
         <a
           href="#catalog"
           style={{ opacity: Math.max(0, 1 - scrollProgress * 4) }}

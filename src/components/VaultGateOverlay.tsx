@@ -72,7 +72,6 @@ function VaultWheelGraphic({
 
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
-      {/* Soft radial glow matching state */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute rounded-full blur-[48px] transition-colors duration-500 ${
@@ -101,7 +100,6 @@ function VaultWheelGraphic({
           </linearGradient>
         </defs>
 
-        {/* Outer brushed steel bezel */}
         <circle
           cx="90"
           cy="90"
@@ -111,7 +109,6 @@ function VaultWheelGraphic({
           strokeWidth="4"
         />
 
-        {/* 24 combination dial tick marks */}
         {DIAL_TICKS.map((deg) => {
           const major = deg % 90 === 0;
           return (
@@ -128,8 +125,6 @@ function VaultWheelGraphic({
           );
         })}
 
-        {/* 4 sliding locking bolts (retract inward when unlocked) */}
-        {/* Top bolt */}
         <rect
           x="85"
           y={4 + boltOffset}
@@ -139,7 +134,6 @@ function VaultWheelGraphic({
           fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
           className="transition-all duration-500 ease-out"
         />
-        {/* Bottom bolt */}
         <rect
           x="85"
           y={162 - boltOffset}
@@ -149,7 +143,6 @@ function VaultWheelGraphic({
           fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
           className="transition-all duration-500 ease-out"
         />
-        {/* Left bolt */}
         <rect
           x={4 + boltOffset}
           y="85"
@@ -159,7 +152,6 @@ function VaultWheelGraphic({
           fill={status === "locked" ? "#EF4444" : "#9CA3AF"}
           className="transition-all duration-500 ease-out"
         />
-        {/* Right bolt */}
         <rect
           x={162 - boltOffset}
           y="85"
@@ -170,7 +162,6 @@ function VaultWheelGraphic({
           className="transition-all duration-500 ease-out"
         />
 
-        {/* Glowing status ring */}
         <circle
           cx="90"
           cy="90"
@@ -182,7 +173,6 @@ function VaultWheelGraphic({
           className="transition-colors duration-500"
         />
 
-        {/* Rotating 4-spoke vault handle wheel + hubcap */}
         <g className={wheelAnimClass} style={{ transformOrigin: "90px 90px" }}>
           <circle
             cx="90"
@@ -210,13 +200,11 @@ function VaultWheelGraphic({
             strokeWidth="6"
             strokeLinecap="round"
           />
-          {/* Handle grips at spoke tips */}
           <circle cx="90" cy="44" r="5" fill="#D4D4D4" />
           <circle cx="90" cy="136" r="5" fill="#D4D4D4" />
           <circle cx="44" cy="90" r="5" fill="#D4D4D4" />
           <circle cx="136" cy="90" r="5" fill="#D4D4D4" />
 
-          {/* Center hubcap */}
           <circle
             cx="90"
             cy="90"
@@ -272,13 +260,11 @@ export function VaultGateOverlay({
       });
       setNowMs(Date.now());
     } catch {
-      // ignore transient network errors
     } finally {
       setCheckingStatus(false);
     }
   }, [initialMaintenance.maintenanceMessage]);
 
-  // Fetch live status on mount & poll every 15s while maintenance is active
   useEffect(() => {
     fetchMaintenanceStatus();
   }, [fetchMaintenanceStatus]);
@@ -291,7 +277,6 @@ export function VaultGateOverlay({
     return () => clearInterval(pollId);
   }, [maintenance.maintenanceActive, fetchMaintenanceStatus]);
 
-  // 1-second tick for countdown + auto-unlock when timer hits zero
   useEffect(() => {
     if (!maintenance.maintenanceActive) return;
     const tickId = setInterval(() => {
@@ -315,7 +300,6 @@ export function VaultGateOverlay({
     fetchMaintenanceStatus,
   ]);
 
-  // 6.5s mechanical vault entry animation on every fresh page load
   useEffect(() => {
     if (isBypassPath || maintenance.maintenanceActive || hasPlayedVaultSplash) {
       setSplashPhase("done");
@@ -343,7 +327,6 @@ export function VaultGateOverlay({
   const showMaintenance = !isBypassPath && maintenance.maintenanceActive;
   const showSplash = !isBypassPath && !showMaintenance && splashPhase !== "done";
 
-  // Lock body scroll while overlay is visible
   useEffect(() => {
     if (!showMaintenance && !showSplash) return;
     const prev = document.body.style.overflow;
@@ -411,7 +394,6 @@ export function VaultGateOverlay({
         aria-label="Server Maintenance"
         className="fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-y-auto bg-[#000000] px-4 py-6 text-[#FDFDFD] sm:px-6 sm:py-8"
       >
-        {/* Closed brushed-steel split vault doors */}
         <div
           aria-hidden="true"
           className="animate-vault-door-jammed pointer-events-none fixed inset-0 flex"
@@ -428,7 +410,6 @@ export function VaultGateOverlay({
           </div>
         </div>
 
-        {/* Top status pill + Brand lockup */}
         <div className="relative z-10 flex flex-col items-center gap-4 pt-1">
           <div className="inline-flex items-center gap-2 border border-red-500/35 bg-red-500/10 px-3.5 py-1.5 backdrop-blur-sm">
             <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
@@ -451,7 +432,6 @@ export function VaultGateOverlay({
           </div>
         </div>
 
-        {/* Center locked vault wheel + "Sorry, we'll be back in" countdown */}
         <div className="relative z-10 my-4 flex w-full max-w-lg flex-col items-center text-center">
           <VaultWheelGraphic status="locked" />
 
@@ -547,7 +527,6 @@ export function VaultGateOverlay({
           </p>
         </div>
 
-        {/* Bottom tiny white credit (discreet Super Admin unlock trigger) */}
         <div className="relative z-10 flex flex-col items-center pt-2">
           <button
             type="button"
@@ -562,7 +541,6 @@ export function VaultGateOverlay({
           </button>
         </div>
 
-        {/* Discreet Super Admin Password Modal */}
         {adminUnlockOpen && (
           <div
             onClick={closeAdminModal}
@@ -649,7 +627,6 @@ export function VaultGateOverlay({
           isOpening ? "pointer-events-none bg-transparent" : "bg-[#000000]"
         }`}
       >
-        {/* Left heavy steel vault door */}
         <div
           className={`absolute inset-y-0 left-0 w-1/2 border-r border-white/15 bg-[#080808] bg-gradient-to-br from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1500ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
             isOpening ? "-translate-x-full" : "translate-x-0"
@@ -660,7 +637,6 @@ export function VaultGateOverlay({
           <span className="absolute left-5 bottom-6 h-2.5 w-2.5 rounded-full bg-white/15" />
         </div>
 
-        {/* Right heavy steel vault door */}
         <div
           className={`absolute inset-y-0 right-0 w-1/2 border-l border-black bg-[#080808] bg-gradient-to-bl from-[#161616] via-[#0A0A0A] to-[#000000] transition-transform duration-[1500ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
             isOpening ? "translate-x-full" : "translate-x-0"
@@ -671,7 +647,6 @@ export function VaultGateOverlay({
           <span className="absolute right-5 bottom-6 h-2.5 w-2.5 rounded-full bg-white/15" />
         </div>
 
-        {/* Subtle Skip button */}
         <button
           type="button"
           onClick={() => {
@@ -685,13 +660,11 @@ export function VaultGateOverlay({
           Skip →
         </button>
 
-        {/* Center Brand Lockup + Vault Wheel */}
         <div
           className={`relative z-20 flex h-full w-full flex-col items-center justify-center px-6 transition-all duration-500 ${
             isOpening ? "scale-95 opacity-0" : "scale-100 opacity-100"
           }`}
         >
-          {/* Logo dead-center -> glides left -> reveals bold white VIDEO VAULT */}
           <div className="flex items-center justify-center">
             <img
               src={LOGO_URL}
@@ -713,7 +686,6 @@ export function VaultGateOverlay({
             </div>
           </div>
 
-          {/* Subtle Mechanical Vault Wheel ("pemanis") */}
           <div
             className={`mt-7 flex flex-col items-center transition-all duration-700 ease-out sm:mt-9 ${
               showWheel
@@ -727,7 +699,6 @@ export function VaultGateOverlay({
               className="opacity-75"
             />
 
-            {/* Status indicator */}
             <div className="mt-4 flex items-center gap-2">
               {isUnlocked ? (
                 <>
@@ -748,7 +719,6 @@ export function VaultGateOverlay({
           </div>
         </div>
 
-        {/* Tiny white credit pinned at the very bottom */}
         <p
           className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 text-center text-[9px] font-normal tracking-[0.24em] text-white/80 transition-opacity duration-500 ${
             isOpening ? "opacity-0" : "opacity-100"

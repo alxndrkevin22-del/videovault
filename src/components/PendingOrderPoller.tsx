@@ -64,7 +64,6 @@ export function PendingOrderPoller({
           );
         }
       } catch {
-        // Ignore transient network errors during polling
       }
     };
 

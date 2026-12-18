@@ -31,12 +31,6 @@ export function getActivePaymentProvider(): PaymentProviderName {
   return "mock";
 }
 
-/**
- * Creates a payment session with the configured gateway.
- * - mock: routes to the local simulated Midtrans/Xendit checkout page (`/checkout/[orderCode]`)
- * - midtrans: calls Midtrans Snap API (`POST /snap/v1/transactions`)
- * - xendit: calls Xendit Invoice API (`POST /v2/invoices`)
- */
 export async function createPaymentSession(
   input: PaymentCreateInput
 ): Promise<PaymentSessionResult> {
@@ -154,7 +148,6 @@ export async function createPaymentSession(
     };
   }
 
-  // Mock gateway for local testing before live keys are added
   return {
     provider: "mock",
     providerRef: `MOCK-${input.orderCode}`,
@@ -162,10 +155,6 @@ export async function createPaymentSession(
   };
 }
 
-/**
- * Verifies Midtrans webhook signature:
- * SHA512(order_id + status_code + gross_amount + serverKey)
- */
 export function verifyMidtransSignature(params: {
   orderId: string;
   statusCode: string;
@@ -181,9 +170,6 @@ export function verifyMidtransSignature(params: {
   return expected === params.signatureKey;
 }
 
-/**
- * Verifies Xendit callback token header (`x-callback-token`).
- */
 export function verifyXenditCallbackToken(headerToken: string | null): boolean {
   const expected = process.env.XENDIT_WEBHOOK_TOKEN;
   if (!expected || !headerToken) return false;

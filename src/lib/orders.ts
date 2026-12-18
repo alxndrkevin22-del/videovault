@@ -1,9 +1,5 @@
 import { prisma } from "./prisma";
 
-/**
- * Atomically marks an order as PAID and grants Entitlements for all items in the order.
- * Safe to call repeatedly (idempotent for webhook retries).
- */
 export async function fulfillOrderByCode(orderCode: string) {
   const order = await prisma.order.findUnique({
     where: { orderCode },

@@ -162,7 +162,6 @@ export function SecureFullscreenPlayer({
     return () => clearInterval(id);
   }, []);
 
-  // Sync HTML5 video textTracks visibility (Default OFF)
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !video.textTracks || video.textTracks.length === 0) return;
@@ -171,7 +170,6 @@ export function SecureFullscreenPlayer({
     }
   }, [subtitlesEnabled, effectiveStreamUrl]);
 
-  // Fallback synthesized canvas stream only when neither R2/local file nor YouTube ID exists
   useEffect(() => {
     if (!session.demoStream) return;
     const canvas = demoCanvasRef.current;
@@ -230,7 +228,6 @@ export function SecureFullscreenPlayer({
     isFullscreen,
   ]);
 
-  // Progress ticker for demoStream or YouTube mode
   useEffect(() => {
     if ((!session.demoStream && !isYouTube) || !isPlaying || !isFullscreen || isScrubbing) {
       return;
@@ -317,7 +314,6 @@ export function SecureFullscreenPlayer({
     };
   }, [pausePlayback, isPseudoFullscreen]);
 
-  // Anti-tamper guard for watermark
   useEffect(() => {
     if (!isFullscreen) return;
     const container = containerRef.current;
@@ -548,7 +544,6 @@ export function SecureFullscreenPlayer({
     });
   };
 
-  // YouTube-style pointer scrubbing
   const computeScrubRatio = (clientX: number): number => {
     const bar = scrubberRef.current;
     if (!bar) return 0;
@@ -600,7 +595,6 @@ export function SecureFullscreenPlayer({
             : "aspect-video w-full border border-white/15 shadow-2xl"
         }`}
       >
-        {/* Media Viewport — hidden unless in fullscreen */}
         <div
           className={`relative h-full w-full ${
             isFullscreen ? "block" : "invisible"
@@ -630,7 +624,6 @@ export function SecureFullscreenPlayer({
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
                 setDuration(v.duration || session.video.durationSec || 180);
-                // Ensure subtitles stay OFF by default unless user turned them on
                 if (v.textTracks && v.textTracks.length > 0) {
                   for (let i = 0; i < v.textTracks.length; i++) {
                     v.textTracks[i].mode = subtitlesEnabled ? "showing" : "hidden";
@@ -682,7 +675,6 @@ export function SecureFullscreenPlayer({
                   captureBlackout ? "invisible opacity-0" : ""
                 }`}
               />
-              {/* Transparent click-shield prevents clicking YouTube logo/context menu */}
               <div
                 onClick={() => {
                   setOpenMenu(null);
@@ -701,21 +693,18 @@ export function SecureFullscreenPlayer({
             />
           )}
 
-          {/* Seek -10s / +10s Center Feedback Pill */}
           {seekFeedback && (
             <div className="pointer-events-none absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/80 px-5 py-2.5 font-heading text-lg font-bold tracking-wider text-white ring-1 ring-white/25 backdrop-blur-sm">
               {seekFeedback}
             </div>
           )}
 
-          {/* Subtitle fallback notice if CC toggled ON when no .vtt uploaded */}
           {subtitlesEnabled && !isYouTube && !session.subtitleUrl && (
             <div className="pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 bg-black/80 px-3.5 py-1.5 text-center text-xs text-[#FDFDFD] ring-1 ring-white/15">
               Subtitle (CC) aktif — file .vtt belum diupload untuk video ini.
             </div>
           )}
 
-          {/* Anti-Crop Diagonal Ghost Watermark */}
           <div
             key={`ghost-${watermarkNonce}`}
             ref={ghostWatermarkRef}
@@ -732,7 +721,6 @@ export function SecureFullscreenPlayer({
             ))}
           </div>
 
-          {/* Primary Moving Forensic Watermark */}
           <div
             key={`wm-${watermarkNonce}`}
             ref={watermarkRef}
@@ -751,7 +739,6 @@ export function SecureFullscreenPlayer({
             </p>
           </div>
 
-          {/* Anti-Capture / Anti-Screenshare Blackout Shield */}
           {captureBlackout && (
             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#000000] p-6 text-center">
               <ShieldCheck className="h-12 w-12 text-[#FF6228]" />
@@ -779,7 +766,6 @@ export function SecureFullscreenPlayer({
             </div>
           )}
 
-          {/* Tamper Alert Overlay */}
           {tamperAlert && (
             <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/95 p-6 text-center">
               <AlertTriangle className="h-10 w-10 text-[#FF6228]" />
@@ -802,9 +788,7 @@ export function SecureFullscreenPlayer({
             </div>
           )}
 
-          {/* Custom Fullscreen Controls Bar */}
           <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-4 pb-4 pt-12 sm:px-6 sm:pb-5">
-            {/* YouTube-Style Draggable / Clickable Scrubber Timeline */}
             <div className="mb-3 flex items-center gap-3">
               <span className="font-mono text-xs text-[#FDFDFD]">
                 {formatClock(currentTime)}
@@ -825,7 +809,6 @@ export function SecureFullscreenPlayer({
                 }}
                 className="group relative flex h-5 flex-1 cursor-pointer items-center touch-none"
               >
-                {/* Hover timestamp tooltip */}
                 {hoverRatio !== null && (
                   <div
                     style={{ left: `${hoverRatio * 100}%` }}
@@ -835,21 +818,17 @@ export function SecureFullscreenPlayer({
                   </div>
                 )}
 
-                {/* Track */}
                 <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/25 transition-all group-hover:h-2">
-                  {/* Buffered bar */}
                   <div
                     style={{ width: `${bufferedPct}%` }}
                     className="absolute inset-y-0 left-0 bg-white/30"
                   />
-                  {/* Played bar */}
                   <div
                     style={{ width: `${playedPct}%` }}
                     className="absolute inset-y-0 left-0 bg-[#FF6228]"
                   />
                 </div>
 
-                {/* Draggable thumb dot */}
                 <div
                   style={{ left: `${playedPct}%` }}
                   className={`pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-[#FF6228] shadow ring-2 ring-white transition-transform ${
@@ -866,7 +845,6 @@ export function SecureFullscreenPlayer({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {/* Left controls: Play/Pause, -10s, +10s, Volume, Title */}
               <div className="flex items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
@@ -927,9 +905,7 @@ export function SecureFullscreenPlayer({
                 </div>
               </div>
 
-              {/* Right controls: CC Subtitle (Default OFF), Speed, Resolution, Exit */}
               <div className="relative flex items-center gap-1.5 sm:gap-2">
-                {/* Auto Subtitle Toggle (Default OFF) */}
                 <button
                   type="button"
                   onClick={handleToggleSubtitles}
@@ -945,7 +921,6 @@ export function SecureFullscreenPlayer({
                   <span>CC</span>
                 </button>
 
-                {/* Playback Speed Menu */}
                 <div className="relative">
                   <button
                     type="button"
@@ -987,7 +962,6 @@ export function SecureFullscreenPlayer({
                   )}
                 </div>
 
-                {/* Resolution Selector */}
                 {availableSources.length > 0 && (
                   <div className="relative">
                     <button
@@ -1046,7 +1020,6 @@ export function SecureFullscreenPlayer({
           </div>
         </div>
 
-        {/* Locked Curtain shown whenever NOT in Fullscreen */}
         {!isFullscreen && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0A0A0A] p-6 text-center">
             <div className="flex h-16 w-16 items-center justify-center border border-white/20 bg-[#1A1A1A] text-[#FDFDFD]">
@@ -1081,7 +1054,6 @@ export function SecureFullscreenPlayer({
         )}
       </div>
 
-      {/* Forensic Session Metadata Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border border-white/10 bg-[#1A1A1A] px-4 py-3 text-xs text-[#C4C4C4]">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[#FF6228]" />
