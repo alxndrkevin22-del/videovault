@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Loader2, Lock, Music2, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Eye, Loader2, Lock, Music2, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { useApp } from "./AppContext";
 
 export interface InitialMaintenanceState {
   maintenanceEnabled: boolean;
@@ -233,12 +235,15 @@ export function VaultGateOverlay({
 }: {
   initialMaintenance: InitialMaintenanceState;
 }) {
+  const { user } = useApp();
   const pathname = usePathname() || "/";
+  const isSuperAdmin = user?.role === "ADMIN";
   const isBypassPath =
     pathname.startsWith("/admin") || pathname.startsWith("/auth/signin");
 
   const [maintenance, setMaintenance] =
     useState<InitialMaintenanceState>(initialMaintenance);
+  const [forcePreviewMaintenance, setForcePreviewMaintenance] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
@@ -377,7 +382,10 @@ export function VaultGateOverlay({
     };
   }, [isBypassPath, maintenance.maintenanceActive]);
 
-  const showMaintenance = !isBypassPath && maintenance.maintenanceActive;
+  const showMaintenance =
+    !isBypassPath &&
+    maintenance.maintenanceActive &&
+    (!isSuperAdmin || forcePreviewMaintenance);
   const showSplash = !isBypassPath && !showMaintenance && splashPhase !== "done";
 
   useEffect(() => {
@@ -464,6 +472,15 @@ export function VaultGateOverlay({
         </div>
 
         <div className="relative z-10 flex flex-col items-center gap-4 pt-1">
+          {isSuperAdmin && forcePreviewMaintenance && (
+            <button
+              type="button"
+              onClick={() => setForcePreviewMaintenance(false)}
+              className="fixed right-4 top-4 z-[115] font-heading inline-flex items-center gap-1.5 border border-[#FF6228] bg-[#111111]/95 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#FF6228] shadow-xl backdrop-blur-sm transition hover:bg-[#FF6228] hover:text-white cursor-pointer"
+            >
+              <span>← Kembali ke Preview Web</span>
+            </button>
+          )}
           <div className="inline-flex items-center gap-2 border border-red-500/35 bg-red-500/10 px-3.5 py-1.5 backdrop-blur-sm">
             <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
             <span className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-red-200 sm:text-[11px]">
@@ -641,28 +658,30 @@ export function VaultGateOverlay({
           </p>
         </div>
 
-        <div className="relative z-10 flex items-center justify-center gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              setAdminUnlockError(null);
-              setAdminPassword("");
-              setAdminUnlockOpen(true);
-            }}
-            aria-label="whytemilo22"
-            className="flex shrink-0 items-center justify-center transition-transform duration-200 hover:scale-110 cursor-pointer"
-          >
+        <div className="relative z-20 flex items-center justify-center pt-2">
+          <div className="group flex items-center gap-2.5 rounded-full border border-white/10 bg-[#060606] px-4 py-1.5 shadow-[0_0_28px_rgba(0,0,0,0.98)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF6228]/50 hover:bg-[#0D0D0D] hover:shadow-[0_8px_28px_rgba(255,98,40,0.22)]">
+            <button
+              type="button"
+              onClick={() => {
+                setAdminUnlockError(null);
+                setAdminPassword("");
+                setAdminUnlockOpen(true);
+              }}
+              aria-label="whytemilo22"
+              className="flex shrink-0 items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 active:scale-95 cursor-pointer"
+            >
+              <img
+                src="/whytemilo-dog.png"
+                alt="whytemilo22"
+                className="h-10 w-10 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]"
+              />
+            </button>
             <img
-              src="/whytemilo-dog.png"
-              alt="whytemilo22"
-              className="h-7 w-7 object-contain"
+              src="/whytemilo-wordmark.png"
+              alt="powered by whytemilo22"
+              className="h-10 w-auto select-none object-contain opacity-90 transition-opacity duration-300 group-hover:opacity-100"
             />
-          </button>
-          <img
-            src="/whytemilo-wordmark.png"
-            alt="powered by whytemilo22"
-            className="h-8 w-auto select-none object-contain opacity-90"
-          />
+          </div>
         </div>
 
         {adminUnlockOpen && (
@@ -844,21 +863,48 @@ export function VaultGateOverlay({
         </div>
 
         <div
-          className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 flex items-center justify-center gap-2 transition-opacity duration-500 ${
+          className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 flex items-center justify-center transition-opacity duration-500 ${
             isOpening ? "opacity-0" : "opacity-100"
           }`}
         >
-          <img
-            src="/whytemilo-dog.png"
-            alt="whytemilo22"
-            className="h-7 w-7 shrink-0 object-contain"
-          />
-          <img
-            src="/whytemilo-wordmark.png"
-            alt="powered by whytemilo22"
-            className="h-8 w-auto object-contain opacity-90"
-          />
+          <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#060606] px-4 py-1.5 shadow-[0_0_28px_rgba(0,0,0,0.98)]">
+            <img
+              src="/whytemilo-dog.png"
+              alt="whytemilo22"
+              className="h-10 w-10 shrink-0 object-contain"
+            />
+            <img
+              src="/whytemilo-wordmark.png"
+              alt="powered by whytemilo22"
+              className="h-10 w-auto object-contain opacity-95"
+            />
+          </div>
         </div>
+      </div>
+    );
+  }
+
+  if (maintenance.maintenanceActive && isSuperAdmin && !isBypassPath) {
+    return (
+      <div className="fixed bottom-4 left-1/2 z-[90] flex -translate-x-1/2 flex-wrap items-center justify-center gap-2.5 border border-[#FF6228]/60 bg-[#0A0A0A]/95 px-4 py-2 text-[#FDFDFD] shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF6228]" />
+          MAINTENANCE AKTIF · SUPER ADMIN PREVIEW
+        </span>
+        <button
+          type="button"
+          onClick={() => setForcePreviewMaintenance(true)}
+          className="font-heading inline-flex items-center gap-1 border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white transition hover:border-[#FF6228] hover:text-[#FF6228] cursor-pointer"
+        >
+          <Eye className="h-3 w-3" />
+          <span>Lihat Lock Screen</span>
+        </button>
+        <Link
+          href="/admin"
+          className="font-heading bg-[#FF6228] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white transition hover:bg-[#e5531e]"
+        >
+          Admin →
+        </Link>
       </div>
     );
   }
