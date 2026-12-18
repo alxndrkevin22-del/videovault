@@ -391,6 +391,7 @@ export function NavbarPromoPlayer() {
         {settings.bgmLogoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            key={settings.bgmLogoUrl}
             src={settings.bgmLogoUrl}
             alt="Promo soundtrack logo"
             className="h-full w-full object-contain"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import {
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   Music2,
   Phone,
   Play,
+  RefreshCw,
   Save,
   Upload,
 } from "lucide-react";
@@ -88,8 +89,13 @@ export function AdminSiteSettingsPanel({
   const showPromo = section === "all" || section === "promo";
   const showContact = section === "all" || section === "contact";
   const [form, setForm] = useState<SiteSettingsForm>(DEFAULT_FORM);
+  const formRef = useRef<SiteSettingsForm>(DEFAULT_FORM);
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncingNavbar, setSyncingNavbar] = useState<"idle" | "syncing" | "done">("idle");
   const [togglingBgm, setTogglingBgm] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -163,21 +169,23 @@ export function AdminSiteSettingsPanel({
         handleUploadUrl: "/api/admin/upload",
       });
 
+      const current = formRef.current;
       const nextForm: SiteSettingsForm =
         kind === "audio"
           ? {
-              ...form,
+              ...current,
               bgmAudioUrl: blob.url,
               bgmTitle:
-                form.bgmTitle === DEFAULT_FORM.bgmTitle
+                current.bgmTitle === DEFAULT_FORM.bgmTitle
                   ? file.name.replace(/\.[^.]+$/, "")
-                  : form.bgmTitle,
+                  : current.bgmTitle,
             }
           : {
-              ...form,
+              ...current,
               bgmLogoUrl: blob.url,
             };
 
+      formRef.current = nextForm;
       setForm(nextForm);
       window.dispatchEvent(
         new CustomEvent("hahaha:site-settings-updated", { detail: nextForm })
@@ -294,6 +302,47 @@ export function AdminSiteSettingsPanel({
       setError("Gagal terhubung ke server.");
     } finally {
       setTogglingBgm(false);
+    }
+  };
+
+  const handleSyncNavbar = async () => {
+    if (!canEdit || syncingNavbar === "syncing") return;
+    setSyncingNavbar("syncing");
+    setError(null);
+    setSuccess(null);
+    const current = formRef.current;
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...current,
+          bgmAudioUrl: current.bgmAudioUrl.trim() || null,
+          bgmLogoUrl: current.bgmLogoUrl.trim() || null,
+          heroVideoUrl: current.heroVideoUrl.trim() || null,
+          marqueeItems: current.marqueeItems.trim() || null,
+          homepageStyles: JSON.stringify(styles),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Gagal sync ke Navbar.");
+        setSyncingNavbar("idle");
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", {
+          detail: data.settings ?? current,
+        })
+      );
+      setSyncingNavbar("done");
+      setSuccess("Navbar asli berhasil di-sync & langsung terupdate!");
+      setTimeout(() => {
+        setSyncingNavbar((prev) => (prev === "done" ? "idle" : prev));
+      }, 2200);
+    } catch {
+      setError("Gagal terhubung ke server saat sync Navbar.");
+      setSyncingNavbar("idle");
     }
   };
 
@@ -622,9 +671,38 @@ export function AdminSiteSettingsPanel({
                 )}
               </div>
             </div>
-            <p className="mt-3 text-[11px] text-[#646463] leading-relaxed">
-              Kalau belum upload file MP3, tombol Play tetap jalan memakai audio ambient bawaan studio.
-            </p>
+            <div className="mt-4 space-y-2.5">
+              {canEdit && (
+                <button
+                  type="button"
+                  disabled={syncingNavbar === "syncing"}
+                  onClick={handleSyncNavbar}
+                  className={`font-heading flex w-full items-center justify-center gap-2 border px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] transition cursor-pointer disabled:opacity-60 ${
+                    syncingNavbar === "done"
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-[#FF6228] bg-[#111111] text-[#FF6228] hover:bg-[#FF6228] hover:text-white"
+                  }`}
+                >
+                  {syncingNavbar === "syncing" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : syncingNavbar === "done" ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {syncingNavbar === "syncing"
+                      ? "SYNCING KE NAVBAR..."
+                      : syncingNavbar === "done"
+                      ? "TERSYNC KE NAVBAR LIVE!"
+                      : "SYNC KE NAVBAR ASLI"}
+                  </span>
+                </button>
+              )}
+              <p className="text-[11px] text-[#646463] leading-relaxed">
+                Klik tombol di atas untuk langsung menerapkan logo, caption &amp; lagu ke Navbar live.
+              </p>
+            </div>
           </div>
         </div>
         )}
