@@ -185,7 +185,9 @@ export function CatalogSection({
   );
   const [previewVideo, setPreviewVideo] = useState<CatalogVideo | null>(null);
   const [promoDismissed, setPromoDismissed] = useState(false);
-  const [promoBouncePhase, setPromoBouncePhase] = useState<"start" | "idle" | "ending">("start");
+  const [promoHovered, setPromoHovered] = useState(false);
+  const [promoDimmed, setPromoDimmed] = useState(false);
+  const [promoEndingSoon, setPromoEndingSoon] = useState(false);
   const [isSearchingPulse, setIsSearchingPulse] = useState(false);
   const [referralInput, setReferralInput] = useState("");
   const [appliedReferralCode, setAppliedReferralCode] = useState("");
@@ -410,27 +412,39 @@ export function CatalogSection({
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  // Auto-dismiss floating promo pop-up after 30 seconds; bounce first 5s & last 5s
+  // Auto-dismiss floating promo pop-up after 30s; raise opacity to 100% in the last 5s
   useEffect(() => {
     if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
       return;
     }
-    setPromoBouncePhase("start");
-    const stopStartTimer = setTimeout(() => {
-      setPromoBouncePhase("idle");
-    }, 5_000);
-    const endingBounceTimer = setTimeout(() => {
-      setPromoBouncePhase("ending");
+    setPromoEndingSoon(false);
+    setPromoDimmed(false);
+    const endingTimer = setTimeout(() => {
+      setPromoEndingSoon(true);
     }, 25_000);
     const hideTimer = setTimeout(() => {
       setPromoDismissed(true);
     }, 30_000);
     return () => {
-      clearTimeout(stopStartTimer);
-      clearTimeout(endingBounceTimer);
+      clearTimeout(endingTimer);
       clearTimeout(hideTimer);
     };
   }, [featuredPromo, selectedVideos.length, promoDismissed]);
+
+  // Drop opacity to 60% after 10s if cursor doesn't approach; restore on hover
+  useEffect(() => {
+    if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
+      return;
+    }
+    if (promoHovered) {
+      setPromoDimmed(false);
+      return;
+    }
+    const dimTimer = setTimeout(() => {
+      setPromoDimmed(true);
+    }, 10_000);
+    return () => clearTimeout(dimTimer);
+  }, [featuredPromo, selectedVideos.length, promoDismissed, promoHovered]);
 
   // Re-open floating pop-up every N minutes if admin configured a recurrence interval
   useEffect(() => {
@@ -1437,13 +1451,15 @@ export function CatalogSection({
         </div>
       )}
 
-      {/* Floating Featured Release Toast (when cart is empty; bounces first 5s & last 5s) */}
-      {featuredPromo && selectedVideos.length === 0 && !promoDismissed && (
+      {/* Floating Featured Release Toast (when cart is empty; full bouncing + 60% opacity after 10s idle) */}
+      {featuredPromo && selectedVideos.length === 0 && !promoDismissed && (() => {
+        const isFullOpacity = promoHovered || promoEndingSoon || !promoDimmed;
+        return (
         <div
-          className={`fixed bottom-5 right-5 z-30 hidden w-80 border bg-[#111111] p-3.5 text-[#FDFDFD] shadow-2xl transition-colors sm:block ${
-            promoBouncePhase !== "idle"
-              ? "animate-promo-bounce border-[#FF6228]"
-              : "border-white/15"
+          onMouseEnter={() => setPromoHovered(true)}
+          onMouseLeave={() => setPromoHovered(false)}
+          className={`animate-promo-bounce fixed bottom-5 right-5 z-30 hidden w-80 border border-[#FF6228] bg-[#111111] p-3.5 text-[#FDFDFD] shadow-2xl transition-opacity duration-500 sm:block ${
+            isFullOpacity ? "opacity-100" : "opacity-60"
           }`}
         >
           <div className="flex items-start gap-3">
@@ -1490,7 +1506,8 @@ export function CatalogSection({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Interactive Teaser Preview Modal with Cross-Sell */}
       {previewVideo && (
