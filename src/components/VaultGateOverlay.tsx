@@ -17,12 +17,12 @@ let hasPlayedVaultSplash = false;
 const LOGO_URL = "https://hahahacorp.com/wp-content/uploads/2024/03/Logo-3-1.png";
 const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 const VAULT_LEAKING_NOTES = [
-  { glyph: "♪", side: "left", top: "26%", delay: "0s", duration: "5.0s", accent: true },
-  { glyph: "♫", side: "right", top: "22%", delay: "0.9s", duration: "5.4s", accent: false },
-  { glyph: "♬", side: "left", top: "54%", delay: "1.8s", duration: "5.6s", accent: false },
-  { glyph: "♪", side: "right", top: "58%", delay: "2.6s", duration: "4.9s", accent: true },
-  { glyph: "♩", side: "left", top: "40%", delay: "3.4s", duration: "5.3s", accent: true },
-  { glyph: "♫", side: "right", top: "38%", delay: "4.1s", duration: "5.1s", accent: false },
+  { glyph: "♪", side: "left", top: "18%", delay: "0s", duration: "5.2s", accent: true },
+  { glyph: "♫", side: "right", top: "24%", delay: "1.0s", duration: "5.6s", accent: false },
+  { glyph: "♬", side: "left", top: "62%", delay: "2.0s", duration: "5.8s", accent: false },
+  { glyph: "♪", side: "right", top: "66%", delay: "2.9s", duration: "5.1s", accent: true },
+  { glyph: "♩", side: "left", top: "42%", delay: "3.8s", duration: "5.5s", accent: true },
+  { glyph: "♫", side: "right", top: "44%", delay: "4.6s", duration: "5.3s", accent: false },
 ] as const;
 
 function formatCountdownParts(remainingMs: number) {
@@ -460,10 +460,8 @@ export function VaultGateOverlay({
 
         <div className="relative z-10 my-4 flex w-full max-w-lg flex-col items-center text-center">
           <div className="relative flex items-center justify-center">
-            <VaultWheelGraphic status="locked" />
-
             {bgmEnabled && bgmPlaying && (
-              <div className="pointer-events-none absolute inset-0 overflow-visible">
+              <div className="pointer-events-none absolute inset-0 z-0 overflow-visible">
                 {VAULT_LEAKING_NOTES.map((note, idx) => (
                   <button
                     key={idx}
@@ -478,10 +476,10 @@ export function VaultGateOverlay({
                       animationDelay: note.delay,
                       animationDuration: note.duration,
                     }}
-                    className={`pointer-events-auto absolute z-20 select-none p-2 text-lg font-bold leading-none transition-transform duration-200 hover:scale-125 hover:text-[#FFD200] hover:[animation-play-state:paused] cursor-pointer sm:text-xl ${
+                    className={`pointer-events-auto absolute left-1/2 select-none p-2 text-lg font-bold leading-none opacity-0 transition-colors duration-200 hover:text-[#FFD200] hover:[animation-play-state:paused] cursor-pointer sm:text-xl ${
                       note.side === "left"
-                        ? "-left-3 animate-vault-note-left"
-                        : "-right-3 animate-vault-note-right"
+                        ? "animate-vault-note-left"
+                        : "animate-vault-note-right"
                     } ${
                       note.accent
                         ? "text-[#FF6228] drop-shadow-[0_0_8px_rgba(255,98,40,0.65)]"
@@ -493,6 +491,10 @@ export function VaultGateOverlay({
                 ))}
               </div>
             )}
+
+            <div className="relative z-10">
+              <VaultWheelGraphic status="locked" />
+            </div>
 
             {bgmEnabled && !bgmPlaying && (
               <button
