@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ClipboardList,
   Code2,
   Copy,
   Dices,
@@ -72,6 +73,7 @@ import { AdminStoragePanel } from "@/components/admin/AdminStoragePanel";
 import { AdminExternalApiTab } from "@/components/admin/AdminExternalApiTab";
 import { AdminRevenueAnalyticsPanel } from "@/components/admin/AdminRevenueAnalyticsPanel";
 import { AdminMembersCrmPanel } from "@/components/admin/AdminMembersCrmPanel";
+import { AdminSurveySettingsTab } from "@/components/admin/AdminSurveySettingsTab";
 
 export function AdminDashboardClient({
   adminEmail,
@@ -182,7 +184,19 @@ export function AdminDashboardClient({
 
   const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
   const [revenueRange, setRevenueRange] = useState<"today" | "month" | "all">("all");
-  const [minimizedPanels, setMinimizedPanels] = useState<Record<string, boolean>>({});
+  const [minimizedPanels, setMinimizedPanels] = useState<Record<string, boolean>>({
+    overviewOrders: true,
+    overviewWatermarkLogs: true,
+    videoForm: true,
+    catalogList: true,
+    labelForm: true,
+    labelList: true,
+    labelPreview: true,
+    promoForm: true,
+    promoList: true,
+    teamForm: true,
+    teamList: true,
+  });
   const togglePanel = (key: string) =>
     setMinimizedPanels((prev) => ({ ...prev, [key]: !prev[key] }));
   const [activeKpiPanel, setActiveKpiPanel] = useState<
@@ -1335,6 +1349,7 @@ export function AdminDashboardClient({
           { key: "catalog", label: "Katalog Video", icon: Film },
           { key: "labels", label: `Label Otomatis (${data.labelRules.length})`, icon: Sparkles },
           { key: "promos", label: `Promo & Diskon (${data.promos.length})`, icon: Tag },
+          { key: "survey", label: "Survey Member", icon: ClipboardList },
           ...(can("team:manage")
             ? [
                 {
@@ -1399,6 +1414,39 @@ export function AdminDashboardClient({
                 Update Penjualan Terbaru ({data.orders.length})
               </h2>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={refreshStatus === "loading"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleManualRefresh();
+                  }}
+                  title={
+                    refreshStatus === "loading"
+                      ? "Mengambil data penjualan..."
+                      : refreshStatus === "done"
+                      ? "Data penjualan diperbarui!"
+                      : "Refresh / Sync Penjualan"
+                  }
+                  aria-label="Refresh Penjualan Terbaru"
+                  className={`inline-flex h-8 w-8 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
+                    refreshStatus === "done"
+                      ? "border-emerald-500 bg-emerald-600 text-white scale-105"
+                      : refreshStatus === "loading"
+                      ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
+                      : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
+                  }`}
+                >
+                  {refreshStatus === "done" ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${
+                        refreshStatus === "loading" ? "animate-spin" : ""
+                      }`}
+                    />
+                  )}
+                </button>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -3442,6 +3490,10 @@ export function AdminDashboardClient({
             section="promo"
           />
         </div>
+      )}
+
+      {tab === "survey" && (
+        <AdminSurveySettingsTab canEdit={can("catalog:edit")} />
       )}
 
       {tab === "team" && can("team:manage") && (

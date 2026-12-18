@@ -84,6 +84,7 @@ export interface SiteSettingsData {
   instagramUrl: string;
   tiktokUrl: string;
   homepageStyles: string | null;
+  surveyConfig: string | null;
 }
 
 export const DEFAULT_MARQUEE_ITEMS = [
@@ -142,6 +143,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   instagramUrl: "https://www.instagram.com/hahaha_corp/",
   tiktokUrl: "https://www.tiktok.com/@hahaha_corp",
   homepageStyles: null,
+  surveyConfig: null,
 };
 
 export function isMaintenanceActive(
@@ -182,6 +184,7 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
       instagramUrl: row.instagramUrl,
       tiktokUrl: row.tiktokUrl,
       homepageStyles: row.homepageStyles ?? null,
+      surveyConfig: row.surveyConfig ?? null,
     };
   } catch {
     return DEFAULT_SITE_SETTINGS;

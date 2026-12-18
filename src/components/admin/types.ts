@@ -233,6 +233,7 @@ export type TabKey =
   | "catalog"
   | "labels"
   | "promos"
+  | "survey"
   | "team"
   | "inbox"
   | "settings"

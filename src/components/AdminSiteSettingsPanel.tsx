@@ -102,9 +102,9 @@ export function AdminSiteSettingsPanel({
   const [uploadingHero, setUploadingHero] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [minimizedPromo, setMinimizedPromo] = useState(false);
-  const [minimizedHomepage, setMinimizedHomepage] = useState(false);
-  const [minimizedContact, setMinimizedContact] = useState(false);
+  const [minimizedPromo, setMinimizedPromo] = useState(true);
+  const [minimizedHomepage, setMinimizedHomepage] = useState(true);
+  const [minimizedContact, setMinimizedContact] = useState(true);
   const [styles, setStyles] = useState<HomepageStylesConfig>(DEFAULT_HOMEPAGE_STYLES);
 
   useEffect(() => {
@@ -1206,7 +1206,7 @@ export function AdminSiteSettingsPanel({
       </div>
       )}
 
-      {canEdit && (
+      {canEdit && section !== "promo" && (
         <div className="flex justify-end">
           <button
             type="submit"

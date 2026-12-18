@@ -21,8 +21,8 @@ export function AdminExternalApiTab({
   origin: string;
 }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [minShortUrls, setMinShortUrls] = useState(false);
-  const [minFulfillment, setMinFulfillment] = useState(false);
+  const [minShortUrls, setMinShortUrls] = useState(true);
+  const [minFulfillment, setMinFulfillment] = useState(true);
 
   const copyText = async (text: string, id: string) => {
     try {

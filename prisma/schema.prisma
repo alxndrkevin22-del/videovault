@@ -189,6 +189,7 @@ model SiteSettings {
   instagramUrl            String    @default("https://www.instagram.com/hahaha_corp/")
   tiktokUrl               String    @default("https://www.tiktok.com/@hahaha_corp")
   homepageStyles          String?
+  surveyConfig            String?
   updatedAt               DateTime  @updatedAt
 }
 

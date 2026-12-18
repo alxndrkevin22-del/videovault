@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSiteSettings, isMaintenanceActive } from "@/lib/site-settings";
+import { parseSurveyConfig } from "@/lib/survey-config";
 
 export const dynamic = "force-dynamic";
 
@@ -19,5 +20,6 @@ export async function GET() {
     maintenanceUntil: settings.maintenanceUntil,
     maintenanceMessage: settings.maintenanceMessage,
     maintenanceActive: isMaintenanceActive(settings),
+    surveyConfig: parseSurveyConfig(settings.surveyConfig),
   });
 }

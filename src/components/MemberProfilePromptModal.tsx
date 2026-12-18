@@ -5,20 +5,10 @@ import { usePathname } from "next/navigation";
 import { Loader2, MapPin, Sparkles, X } from "lucide-react";
 import { useApp } from "./AppContext";
 import { INDONESIA_CITIES } from "@/lib/indonesia-cities";
-
-const GENDER_OPTIONS = [
-  "Laki-laki",
-  "Perempuan",
-  "Memilih tidak menyebutkan",
-] as const;
-
-const AGE_GROUPS = [
-  { value: "Gen Alpha", desc: "< 13 tahun" },
-  { value: "Kaum Gen Z", desc: "13 – 22 tahun" },
-  { value: "Milenial Gank", desc: "23 – 30 tahun" },
-  { value: "Budak Korporat", desc: "31 – 59 tahun" },
-  { value: "Menolak Tua", desc: "60+ tahun" },
-] as const;
+import {
+  DEFAULT_SURVEY_CONFIG,
+  type SurveyConfig,
+} from "@/lib/survey-config";
 
 const QUICK_CITIES = [
   "Kota Jakarta Selatan",
@@ -34,6 +24,9 @@ export function MemberProfilePromptModal() {
   const pathname = usePathname() || "/";
 
   const [skippedThisSession, setSkippedThisSession] = useState(false);
+  const [surveyConfig, setSurveyConfig] = useState<SurveyConfig>(
+    DEFAULT_SURVEY_CONFIG
+  );
   const [gender, setGender] = useState("");
   const [ageGroup, setAgeGroup] = useState("");
   const [domicile, setDomicile] = useState("");
@@ -78,9 +71,28 @@ export function MemberProfilePromptModal() {
     }
   }, [user]);
 
+  useEffect(() => {
+    fetch("/api/site-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.surveyConfig) setSurveyConfig(d.surveyConfig);
+      })
+      .catch(() => {});
+
+    const onUpdated = (e: Event) => {
+      if (e instanceof CustomEvent && e.detail) {
+        setSurveyConfig(e.detail as SurveyConfig);
+      }
+    };
+    window.addEventListener("hahaha:survey-config-updated", onUpdated);
+    return () =>
+      window.removeEventListener("hahaha:survey-config-updated", onUpdated);
+  }, []);
+
   if (
     loadingAuth ||
     !user ||
+    !surveyConfig.enabled ||
     !isIncomplete ||
     isExcludedRoute ||
     skippedThisSession
@@ -160,24 +172,23 @@ export function MemberProfilePromptModal() {
 
           <div className="flex items-center gap-3.5">
             <img
-              src="/hahaha-corp-logo-white.png"
+              src={surveyConfig.logoUrl || DEFAULT_SURVEY_CONFIG.logoUrl}
               alt="HAHAHA Corp"
               className="-my-3 h-24 w-24 shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)] sm:h-28 sm:w-28"
             />
             <div className="min-w-0 pr-5">
               <span className="inline-flex items-center gap-1 rounded-sm bg-[#FFD200] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#0A0A0A]">
                 <Sparkles className="h-3 w-3" />
-                BANTU KAMI MENGENAL KAMU!
+                {surveyConfig.badgeText}
               </span>
               <h2 className="font-heading mt-2 text-xl font-extrabold uppercase leading-tight tracking-wide text-white sm:text-2xl">
-                Halo {firstName}! Kenalan Dulu Yuk
+                {surveyConfig.headingTemplate.replace(/\{name\}/gi, firstName)}
               </h2>
             </div>
           </div>
 
           <p className="mt-3 text-xs leading-relaxed text-white/70">
-            Bantu tim HAHAHA Corp nyiapin rekomendasi show &amp; info tur yang
-            paling pas buat kamu. Sifatnya sukarela kok — cuma 10 detik!
+            {surveyConfig.subtitle}
           </p>
         </div>
 
@@ -187,7 +198,7 @@ export function MemberProfilePromptModal() {
               Jenis Kelamin
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
-              {GENDER_OPTIONS.map((opt) => {
+              {surveyConfig.genderOptions.map((opt) => {
                 const active = gender === opt;
                 return (
                   <button
@@ -212,7 +223,7 @@ export function MemberProfilePromptModal() {
               Rentang Umur
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              {AGE_GROUPS.map((item, idx) => {
+              {surveyConfig.ageGroups.map((item, idx) => {
                 const active = ageGroup === item.value;
                 return (
                   <button
@@ -220,7 +231,10 @@ export function MemberProfilePromptModal() {
                     type="button"
                     onClick={() => setAgeGroup(active ? "" : item.value)}
                     className={`rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
-                      idx === AGE_GROUPS.length - 1 ? "col-span-2" : ""
+                      idx === surveyConfig.ageGroups.length - 1 &&
+                      surveyConfig.ageGroups.length % 2 === 1
+                        ? "col-span-2"
+                        : ""
                     } ${
                       active
                         ? "border-[#FF6228] bg-[#FF6228] text-white shadow-[3px_3px_0px_#FFD200]"
