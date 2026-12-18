@@ -387,13 +387,13 @@ export function NavbarPromoPlayer() {
         />
       ) : null}
 
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white/5">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden">
         {settings.bgmLogoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={settings.bgmLogoUrl}
             alt="Promo soundtrack logo"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           <Music2 className="h-3.5 w-3.5 text-[#FF6228]" />

@@ -427,35 +427,58 @@ export function AdminSiteSettingsPanel({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
-                    Logo Kecil (Icon)
+                    Logo Kecil / Icon (.PNG / .SVG / .WEBP)
                   </label>
-                  <label className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6228] hover:underline cursor-pointer">
-                    <Upload className="h-3 w-3" />
-                    <span>{uploadingLogo ? "Uploading..." : "Upload Logo"}</span>
+                  {form.bgmLogoUrl && canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, bgmLogoUrl: "" }))}
+                      className="text-[10px] font-bold uppercase tracking-wider text-[#757575] hover:text-red-600 cursor-pointer"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <label
+                    className={`font-heading inline-flex shrink-0 items-center gap-1.5 border border-[#000000] bg-[#111111] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#FDFDFD] transition hover:border-[#FF6228] hover:bg-[#FF6228] cursor-pointer ${
+                      !canEdit || uploadingLogo ? "pointer-events-none opacity-50" : ""
+                    }`}
+                  >
+                    {uploadingLogo ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    <span>{uploadingLogo ? "Uploading..." : "Upload PNG"}</span>
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      accept=".png,.svg,.webp,.jpg,.jpeg,image/png,image/svg+xml,image/webp,image/jpeg"
                       disabled={!canEdit || uploadingLogo}
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
+                        e.target.value = "";
                         if (f) handleUploadFile(f, "logo");
                       }}
                     />
                   </label>
+                  <input
+                    type="url"
+                    disabled={!canEdit}
+                    value={form.bgmLogoUrl}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, bgmLogoUrl: e.target.value }))
+                    }
+                    placeholder="Atau paste URL gambar .png..."
+                    className="min-w-0 flex-1 border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                  />
                 </div>
-                <input
-                  type="url"
-                  disabled={!canEdit}
-                  value={form.bgmLogoUrl}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, bgmLogoUrl: e.target.value }))
-                  }
-                  placeholder="https://... (kosongkan untuk ikon default)"
-                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
-                />
+                <p className="mt-1 text-[10px] text-[#757575]">
+                  Support PNG transparan — otomatis menyesuaikan proporsi di navbar.
+                </p>
               </div>
 
               <div>
@@ -520,13 +543,13 @@ export function AdminSiteSettingsPanel({
               <div className="mt-3 bg-[#000000] p-3">
                 {form.bgmEnabled ? (
                   <div className="flex items-center gap-2.5 border-l border-white/15 pl-3">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white/5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden">
                       {form.bgmLogoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={form.bgmLogoUrl}
                           alt="Logo preview"
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       ) : (
                         <Music2 className="h-3.5 w-3.5 text-[#FF6228]" />
