@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Power, Wrench, X } from "lucide-react";
+import { Infinity as InfinityIcon, Loader2, Power, Timer, Wrench, X } from "lucide-react";
 
 interface MaintenanceState {
   maintenanceEnabled: boolean;
@@ -49,6 +49,7 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
     maintenanceActive: false,
   });
   const [open, setOpen] = useState(false);
+  const [indefinite, setIndefinite] = useState<boolean>(false);
   const [durationMinutes, setDurationMinutes] = useState<number>(30);
   const [message, setMessage] = useState<string>(DEFAULT_MESSAGE);
   const [saving, setSaving] = useState(false);
@@ -66,6 +67,11 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
         maintenanceMessage: data.maintenanceMessage || DEFAULT_MESSAGE,
         maintenanceActive: Boolean(data.maintenanceActive),
       });
+      if (data.maintenanceActive && !data.maintenanceUntil) {
+        setIndefinite(true);
+      } else if (data.maintenanceActive && data.maintenanceUntil) {
+        setIndefinite(false);
+      }
       if (data.maintenanceMessage) {
         setMessage(data.maintenanceMessage);
       }
@@ -109,7 +115,10 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           enabled,
-          durationMinutes: enabled ? Math.max(0, Number(durationMinutes) || 0) : 0,
+          durationMinutes:
+            enabled && !indefinite
+              ? Math.max(1, Number(durationMinutes) || 30)
+              : 0,
           message: message.trim() || DEFAULT_MESSAGE,
         }),
       });
@@ -157,7 +166,7 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
         {state.maintenanceActive ? (
           <span className="tabular-nums">
             MAINTENANCE
-            {remainingMs !== null ? ` · ${formatShortRemaining(remainingMs)}` : ""}
+            {remainingMs !== null ? ` · ${formatShortRemaining(remainingMs)}` : " · ∞"}
           </span>
         ) : (
           <span>SERVER LIVE</span>
@@ -204,52 +213,94 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
                     </span>
                   )}
                 </div>
-                {state.maintenanceActive && state.maintenanceUntil && (
+                {state.maintenanceActive && state.maintenanceUntil ? (
                   <p className="mt-1 text-[11px] text-[#525252]">
                     Target aktif kembali:{" "}
                     <span className="font-semibold text-[#121212]">
                       {formatWibClock(state.maintenanceUntil)}
                     </span>
                   </p>
-                )}
+                ) : state.maintenanceActive ? (
+                  <p className="mt-1 text-[11px] text-[#525252]">
+                    Mode:{" "}
+                    <span className="font-semibold text-[#121212]">
+                      Tanpa Batas Waktu (∞)
+                    </span>{" "}
+                    — tetap offline sampai dihidupkan manual.
+                  </p>
+                ) : null}
               </div>
 
               <div>
                 <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
-                  Durasi Maintenance (Menit)
+                  Mode Durasi Maintenance
                 </label>
-                <div className="mt-2 grid grid-cols-4 gap-2">
-                  {[15, 30, 60, 120].map((mins) => (
-                    <button
-                      key={mins}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => setDurationMinutes(mins)}
-                      className={`font-heading border py-2 text-xs font-bold uppercase transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
-                        durationMinutes === mins
-                          ? "border-[#000000] bg-[#000000] text-[#FDFDFD]"
-                          : "border-[#DDDDDD] bg-[#FAFAFA] text-[#121212] hover:border-[#000000]"
-                      }`}
-                    >
-                      {mins}m
-                    </button>
-                  ))}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => setIndefinite(false)}
+                    className={`font-heading inline-flex items-center justify-center gap-1.5 border py-2.5 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                      !indefinite
+                        ? "border-[#000000] bg-[#000000] text-[#FDFDFD]"
+                        : "border-[#DDDDDD] bg-[#FAFAFA] text-[#121212] hover:border-[#000000]"
+                    }`}
+                  >
+                    <Timer className="h-3.5 w-3.5 text-[#FF6228]" />
+                    <span>Pakai Timer</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => setIndefinite(true)}
+                    className={`font-heading inline-flex items-center justify-center gap-1.5 border py-2.5 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                      indefinite
+                        ? "border-[#FF6228] bg-[#111111] text-[#FF6228]"
+                        : "border-[#DDDDDD] bg-[#FAFAFA] text-[#121212] hover:border-[#000000]"
+                    }`}
+                  >
+                    <InfinityIcon className="h-3.5 w-3.5" />
+                    <span>Tanpa Batas Waktu</span>
+                  </button>
                 </div>
-                <input
-                  type="number"
-                  min={0}
-                  max={10080}
-                  disabled={!canEdit}
-                  value={durationMinutes}
-                  onChange={(e) =>
-                    setDurationMinutes(Math.max(0, Number(e.target.value) || 0))
-                  }
-                  placeholder="Contoh: 30 (0 = tanpa batas waktu)"
-                  className="mt-2.5 w-full border border-[#CFCFCF] bg-[#FFFFFF] px-3 py-2 text-sm text-[#121212] focus:border-[#000000] focus:outline-none disabled:bg-[#F5F5F5]"
-                />
-                <p className="mt-1 text-[11px] text-[#757575]">
-                  Isi <strong>0</strong> jika belum tahu berapa menit (timer disembunyikan).
-                </p>
+
+                {indefinite ? (
+                  <div className="mt-2.5 border border-[#1A1A1A]/20 bg-[#FAFAFA] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#525252]">
+                    Server akan dimatikan sementara <strong className="text-[#121212]">tanpa countdown timer</strong> dan tetap terkunci sampai kamu klik <strong className="text-[#121212]">Hidupkan Web</strong> secara manual.
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-2.5 grid grid-cols-4 gap-2">
+                      {[15, 30, 60, 120].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => setDurationMinutes(mins)}
+                          className={`font-heading border py-2 text-xs font-bold uppercase transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                            durationMinutes === mins
+                              ? "border-[#000000] bg-[#000000] text-[#FDFDFD]"
+                              : "border-[#DDDDDD] bg-[#FAFAFA] text-[#121212] hover:border-[#000000]"
+                          }`}
+                        >
+                          {mins}m
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10080}
+                      disabled={!canEdit}
+                      value={durationMinutes}
+                      onChange={(e) =>
+                        setDurationMinutes(Math.max(1, Number(e.target.value) || 1))
+                      }
+                      placeholder="Contoh: 30 menit"
+                      className="mt-2.5 w-full border border-[#CFCFCF] bg-[#FFFFFF] px-3 py-2 text-sm text-[#121212] focus:border-[#000000] focus:outline-none disabled:bg-[#F5F5F5]"
+                    />
+                  </>
+                )}
               </div>
 
               <div>
@@ -286,7 +337,11 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
                         onClick={() => submitToggle(true)}
                         className="font-heading flex-1 border border-[#000000] bg-[#FFFFFF] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#121212] transition hover:bg-[#F5F5F5] disabled:opacity-50 cursor-pointer"
                       >
-                        {saving ? "Menyimpan..." : "Update Timer"}
+                        {saving
+                          ? "Menyimpan..."
+                          : indefinite
+                          ? "Update (Tanpa Batas)"
+                          : "Update Timer"}
                       </button>
                       <button
                         type="button"
@@ -314,7 +369,11 @@ export function AdminMaintenanceControl({ canEdit }: { canEdit: boolean }) {
                       ) : (
                         <Power className="h-4 w-4" />
                       )}
-                      <span>Aktifkan Maintenance (Matikan Web)</span>
+                      <span>
+                        {indefinite
+                          ? "Matikan Web (Tanpa Batas Waktu)"
+                          : "Aktifkan Maintenance (Matikan Web)"}
+                      </span>
                     </button>
                   )}
                 </div>
