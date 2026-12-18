@@ -163,22 +163,56 @@ export function AdminSiteSettingsPanel({
         handleUploadUrl: "/api/admin/upload",
       });
 
-      if (kind === "audio") {
-        setForm((prev) => ({
-          ...prev,
-          bgmAudioUrl: blob.url,
-          bgmTitle:
-            prev.bgmTitle === DEFAULT_FORM.bgmTitle
-              ? file.name.replace(/\.[^.]+$/, "")
-              : prev.bgmTitle,
-        }));
-      } else {
-        setForm((prev) => ({ ...prev, bgmLogoUrl: blob.url }));
+      const nextForm: SiteSettingsForm =
+        kind === "audio"
+          ? {
+              ...form,
+              bgmAudioUrl: blob.url,
+              bgmTitle:
+                form.bgmTitle === DEFAULT_FORM.bgmTitle
+                  ? file.name.replace(/\.[^.]+$/, "")
+                  : form.bgmTitle,
+            }
+          : {
+              ...form,
+              bgmLogoUrl: blob.url,
+            };
+
+      setForm(nextForm);
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", { detail: nextForm })
+      );
+
+      const saveRes = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...nextForm,
+          bgmAudioUrl: nextForm.bgmAudioUrl.trim() || null,
+          bgmLogoUrl: nextForm.bgmLogoUrl.trim() || null,
+          heroVideoUrl: nextForm.heroVideoUrl.trim() || null,
+          marqueeItems: nextForm.marqueeItems.trim() || null,
+          homepageStyles: JSON.stringify(styles),
+        }),
+      });
+      const saveData = await saveRes.json().catch(() => ({}));
+      if (!saveRes.ok) {
+        setError(
+          saveData.error ||
+            "File terupload, tapi gagal menyimpan otomatis. Klik Simpan Pengaturan."
+        );
+        return;
       }
+
+      window.dispatchEvent(
+        new CustomEvent("hahaha:site-settings-updated", {
+          detail: saveData.settings ?? nextForm,
+        })
+      );
       setSuccess(
         kind === "audio"
-          ? "File lagu berhasil diupload! Klik Simpan Pengaturan untuk mengaktifkan."
-          : "Logo kecil berhasil diupload! Klik Simpan Pengaturan untuk mengaktifkan."
+          ? "File lagu berhasil diupload & langsung aktif di Navbar!"
+          : "Logo PNG berhasil diupload & langsung tampil di Navbar!"
       );
     } catch (err) {
       setError((err as Error).message || "Gagal upload file.");
