@@ -1,24 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { evaluateCatalogLabels } from "@/lib/labels";
-import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteSettings, parseMarqueeItems } from "@/lib/site-settings";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HahahaWordmark } from "@/components/HahahaWordmark";
 import { InteractiveHero } from "@/components/InteractiveHero";
 
 export const dynamic = "force-dynamic";
-
-const MARQUEE_ITEMS = [
-  "HAHAHA DIGITAL VAULT",
-  "STAND-UP COMEDY SPECIALS",
-  "ERNEST PRAKASA",
-  "ARIE KRITING",
-  "BOAH SARTIKA",
-  "PRISKA BARU SEGU",
-  "GE PAMUNGKAS",
-  "SOLEH SOLIHUN",
-  "OPEN MIC EKSKLUSIF",
-];
 
 export default async function HomePage() {
   const [rawVideos, labelRules, siteSettings] = await Promise.all([
@@ -90,18 +78,19 @@ export default async function HomePage() {
   const totalGb = Math.round(
     videos.reduce((sum, v) => sum + v.fileSizeMb, 0) / 1000
   );
+  const marqueeItems = parseMarqueeItems(siteSettings.marqueeItems);
 
   return (
     <div className="bg-[#000000]">
       {/* Sticky Full-Viewport High-Contrast Showreel Hero */}
-      <InteractiveHero totalGb={totalGb} />
+      <InteractiveHero totalGb={totalGb} heroVideoUrl={siteSettings.heroVideoUrl} />
 
       {/* Scroll-Driven Rising Editorial Sheet gliding cleanly over the Showreel */}
       <div className="relative z-10 overflow-hidden rounded-t-[40px] bg-[#F5F5F5] text-[#121212] shadow-[0_-24px_60px_rgba(0,0,0,0.65)]">
         {/* Monochrome Marquee Strip capping the rising sheet */}
         <div className="overflow-hidden border-b border-[#E5E5E5] bg-[#111111] py-3.5 text-[#FDFDFD]">
           <div className="animate-hc-marquee">
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+            {[...marqueeItems, ...marqueeItems].map((item, idx) => (
               <span
                 key={idx}
                 className="font-heading mx-6 inline-flex items-center gap-6 text-xs font-bold uppercase tracking-[0.18em] text-[#FDFDFD]"
@@ -115,6 +104,11 @@ export default async function HomePage() {
 
         <CatalogSection
           videos={videos}
+          catalogHeader={{
+            promoPill: siteSettings.catalogPromoPill,
+            heading: siteSettings.catalogHeading,
+            subtitle: siteSettings.catalogSubtitle,
+          }}
           popupPromo={
             popupMatch
               ? {
@@ -129,6 +123,8 @@ export default async function HomePage() {
             whatsappNumber: siteSettings.otpWhatsappNumber,
             emailName: siteSettings.otpEmailSenderName,
             emailAddress: siteSettings.otpEmailSenderAddress,
+            instagramUrl: siteSettings.instagramUrl,
+            tiktokUrl: siteSettings.tiktokUrl,
           }}
         />
       </div>

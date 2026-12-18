@@ -60,37 +60,61 @@ const HAHAHA_TALENTS = [
     name: "Ernest Prakasa",
     role: "Founder · Comic · Director",
     filterKey: "Ernest",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ERNEST-2.png",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ERNEST-2-600x784.png",
   },
   {
     name: "Arie Kriting",
     role: "Stand-Up Comedian",
     filterKey: "Arie Kriting",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ARIE-2.png",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ARIE-2-600x784.png",
   },
   {
     name: "Boah Sartika",
     role: "Stand-Up Comedian",
     filterKey: "Boah Sartika",
-    photo: "https://hahahacorp.com/wp-content/uploads/2024/03/BOAH-1.png",
+    photo: "https://hahahacorp.com/wp-content/uploads/2024/03/BOAH-1-600x784.png",
   },
   {
     name: "Ge Pamungkas",
     role: "Comic · Actor",
     filterKey: "Ge Pamungkas",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/GE-2.png",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/GE-2-600x784.png",
   },
   {
     name: "Ardit Erwandha",
     role: "Comic · Actor",
-    filterKey: "",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ARDIT_2.png",
+    filterKey: "Ardit",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ARDIT_2-600x784.png",
   },
   {
     name: "Bene Dion",
     role: "Writer · Director · Comic",
-    filterKey: "",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/BENE-2.png",
+    filterKey: "Bene",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/BENE-2-600x784.png",
+  },
+  {
+    name: "Priska Baru Segu",
+    role: "Stand-Up Comedian",
+    filterKey: "Priska",
+    photo: "https://hahahacorp.com/wp-content/uploads/2023/10/PRISKA-2-600x784.png",
+  },
+  {
+    name: "Soleh Solihun",
+    role: "Comic · Presenter",
+    filterKey: "Soleh",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/SOLEH-2-600x784.png",
+  },
+  {
+    name: "Muhadkly Acho",
+    role: "Comic · Writer · Director",
+    filterKey: "Acho",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ACHO-2-600x784.png",
+  },
+  {
+    name: "Kristo Immanuel",
+    role: "Comic · Impersonator",
+    filterKey: "Kristo",
+    photo: "https://hahahacorp.com/wp-content/uploads/2021/06/KRISTO-1-600x784.png",
   },
 ];
 
@@ -112,6 +136,14 @@ export interface ContactSettingsProps {
   whatsappNumber: string;
   emailName: string;
   emailAddress: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
+}
+
+export interface CatalogHeaderProps {
+  promoPill?: string;
+  heading?: string;
+  subtitle?: string;
 }
 
 function toWaDigits(raw: string): string {
@@ -124,10 +156,12 @@ function toWaDigits(raw: string): string {
 
 export function CatalogSection({
   videos,
+  catalogHeader,
   popupPromo,
   contactSettings,
 }: {
   videos: CatalogVideo[];
+  catalogHeader?: CatalogHeaderProps;
   popupPromo?: { label: string; videoId: string; intervalMin?: number } | null;
   contactSettings?: ContactSettingsProps;
 }) {
@@ -151,6 +185,8 @@ export function CatalogSection({
   );
   const [previewVideo, setPreviewVideo] = useState<CatalogVideo | null>(null);
   const [promoDismissed, setPromoDismissed] = useState(false);
+  const [promoBouncePhase, setPromoBouncePhase] = useState<"start" | "idle" | "ending">("start");
+  const [isSearchingPulse, setIsSearchingPulse] = useState(false);
   const [referralInput, setReferralInput] = useState("");
   const [appliedReferralCode, setAppliedReferralCode] = useState("");
   const [serverPricing, setServerPricing] = useState<{
@@ -172,6 +208,8 @@ export function CatalogSection({
     whatsappNumber: contactSettings?.whatsappNumber || "+62 812-3456-7890",
     emailName: contactSettings?.emailName || "HAHAHA Digital",
     emailAddress: contactSettings?.emailAddress || "onboarding@resend.dev",
+    instagramUrl: contactSettings?.instagramUrl || "https://www.instagram.com/hahaha_corp/",
+    tiktokUrl: contactSettings?.tiktokUrl || "https://www.tiktok.com/@hahaha_corp",
   });
   const [contactName, setContactName] = useState("");
   const [contactInfo, setContactInfo] = useState("");
@@ -221,6 +259,8 @@ export function CatalogSection({
           detail.otpEmailSenderName || detail.emailName || prev.emailName,
         emailAddress:
           detail.otpEmailSenderAddress || detail.emailAddress || prev.emailAddress,
+        instagramUrl: detail.instagramUrl || prev.instagramUrl,
+        tiktokUrl: detail.tiktokUrl || prev.tiktokUrl,
       }));
     };
     window.addEventListener("hahaha:site-settings-updated", onSettingsUpdated);
@@ -359,15 +399,37 @@ export function CatalogSection({
     : null;
   const featuredPromoLabel = popupPromo?.label || "New Release";
 
-  // Auto-dismiss floating promo pop-up after 30 seconds by default
+  // Brief visual pulse when user searches so they immediately notice live filtering
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setIsSearchingPulse(false);
+      return;
+    }
+    setIsSearchingPulse(true);
+    const t = setTimeout(() => setIsSearchingPulse(false), 320);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  // Auto-dismiss floating promo pop-up after 30 seconds; bounce first 5s & last 5s
   useEffect(() => {
     if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
       return;
     }
+    setPromoBouncePhase("start");
+    const stopStartTimer = setTimeout(() => {
+      setPromoBouncePhase("idle");
+    }, 5_000);
+    const endingBounceTimer = setTimeout(() => {
+      setPromoBouncePhase("ending");
+    }, 25_000);
     const hideTimer = setTimeout(() => {
       setPromoDismissed(true);
     }, 30_000);
-    return () => clearTimeout(hideTimer);
+    return () => {
+      clearTimeout(stopStartTimer);
+      clearTimeout(endingBounceTimer);
+      clearTimeout(hideTimer);
+    };
   }, [featuredPromo, selectedVideos.length, promoDismissed]);
 
   // Re-open floating pop-up every N minutes if admin configured a recurrence interval
@@ -435,31 +497,49 @@ export function CatalogSection({
         <div>
           <p className="font-heading inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#FF6228]">
             <Flame className="h-3.5 w-3.5" />
-            <span>Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis</span>
+            <span>
+              {catalogHeader?.promoPill ||
+                "Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis"}
+            </span>
           </p>
           <h2 className="font-heading mt-1.5 text-3xl font-bold uppercase leading-[1.08] tracking-tight text-[#121212] sm:text-5xl">
-            YANG SERU-SERU{" "}
-            <span className="font-normal italic text-[#757575]">
-              DI DIGITAL VAULT
-            </span>
+            {catalogHeader?.heading || "YANG SERU-SERU DI DIGITAL VAULT"}
           </h2>
           <p className="mt-2.5 max-w-2xl text-sm text-[#646463] sm:text-base">
-            Tonton teaser langsung sebelum beli. Gabungkan beberapa special show
-            sekaligus untuk potongan bundle otomatis di checkout.
+            {catalogHeader?.subtitle ||
+              "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout."}
           </p>
         </div>
 
         {/* Search + Sort Bar */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#757575]" />
+            <Search
+              className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors ${
+                searchQuery.trim() ? "text-[#FF6228]" : "text-[#757575]"
+              }`}
+            />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari komika atau event..."
-              className="w-full border border-[#CFCFCF] bg-[#FFFFFF] py-2.5 pl-9 pr-3 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none sm:w-56"
+              className={`w-full border bg-[#FFFFFF] py-2.5 pl-9 pr-8 text-xs text-[#121212] placeholder-[#9A9A9A] focus:outline-none sm:w-60 transition-all ${
+                searchQuery.trim()
+                  ? "border-[#FF6228] ring-2 ring-[#FF6228]/20"
+                  : "border-[#CFCFCF] focus:border-[#000000]"
+              }`}
             />
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Hapus pencarian"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#757575] hover:text-[#121212] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           <select
             value={sortBy}
@@ -556,6 +636,32 @@ export function CatalogSection({
         </div>
       )}
 
+      {searchQuery.trim() && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border border-[#FF6228]/50 bg-[#FFFFFF] px-4 py-2.5 text-xs shadow-sm">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full bg-[#FF6228] ${
+                isSearchingPulse ? "animate-ping" : ""
+              }`}
+            />
+            <span>
+              Hasil pencarian untuk{" "}
+              <strong className="font-heading uppercase text-[#121212]">
+                &ldquo;{searchQuery.trim()}&rdquo;
+              </strong>
+              : <strong>{filteredVideos.length}</strong> video ditemukan
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="font-heading font-bold uppercase text-[#FF6228] hover:underline cursor-pointer"
+          >
+            Hapus Pencarian ✕
+          </button>
+        </div>
+      )}
+
       {talentFilter && (
         <div className="mt-5 flex items-center justify-between border border-[#121212] bg-[#FFFFFF] px-4 py-2.5 text-xs">
           <span>
@@ -579,7 +685,33 @@ export function CatalogSection({
       )}
 
       {/* High-Converting Video Cards Grid */}
-      <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+      {filteredVideos.length === 0 ? (
+        <div className="mt-8 border border-[#DDDDDD] bg-[#FFFFFF] px-6 py-14 text-center">
+          <Search className="mx-auto h-7 w-7 text-[#9A9A9A]" />
+          <p className="font-heading mt-3 text-sm font-bold uppercase text-[#121212]">
+            Tidak ada tayangan yang cocok
+          </p>
+          <p className="mt-1 text-xs text-[#646463]">
+            Coba kata kunci lain atau reset filter yang sedang aktif.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setSelectedCategory("All");
+              setTalentFilter(null);
+            }}
+            className="font-heading mt-4 bg-[#000000] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#FF6228] cursor-pointer"
+          >
+            Tampilkan Semua Video
+          </button>
+        </div>
+      ) : (
+      <div
+        className={`mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3 transition-opacity duration-200 ${
+          isSearchingPulse ? "opacity-60" : "opacity-100"
+        }`}
+      >
         {filteredVideos.map((video, idx) => {
           const isOwned = ownedVideoIds.includes(video.id);
           const isSelected = cartIds.includes(video.id) && !isOwned;
@@ -740,8 +872,9 @@ export function CatalogSection({
           );
         })}
       </div>
+      )}
 
-      {/* Interactive Talent Spotlight Strip */}
+      {/* Interactive Talent Spotlight Strip (All 10 Talents, Compact Full Grid) */}
       <div className="mt-20 border-t border-[#DDDDDD] pt-14">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -766,7 +899,7 @@ export function CatalogSection({
           </a>
         </div>
 
-        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {HAHAHA_TALENTS.map((talent) => {
             const active =
               talentFilter === talent.filterKey && Boolean(talent.filterKey);
@@ -800,20 +933,32 @@ export function CatalogSection({
                     className="h-full w-full object-cover object-top grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
                   />
                 </div>
-                <div className="flex items-center justify-between bg-[#000000] px-3 py-2.5">
-                  <div>
-                    <p className="font-heading text-xs font-bold uppercase leading-tight text-[#FDFDFD]">
+                <div className="flex items-center justify-between gap-1.5 bg-[#000000] px-2.5 py-2">
+                  <div className="min-w-0">
+                    <p className="font-heading truncate text-[11px] font-bold uppercase leading-tight text-[#FDFDFD]">
                       {talent.name}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-[#9A9A9A] line-clamp-1">
+                    <p className="mt-0.5 text-[9px] text-[#9A9A9A] line-clamp-1">
                       {talent.role}
                     </p>
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#FF6228] transition group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3 w-3 shrink-0 text-[#FF6228] transition group-hover:translate-x-0.5" />
                 </div>
               </button>
             );
           })}
+
+          {(HAHAHA_TALENTS.length % 5 === 4 || HAHAHA_TALENTS.length % 2 === 1) && (
+            <div className="flex flex-col items-center justify-center border border-dashed border-[#333333] bg-[#0B0B0B] p-4 text-center text-[#FDFDFD]">
+              <Sparkles className="h-6 w-6 text-[#FF6228]" />
+              <p className="font-heading mt-2 text-xs font-bold uppercase tracking-[0.14em] text-white">
+                WHO&apos;S NEXT?
+              </p>
+              <p className="mt-1 text-[10px] text-[#9A9A9A]">
+                Talenta baru HAHAHA Corp segera hadir
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1008,6 +1153,54 @@ export function CatalogSection({
                   </p>
                   <p className="mt-0.5 truncate text-xs font-semibold text-white">
                     {liveContact.emailAddress}
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href={liveContact.instagramUrl || "https://www.instagram.com/hahaha_corp/"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#E1306C] hover:bg-[#26141C]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-8 w-8 items-center justify-center bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                      <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.65 1.45a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
+                    </svg>
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E1306C]" />
+                </div>
+                <div className="mt-3">
+                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
+                    Instagram Official
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                    @hahaha_corp
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href={liveContact.tiktokUrl || "https://www.tiktok.com/@hahaha_corp"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#00F2EA] hover:bg-[#112224]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-8 w-8 items-center justify-center bg-[#000000] border border-white/25 text-white">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.81a8.26 8.26 0 0 0 4.76 1.5v-3.4a4.85 4.85 0 0 1-1-.22Z" />
+                    </svg>
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#00F2EA]" />
+                </div>
+                <div className="mt-3">
+                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
+                    TikTok Official
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                    @hahaha_corp
                   </p>
                 </div>
               </a>
@@ -1260,9 +1453,15 @@ export function CatalogSection({
         </div>
       )}
 
-      {/* Floating Featured Release Toast (when cart is empty) */}
+      {/* Floating Featured Release Toast (when cart is empty; bounces first 5s & last 5s) */}
       {featuredPromo && selectedVideos.length === 0 && !promoDismissed && (
-        <div className="fixed bottom-5 right-5 z-30 hidden w-80 border border-white/15 bg-[#111111] p-3.5 text-[#FDFDFD] shadow-2xl sm:block">
+        <div
+          className={`fixed bottom-5 right-5 z-30 hidden w-80 border bg-[#111111] p-3.5 text-[#FDFDFD] shadow-2xl transition-colors sm:block ${
+            promoBouncePhase !== "idle"
+              ? "animate-promo-bounce border-[#FF6228]"
+              : "border-white/15"
+          }`}
+        >
           <div className="flex items-start gap-3">
             <img
               src={featuredPromo.thumbnailUrl}

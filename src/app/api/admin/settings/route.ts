@@ -20,6 +20,13 @@ const updateSchema = z.object({
     .email("Format email pengirim tidak valid"),
   otpWhatsappSenderName: z.string().trim().min(1, "Nama pengirim WA wajib diisi").max(80),
   otpWhatsappNumber: z.string().trim().min(6, "Nomor WA minimal 6 karakter").max(30),
+  heroVideoUrl: z.string().trim().max(500).nullable().optional(),
+  marqueeItems: z.string().trim().max(2000).nullable().optional(),
+  catalogPromoPill: z.string().trim().max(160).optional(),
+  catalogHeading: z.string().trim().max(160).optional(),
+  catalogSubtitle: z.string().trim().max(400).optional(),
+  instagramUrl: z.string().trim().max(300).optional(),
+  tiktokUrl: z.string().trim().max(300).optional(),
 });
 
 export async function GET() {
@@ -49,19 +56,28 @@ export async function PATCH(request: Request) {
     }
 
     const d = parsed.data;
+    const updatePayload: Record<string, unknown> = {
+      bgmEnabled: d.bgmEnabled,
+      bgmCaption: d.bgmCaption,
+      bgmTitle: d.bgmTitle,
+      bgmAudioUrl: d.bgmAudioUrl || null,
+      bgmLogoUrl: d.bgmLogoUrl || null,
+      otpEmailSenderName: d.otpEmailSenderName,
+      otpEmailSenderAddress: d.otpEmailSenderAddress,
+      otpWhatsappSenderName: d.otpWhatsappSenderName,
+      otpWhatsappNumber: d.otpWhatsappNumber,
+    };
+    if (d.heroVideoUrl !== undefined) updatePayload.heroVideoUrl = d.heroVideoUrl || null;
+    if (d.marqueeItems !== undefined) updatePayload.marqueeItems = d.marqueeItems || null;
+    if (d.catalogPromoPill) updatePayload.catalogPromoPill = d.catalogPromoPill;
+    if (d.catalogHeading) updatePayload.catalogHeading = d.catalogHeading;
+    if (d.catalogSubtitle) updatePayload.catalogSubtitle = d.catalogSubtitle;
+    if (d.instagramUrl) updatePayload.instagramUrl = d.instagramUrl;
+    if (d.tiktokUrl) updatePayload.tiktokUrl = d.tiktokUrl;
+
     const updated = await prisma.siteSettings.upsert({
       where: { id: "default" },
-      update: {
-        bgmEnabled: d.bgmEnabled,
-        bgmCaption: d.bgmCaption,
-        bgmTitle: d.bgmTitle,
-        bgmAudioUrl: d.bgmAudioUrl || null,
-        bgmLogoUrl: d.bgmLogoUrl || null,
-        otpEmailSenderName: d.otpEmailSenderName,
-        otpEmailSenderAddress: d.otpEmailSenderAddress,
-        otpWhatsappSenderName: d.otpWhatsappSenderName,
-        otpWhatsappNumber: d.otpWhatsappNumber,
-      },
+      update: updatePayload,
       create: {
         id: "default",
         bgmEnabled: d.bgmEnabled,
@@ -73,6 +89,13 @@ export async function PATCH(request: Request) {
         otpEmailSenderAddress: d.otpEmailSenderAddress,
         otpWhatsappSenderName: d.otpWhatsappSenderName,
         otpWhatsappNumber: d.otpWhatsappNumber,
+        heroVideoUrl: d.heroVideoUrl || null,
+        marqueeItems: d.marqueeItems || null,
+        ...(d.catalogPromoPill ? { catalogPromoPill: d.catalogPromoPill } : {}),
+        ...(d.catalogHeading ? { catalogHeading: d.catalogHeading } : {}),
+        ...(d.catalogSubtitle ? { catalogSubtitle: d.catalogSubtitle } : {}),
+        ...(d.instagramUrl ? { instagramUrl: d.instagramUrl } : {}),
+        ...(d.tiktokUrl ? { tiktokUrl: d.tiktokUrl } : {}),
       },
     });
 

@@ -5,8 +5,29 @@ import Link from "next/link";
 import { ChevronDown, Flame, Sparkles, Ticket } from "lucide-react";
 import { HahahaWordmark } from "./HahahaWordmark";
 
-export function InteractiveHero({ totalGb }: { totalGb: number }) {
+function extractYoutubeId(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const match = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  return match ? match[1] : null;
+}
+
+export function InteractiveHero({
+  totalGb,
+  heroVideoUrl,
+}: {
+  totalGb: number;
+  heroVideoUrl?: string | null;
+}) {
   const [scrollProgress, setScrollProgress] = useState(0);
+  const customTrimmed = heroVideoUrl?.trim() || "";
+  const customYoutubeId = extractYoutubeId(customTrimmed);
+  const isCustomDirectVideo = Boolean(customTrimmed && !customYoutubeId);
+  const youtubeId = customYoutubeId || "Hg1h6tGrCu4";
 
   // Smooth, Safari/mobile-safe scroll-driven progress (0 at top -> 1 after 1 viewport height)
   useEffect(() => {
@@ -49,12 +70,23 @@ export function InteractiveHero({ totalGb }: { totalGb: number }) {
         }}
         className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
       >
-        <iframe
-          src="https://www.youtube.com/embed/Hg1h6tGrCu4?autoplay=1&mute=1&loop=1&playlist=Hg1h6tGrCu4&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0"
-          title="HAHAHA Corp Official Showreel"
-          allow="autoplay; encrypted-media"
-          className="absolute left-1/2 top-1/2 h-[145%] w-[145%] min-h-full min-w-full -translate-x-1/2 -translate-y-1/2 scale-125 contrast-110 saturate-110"
-        />
+        {isCustomDirectVideo ? (
+          <video
+            src={customTrimmed}
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="absolute inset-0 h-full w-full object-cover contrast-110 saturate-110"
+          />
+        ) : (
+          <iframe
+            src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&mute=1&loop=1&playlist=${youtubeId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0`}
+            title="HAHAHA Corp Official Showreel"
+            allow="autoplay; encrypted-media"
+            className="absolute left-1/2 top-1/2 h-[145%] w-[145%] min-h-full min-w-full -translate-x-1/2 -translate-y-1/2 scale-125 contrast-110 saturate-110"
+          />
+        )}
 
         {/* Balanced cinema vignette: keeps video vivid & punchy while ensuring crisp white text contrast */}
         <div

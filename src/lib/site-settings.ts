@@ -13,6 +13,45 @@ export interface SiteSettingsData {
   maintenanceEnabled: boolean;
   maintenanceUntil: string | null;
   maintenanceMessage: string;
+  heroVideoUrl: string | null;
+  marqueeItems: string | null;
+  catalogPromoPill: string;
+  catalogHeading: string;
+  catalogSubtitle: string;
+  instagramUrl: string;
+  tiktokUrl: string;
+}
+
+export const DEFAULT_MARQUEE_ITEMS = [
+  "HAHAHA DIGITAL VAULT",
+  "STAND-UP COMEDY SPECIALS",
+  "ERNEST PRAKASA",
+  "ARIE KRITING",
+  "BOAH SARTIKA",
+  "PRISKA BARU SEGU",
+  "GE PAMUNGKAS",
+  "SOLEH SOLIHUN",
+  "OPEN MIC EKSKLUSIF",
+];
+
+export function parseMarqueeItems(raw?: string | null): string[] {
+  if (!raw || raw.trim() === "") return DEFAULT_MARQUEE_ITEMS;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const cleaned = parsed
+        .map((item) => String(item).trim())
+        .filter(Boolean);
+      if (cleaned.length > 0) return cleaned;
+    }
+  } catch {
+    // Fallback to newline / pipe / comma separated text
+  }
+  const lines = raw
+    .split(/\r?\n|\||,/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return lines.length > 0 ? lines : DEFAULT_MARQUEE_ITEMS;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -31,6 +70,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   maintenanceUntil: null,
   maintenanceMessage:
     "Kami sedang melakukan pemeliharaan server untuk pengalaman menonton yang lebih baik.",
+  heroVideoUrl: null,
+  marqueeItems: DEFAULT_MARQUEE_ITEMS.join("\n"),
+  catalogPromoPill: "Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis",
+  catalogHeading: "YANG SERU-SERU DI DIGITAL VAULT",
+  catalogSubtitle:
+    "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.",
+  instagramUrl: "https://www.instagram.com/hahaha_corp/",
+  tiktokUrl: "https://www.tiktok.com/@hahaha_corp",
 };
 
 export function isMaintenanceActive(
@@ -63,6 +110,13 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
         ? row.maintenanceUntil.toISOString()
         : null,
       maintenanceMessage: row.maintenanceMessage,
+      heroVideoUrl: row.heroVideoUrl,
+      marqueeItems: row.marqueeItems ?? DEFAULT_SITE_SETTINGS.marqueeItems,
+      catalogPromoPill: row.catalogPromoPill,
+      catalogHeading: row.catalogHeading,
+      catalogSubtitle: row.catalogSubtitle,
+      instagramUrl: row.instagramUrl,
+      tiktokUrl: row.tiktokUrl,
     };
   } catch {
     return DEFAULT_SITE_SETTINGS;

@@ -3053,7 +3053,7 @@ export function AdminDashboardClient({
                 : "Inbox Pesan",
             icon: MessageSquare,
           },
-          { key: "settings", label: "Kontak & OTP", icon: MessageSquare },
+          { key: "settings", label: "Homepage, Kontak & OTP", icon: MessageSquare },
           { key: "api", label: "Short URL & External API", icon: Code2 },
         ].map((item) => {
           const Icon = item.icon;
@@ -3085,19 +3085,44 @@ export function AdminDashboardClient({
       {tab === "overview" && (
         <div className="mt-6 space-y-8">
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("overviewOrders")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("overviewOrders");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                 Update Penjualan Terbaru ({data.orders.length})
               </h2>
-              <button
-                onClick={exportSalesCsv}
-                className="font-heading inline-flex items-center gap-1.5 bg-[#FDFDFD] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#060606] hover:bg-[#E5E5E5] cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Export CSV</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    exportSalesCsv();
+                  }}
+                  className="font-heading inline-flex items-center gap-1.5 bg-[#FDFDFD] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#060606] hover:bg-[#E5E5E5] cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.overviewOrders ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
 
+            {!minimizedPanels.overviewOrders && (
+              <>
             {data.orders.length === 0 ? (
               <p className="p-8 text-center text-sm text-[#757575]">
                 Belum ada transaksi tercatat. Coba checkout dengan akun member untuk melihat live update di sini.
@@ -3156,16 +3181,40 @@ export function AdminDashboardClient({
                 </table>
               </div>
             )}
+              </>
+            )}
           </div>
 
           {/* Anti-Piracy Audit Log */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="flex items-center gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
-              <ShieldCheck className="h-4 w-4 text-[#FF6228]" />
-              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-                Log Forensik Watermark (Stream &amp; Download)
-              </h2>
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("overviewWatermarkLogs")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("overviewWatermarkLogs");
+                }
+              }}
+              className="flex items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#FF6228]" />
+                <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                  Log Forensik Watermark (Stream &amp; Download)
+                </h2>
+              </div>
+              <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                {minimizedPanels.overviewWatermarkLogs ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                )}
+              </span>
             </div>
+            {!minimizedPanels.overviewWatermarkLogs && (
+              <>
             {data.playbackLogs.length === 0 ? (
               <p className="p-6 text-center text-xs text-[#757575]">
                 Belum ada aktivitas pemutaran atau download ber-watermark.
@@ -3210,12 +3259,9 @@ export function AdminDashboardClient({
                 </table>
               </div>
             )}
+              </>
+            )}
           </div>
-
-          <AdminSiteSettingsPanel
-            canEdit={can("promos:edit") || can("catalog:edit")}
-            section="promo"
-          />
         </div>
       )}
 
@@ -3607,12 +3653,26 @@ export function AdminDashboardClient({
 
           {/* Product List Table */}
           <div id="catalog-product-list" className="border border-[#EEEEEE] bg-[#FFFFFF] scroll-mt-24">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("catalogList")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("catalogList");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                   Daftar Produk Video ({data.videos.length})
                 </h2>
-                <div className="flex items-center gap-1 bg-black/40 p-1 text-[10px]">
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center gap-1 bg-black/40 p-1 text-[10px]"
+                >
                   {(
                     [
                       { key: "all", label: `Semua (${data.videos.length})` },
@@ -3641,20 +3701,32 @@ export function AdminDashboardClient({
                   ))}
                 </div>
               </div>
-              {!showAddForm && (
-                <button
-                  onClick={() => {
-                    resetVideoForm();
-                    setShowAddForm(true);
-                  }}
-                  className="font-heading inline-flex items-center gap-1 bg-[#FDFDFD] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#060606] hover:bg-[#E5E5E5] cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Tambah</span>
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {!showAddForm && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetVideoForm();
+                      setShowAddForm(true);
+                      setMinimizedPanels((prev) => ({ ...prev, videoForm: false }));
+                    }}
+                    className="font-heading inline-flex items-center gap-1 bg-[#FDFDFD] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#060606] hover:bg-[#E5E5E5] cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Tambah</span>
+                  </button>
+                )}
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.catalogList ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
 
+            {!minimizedPanels.catalogList && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#EEEEEE] bg-[#F5F5F5] font-heading uppercase tracking-wider text-[#646463]">
@@ -3809,6 +3881,7 @@ export function AdminDashboardClient({
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         </div>
       )}
@@ -4192,7 +4265,18 @@ export function AdminDashboardClient({
 
           {/* Active Label Rules Table (Drag-and-Drop Priority) */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("labelList")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("labelList");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <div>
                 <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                   Daftar Rule Label Otomatis ({data.labelRules.length})
@@ -4201,14 +4285,24 @@ export function AdminDashboardClient({
                   Tarik (drag &amp; drop) ke atas/bawah atau gunakan panah ↑↓ untuk mengatur prioritas (#1 paling tinggi).
                 </p>
               </div>
-              {reorderingRules && (
-                <span className="font-heading inline-flex items-center gap-1.5 bg-[#FF6228] px-2.5 py-1 text-[10px] font-bold uppercase text-white">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Menyimpan Urutan...
+              <div className="flex items-center gap-2">
+                {reorderingRules && (
+                  <span className="font-heading inline-flex items-center gap-1.5 bg-[#FF6228] px-2.5 py-1 text-[10px] font-bold uppercase text-white">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Menyimpan Urutan...
+                  </span>
+                )}
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.labelList ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
                 </span>
-              )}
+              </div>
             </div>
 
+            {!minimizedPanels.labelList && (
             <div className="divide-y divide-[#EEEEEE]">
               {data.labelRules.map((rule, ruleIdx) => {
                 const matchedIds = data.ruleMatches?.[rule.id] || [];
@@ -4393,25 +4487,47 @@ export function AdminDashboardClient({
                 );
               })}
             </div>
+            )}
           </div>
 
           {/* Live Catalog Evaluation Preview */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("labelPreview")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("labelPreview");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                 Preview Label Pemenang di Katalog Live
               </h2>
-              <span className="font-heading text-[11px] uppercase tracking-wider text-[#C4C4C4]">
-                Pop-Up Kanan Bawah:{" "}
-                <strong className="text-[#FF6228]">
-                  {data.popupMatch
-                    ? `${data.popupMatch.label} (${
-                        data.videos.find((v) => v.id === data.popupMatch?.videoId)?.title || "-"
-                      })`
-                    : "Nonaktif"}
-                </strong>
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-heading text-[11px] uppercase tracking-wider text-[#C4C4C4]">
+                  Pop-Up Kanan Bawah:{" "}
+                  <strong className="text-[#FF6228]">
+                    {data.popupMatch
+                      ? `${data.popupMatch.label} (${
+                          data.videos.find((v) => v.id === data.popupMatch?.videoId)?.title || "-"
+                        })`
+                      : "Nonaktif"}
+                  </strong>
+                </span>
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.labelPreview ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
+            {!minimizedPanels.labelPreview && (
             <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.videos
                 .filter((v) => v.isPublished)
@@ -4443,6 +4559,7 @@ export function AdminDashboardClient({
                   );
                 })}
             </div>
+            )}
           </div>
         </div>
       )}
@@ -4801,40 +4918,65 @@ export function AdminDashboardClient({
 
           {/* Active & Paused Promos Table */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("promoList")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("promoList");
+                }
+              }}
+              className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                 Daftar Promo Aktif &amp; Archived ({data.promos.length})
               </h2>
-              <div className="flex items-center gap-1 bg-black/40 p-1 text-[10px]">
-                {(
-                  [
-                    { key: "all", label: `Semua (${data.promos.length})` },
-                    {
-                      key: "active",
-                      label: `Aktif (${data.promos.filter((p) => p.isActive).length})`,
-                    },
-                    {
-                      key: "archived",
-                      label: `Archived (${data.promos.filter((p) => !p.isActive).length})`,
-                    },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setPromoFilter(f.key)}
-                    className={`font-heading px-2.5 py-1 font-bold uppercase tracking-wider transition cursor-pointer ${
-                      promoFilter === f.key
-                        ? "bg-[#FDFDFD] text-[#060606]"
-                        : "text-[#C4C4C4] hover:text-white"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+              <div className="flex items-center gap-2">
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center gap-1 bg-black/40 p-1 text-[10px]"
+                >
+                  {(
+                    [
+                      { key: "all", label: `Semua (${data.promos.length})` },
+                      {
+                        key: "active",
+                        label: `Aktif (${data.promos.filter((p) => p.isActive).length})`,
+                      },
+                      {
+                        key: "archived",
+                        label: `Archived (${data.promos.filter((p) => !p.isActive).length})`,
+                      },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setPromoFilter(f.key)}
+                      className={`font-heading px-2.5 py-1 font-bold uppercase tracking-wider transition cursor-pointer ${
+                        promoFilter === f.key
+                          ? "bg-[#FDFDFD] text-[#060606]"
+                          : "text-[#C4C4C4] hover:text-white"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.promoList ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
               </div>
             </div>
 
+            {!minimizedPanels.promoList && (
+              <>
             {data.promos.length === 0 ? (
               <p className="p-8 text-center text-xs text-[#757575]">
                 Belum ada promo dibuat.
@@ -5008,6 +5150,8 @@ export function AdminDashboardClient({
                   </tbody>
                 </table>
               </div>
+            )}
+              </>
             )}
           </div>
 
@@ -5223,12 +5367,31 @@ export function AdminDashboardClient({
 
           {/* Team Members Table */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("teamList")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("teamList");
+                }
+              }}
+              className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                 Daftar Akun Admin &amp; Kontrol Akses ({data.teamMembers?.length ?? 0})
               </h2>
+              <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                {minimizedPanels.teamList ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                )}
+              </span>
             </div>
 
+            {!minimizedPanels.teamList && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#EEEEEE] bg-[#F5F5F5] font-heading uppercase tracking-wider text-[#646463]">
@@ -5337,6 +5500,7 @@ export function AdminDashboardClient({
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         </div>
       )}
@@ -5359,24 +5523,46 @@ export function AdminDashboardClient({
         <div className="mt-6 space-y-6">
           {/* Short URLs & JSON Endpoints */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("apiShortUrls")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("apiShortUrls");
+                }
+              }}
+              className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <div className="flex items-center gap-2">
                 <Link2 className="h-4 w-4 text-[#FF6228]" />
                 <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                   Short URL Produk &amp; Feed API (Jual di IG / TikTok / Goers / Web Lain)
                 </h2>
               </div>
-              <a
-                href="/api/public/products"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-heading inline-flex items-center gap-1 text-[11px] font-bold uppercase text-[#C4C4C4] hover:text-white"
-              >
-                <span>Open Feed JSON</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <div className="flex items-center gap-2.5">
+                <a
+                  href="/api/public/products"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-heading inline-flex items-center gap-1 text-[11px] font-bold uppercase text-[#C4C4C4] hover:text-white"
+                >
+                  <span>Open Feed JSON</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                  {minimizedPanels.apiShortUrls ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
             </div>
 
+            {!minimizedPanels.apiShortUrls && (
             <div className="divide-y divide-[#EEEEEE]">
               {data.videos.map((v) => {
                 const code = v.shortCode || v.slug;
@@ -5423,15 +5609,35 @@ export function AdminDashboardClient({
                 );
               })}
             </div>
+            )}
           </div>
 
           {/* External Platform Fulfillment Webhook / API */}
           <div className="border border-[#EEEEEE] bg-[#FFFFFF]">
-            <div className="bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD]">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => togglePanel("apiExternalFulfillment")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  togglePanel("apiExternalFulfillment");
+                }
+              }}
+              className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+            >
               <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
                 External Platform Fulfillment API (Auto-Unlock Setelah Beli di Platform Lain)
               </h2>
+              <span className="inline-flex h-6 w-6 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+                {minimizedPanels.apiExternalFulfillment ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                )}
+              </span>
             </div>
+            {!minimizedPanels.apiExternalFulfillment && (
             <div className="space-y-4 p-6 text-xs text-[#4A4A4A]">
               <p>
                 Jika kamu menjual tiket/video di platform eksternal (misal{" "}
@@ -5473,6 +5679,7 @@ export function AdminDashboardClient({
   }'`}
               </pre>
             </div>
+            )}
           </div>
         </div>
       )}

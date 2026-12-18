@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Film,
   Loader2,
   Mail,
   Music2,
@@ -25,7 +26,26 @@ interface SiteSettingsForm {
   otpEmailSenderAddress: string;
   otpWhatsappSenderName: string;
   otpWhatsappNumber: string;
+  heroVideoUrl: string;
+  marqueeItems: string;
+  catalogPromoPill: string;
+  catalogHeading: string;
+  catalogSubtitle: string;
+  instagramUrl: string;
+  tiktokUrl: string;
 }
+
+const DEFAULT_MARQUEE_TEXT = [
+  "HAHAHA DIGITAL VAULT",
+  "STAND-UP COMEDY SPECIALS",
+  "ERNEST PRAKASA",
+  "ARIE KRITING",
+  "BOAH SARTIKA",
+  "PRISKA BARU SEGU",
+  "GE PAMUNGKAS",
+  "SOLEH SOLIHUN",
+  "OPEN MIC EKSKLUSIF",
+].join("\n");
 
 const DEFAULT_FORM: SiteSettingsForm = {
   bgmEnabled: false,
@@ -39,6 +59,14 @@ const DEFAULT_FORM: SiteSettingsForm = {
   otpEmailSenderAddress: "onboarding@resend.dev",
   otpWhatsappSenderName: "HAHAHA Corp Official WA",
   otpWhatsappNumber: "+62 812-3456-7890",
+  heroVideoUrl: "",
+  marqueeItems: DEFAULT_MARQUEE_TEXT,
+  catalogPromoPill: "Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis",
+  catalogHeading: "YANG SERU-SERU DI DIGITAL VAULT",
+  catalogSubtitle:
+    "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.",
+  instagramUrl: "https://www.instagram.com/hahaha_corp/",
+  tiktokUrl: "https://www.tiktok.com/@hahaha_corp",
 };
 
 export function AdminSiteSettingsPanel({
@@ -56,9 +84,11 @@ export function AdminSiteSettingsPanel({
   const [togglingBgm, setTogglingBgm] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingHero, setUploadingHero] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [minimizedPromo, setMinimizedPromo] = useState(false);
+  const [minimizedHomepage, setMinimizedHomepage] = useState(false);
   const [minimizedContact, setMinimizedContact] = useState(false);
 
   useEffect(() => {
@@ -82,6 +112,17 @@ export function AdminSiteSettingsPanel({
               DEFAULT_FORM.otpWhatsappSenderName,
             otpWhatsappNumber:
               d.settings.otpWhatsappNumber || DEFAULT_FORM.otpWhatsappNumber,
+            heroVideoUrl: d.settings.heroVideoUrl || "",
+            marqueeItems: d.settings.marqueeItems || DEFAULT_MARQUEE_TEXT,
+            catalogPromoPill:
+              d.settings.catalogPromoPill || DEFAULT_FORM.catalogPromoPill,
+            catalogHeading:
+              d.settings.catalogHeading || DEFAULT_FORM.catalogHeading,
+            catalogSubtitle:
+              d.settings.catalogSubtitle || DEFAULT_FORM.catalogSubtitle,
+            instagramUrl:
+              d.settings.instagramUrl || DEFAULT_FORM.instagramUrl,
+            tiktokUrl: d.settings.tiktokUrl || DEFAULT_FORM.tiktokUrl,
           });
         }
       })
@@ -128,6 +169,28 @@ export function AdminSiteSettingsPanel({
     } finally {
       if (kind === "audio") setUploadingAudio(false);
       else setUploadingLogo(false);
+    }
+  };
+
+  const handleUploadHeroVideo = async (file: File) => {
+    setError(null);
+    setSuccess(null);
+    setUploadingHero(true);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const blob = await upload(`hero-video/${Date.now()}-${safeName}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload",
+        multipart: file.size > 10 * 1024 * 1024,
+      });
+      setForm((prev) => ({ ...prev, heroVideoUrl: blob.url }));
+      setSuccess(
+        "Video Hero berhasil diupload! Klik Simpan di bawah untuk menerapkannya ke Homepage."
+      );
+    } catch (err) {
+      setError((err as Error).message || "Gagal upload video hero.");
+    } finally {
+      setUploadingHero(false);
     }
   };
 
@@ -199,6 +262,8 @@ export function AdminSiteSettingsPanel({
           ...form,
           bgmAudioUrl: form.bgmAudioUrl.trim() || null,
           bgmLogoUrl: form.bgmLogoUrl.trim() || null,
+          heroVideoUrl: form.heroVideoUrl.trim() || null,
+          marqueeItems: form.marqueeItems.trim() || null,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -483,7 +548,200 @@ export function AdminSiteSettingsPanel({
       </div>
       )}
 
-      {/* Card 2: OTP Sender Accounts (Email & WhatsApp) */}
+      {/* Card 2: Homepage CMS (Hero Video, Running Text & Catalog Captions) */}
+      {showContact && (
+      <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setMinimizedHomepage((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setMinimizedHomepage((prev) => !prev);
+            }
+          }}
+          className="flex items-center justify-between gap-2.5 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <Film className="h-4 w-4 text-[#FF6228]" />
+            <div>
+              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
+                Tampilan Homepage (Hero Video, Running Text &amp; Caption Katalog)
+              </h2>
+              <p className="text-[11px] text-[#B8B8B8]">
+                Custom background video hero, teks berjalan (marquee), dan caption header katalog di halaman depan.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
+            {minimizedHomepage ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronUp className="h-4 w-4" />
+            )}
+          </span>
+        </div>
+
+        {!minimizedHomepage && (
+        <div className="space-y-6 p-6">
+          {/* Hero Video Background */}
+          <div className="grid gap-5 border border-[#EEEEEE] bg-[#FAFAFA] p-4 lg:grid-cols-5">
+            <div className="space-y-3 lg:col-span-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Video Background Hero (YouTube URL / ID atau MP4/WebM)
+                </label>
+                {form.heroVideoUrl && (
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => setForm((p) => ({ ...p, heroVideoUrl: "" }))}
+                    className="font-heading text-[10px] font-bold uppercase text-red-700 hover:underline cursor-pointer"
+                  >
+                    Reset ke Default
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={form.heroVideoUrl}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, heroVideoUrl: e.target.value }))
+                }
+                placeholder="Kosongkan untuk showreel default, atau tempel link YouTube / URL MP4"
+                className="w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="font-heading inline-flex items-center gap-1.5 border border-[#121212] bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#121212] hover:bg-[#121212] hover:text-white transition cursor-pointer">
+                  {uploadingHero ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {uploadingHero ? "Mengupload Video..." : "Upload Video MP4 / WebM"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm"
+                    disabled={!canEdit || uploadingHero}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadHeroVideo(f);
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                <span className="text-[11px] text-[#646463]">
+                  Otomatis loop &amp; muted di Desktop &amp; Mobile.
+                </span>
+              </div>
+            </div>
+
+            <div className="border border-[#FF6228]/40 bg-[#111111] p-4 text-[#FDFDFD] lg:col-span-2">
+              <p className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
+                Rekomendasi Video Hero (Desktop &amp; Mobile)
+              </p>
+              <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-[#D4D4D4]">
+                <li>• <strong>Rasio:</strong> <span className="text-white">16:9 Landscape</span> (fokus subjek di tengah agar tetap pas saat ter-crop vertikal di layar HP).</li>
+                <li>• <strong>Resolusi:</strong> <span className="text-white">1920×1080 (Full HD)</span> atau 1280×720 — hindari 4K agar loading instan.</li>
+                <li>• <strong>Format &amp; FPS:</strong> <span className="text-white">MP4 (H.264) / WebM (VP9)</span>, 24–30 fps, tanpa audio (muted).</li>
+                <li>• <strong>Ukuran Ideal:</strong> <span className="text-[#FF6228] font-semibold">5 – 15 MB</span> untuk durasi loop 10–25 detik.</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Running Text & Catalog Captions */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Running Text Strip (Marquee — 1 Item per Baris)
+                </label>
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() =>
+                    setForm((p) => ({ ...p, marqueeItems: DEFAULT_MARQUEE_TEXT }))
+                  }
+                  className="font-heading text-[10px] font-bold uppercase text-[#FF6228] hover:underline cursor-pointer"
+                >
+                  Reset Default
+                </button>
+              </div>
+              <textarea
+                rows={7}
+                disabled={!canEdit}
+                value={form.marqueeItems}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, marqueeItems: e.target.value }))
+                }
+                placeholder={"HAHAHA DIGITAL VAULT\nSTAND-UP COMEDY SPECIALS\nERNEST PRAKASA"}
+                className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 font-mono text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-[#646463]">
+                Setiap baris otomatis dipisahkan titik oranye di strip hitam berjalan.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Caption Promo Kecil (Atas Judul Katalog)
+                </label>
+                <input
+                  type="text"
+                  maxLength={160}
+                  disabled={!canEdit}
+                  value={form.catalogPromoPill}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, catalogPromoPill: e.target.value }))
+                  }
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Judul Utama Katalog (Heading)
+                </label>
+                <input
+                  type="text"
+                  maxLength={160}
+                  disabled={!canEdit}
+                  value={form.catalogHeading}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, catalogHeading: e.target.value }))
+                  }
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs font-bold uppercase text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                  Subjudul / Deskripsi Katalog
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={400}
+                  disabled={!canEdit}
+                  value={form.catalogSubtitle}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, catalogSubtitle: e.target.value }))
+                  }
+                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        )}
+      </div>
+      )}
+
+      {/* Card 3: OTP Sender Accounts (Email, WhatsApp & Social Media) */}
       {showContact && (
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div
@@ -635,6 +893,39 @@ export function AdminSiteSettingsPanel({
 
             <div className="border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
               Nomor ini tampil sebagai nomor pengirim resmi saat fase Go-Live (Gateway WA Business / SMS API diaktifkan).
+            </div>
+
+            <div className="grid gap-3 border-t border-[#EEEEEE] pt-3 sm:grid-cols-2">
+              <div>
+                <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                  Instagram Official URL
+                </label>
+                <input
+                  type="url"
+                  disabled={!canEdit}
+                  value={form.instagramUrl}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, instagramUrl: e.target.value }))
+                  }
+                  placeholder="https://www.instagram.com/hahaha_corp/"
+                  className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="font-heading block text-[11px] font-bold uppercase tracking-wider text-[#121212]">
+                  TikTok Official URL
+                </label>
+                <input
+                  type="url"
+                  disabled={!canEdit}
+                  value={form.tiktokUrl}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, tiktokUrl: e.target.value }))
+                  }
+                  placeholder="https://www.tiktok.com/@hahaha_corp"
+                  className="mt-1 w-full border border-[#CFCFCF] bg-white px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
+                />
+              </div>
             </div>
           </div>
         </div>
