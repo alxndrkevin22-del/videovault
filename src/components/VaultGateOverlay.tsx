@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Loader2, Lock, RefreshCw, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
+import { Loader2, Lock, Music2, RefreshCw, ShieldCheck, X } from "lucide-react";
 
 export interface InitialMaintenanceState {
   maintenanceEnabled: boolean;
@@ -16,6 +16,14 @@ type SplashPhase = "logo" | "reveal" | "spinning" | "unlocked" | "opening" | "do
 let hasPlayedVaultSplash = false;
 const LOGO_URL = "https://hahahacorp.com/wp-content/uploads/2024/03/Logo-3-1.png";
 const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
+const VAULT_LEAKING_NOTES = [
+  { glyph: "♪", side: "left", top: "26%", delay: "0s", duration: "5.0s", accent: true },
+  { glyph: "♫", side: "right", top: "22%", delay: "0.9s", duration: "5.4s", accent: false },
+  { glyph: "♬", side: "left", top: "54%", delay: "1.8s", duration: "5.6s", accent: false },
+  { glyph: "♪", side: "right", top: "58%", delay: "2.6s", duration: "4.9s", accent: true },
+  { glyph: "♩", side: "left", top: "40%", delay: "3.4s", duration: "5.3s", accent: true },
+  { glyph: "♫", side: "right", top: "38%", delay: "4.1s", duration: "5.1s", accent: false },
+] as const;
 
 function formatCountdownParts(remainingMs: number) {
   const totalSec = Math.max(0, Math.floor(remainingMs / 1000));
@@ -429,24 +437,6 @@ export function VaultGateOverlay({
         </div>
 
         <div className="relative z-10 flex flex-col items-center gap-4 pt-1">
-          {bgmEnabled && (
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent("hahaha:bgm-toggle"))}
-              aria-label={bgmPlaying ? "Mute background music" : "Unmute background music"}
-              title={bgmPlaying ? "Mute Lagu" : "Unmute Lagu"}
-              className="fixed bottom-5 right-5 z-[110] inline-flex items-center gap-2 border border-white/25 bg-[#111111]/90 px-3 py-2 text-[#FDFDFD] opacity-50 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-sm transition-all duration-300 hover:border-[#FF6228] hover:opacity-100 cursor-pointer"
-            >
-              {bgmPlaying ? (
-                <Volume2 className="h-4 w-4 text-[#FF6228]" />
-              ) : (
-                <VolumeX className="h-4 w-4 text-white/75" />
-              )}
-              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em]">
-                {bgmPlaying ? "Mute" : "Unmute"}
-              </span>
-            </button>
-          )}
           <div className="inline-flex items-center gap-2 border border-red-500/35 bg-red-500/10 px-3.5 py-1.5 backdrop-blur-sm">
             <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
             <span className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-red-200 sm:text-[11px]">
@@ -469,7 +459,58 @@ export function VaultGateOverlay({
         </div>
 
         <div className="relative z-10 my-4 flex w-full max-w-lg flex-col items-center text-center">
-          <VaultWheelGraphic status="locked" />
+          <div className="relative flex items-center justify-center">
+            <VaultWheelGraphic status="locked" />
+
+            {bgmEnabled && bgmPlaying && (
+              <div className="pointer-events-none absolute inset-0 overflow-visible">
+                {VAULT_LEAKING_NOTES.map((note, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent("hahaha:bgm-toggle"))
+                    }
+                    aria-label="Klik note untuk mute musik"
+                    title="Klik note untuk mute lagu"
+                    style={{
+                      top: note.top,
+                      animationDelay: note.delay,
+                      animationDuration: note.duration,
+                    }}
+                    className={`pointer-events-auto absolute z-20 select-none p-2 text-lg font-bold leading-none transition-transform duration-200 hover:scale-125 hover:text-[#FFD200] hover:[animation-play-state:paused] cursor-pointer sm:text-xl ${
+                      note.side === "left"
+                        ? "-left-3 animate-vault-note-left"
+                        : "-right-3 animate-vault-note-right"
+                    } ${
+                      note.accent
+                        ? "text-[#FF6228] drop-shadow-[0_0_8px_rgba(255,98,40,0.65)]"
+                        : "text-white/90 drop-shadow-[0_0_6px_rgba(255,255,255,0.45)]"
+                    }`}
+                  >
+                    {note.glyph}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {bgmEnabled && !bgmPlaying && (
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent("hahaha:bgm-toggle"))
+                }
+                aria-label="Nyalakan musik latar"
+                title="Musik dimute — klik untuk nyalakan lagi"
+                className="group absolute -right-12 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white/75 opacity-50 backdrop-blur-sm transition-all duration-300 hover:border-[#FF6228] hover:text-[#FF6228] hover:opacity-100 cursor-pointer"
+              >
+                <span className="relative flex items-center justify-center">
+                  <Music2 className="h-4 w-4" />
+                  <span className="pointer-events-none absolute h-[1.5px] w-5 rotate-45 bg-current" />
+                </span>
+              </button>
+            )}
+          </div>
 
           <div className="animate-vault-text-reveal mt-5 flex items-center gap-2 text-red-400">
             <Lock className="h-3.5 w-3.5" />
