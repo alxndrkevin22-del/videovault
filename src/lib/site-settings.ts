@@ -1,5 +1,68 @@
 import { prisma } from "./prisma";
 
+export interface TextStyleConfig {
+  font?: "heading" | "body" | "serif" | "mono";
+  size?: "sm" | "md" | "lg" | "xl";
+  bold?: boolean;
+  italic?: boolean;
+  color?: string;
+}
+
+export interface HomepageStylesConfig {
+  promoPill: TextStyleConfig;
+  headingMain: TextStyleConfig;
+  headingAccentText: string;
+  headingAccent: TextStyleConfig;
+  subtitle: TextStyleConfig;
+  marquee: TextStyleConfig;
+}
+
+export const DEFAULT_HOMEPAGE_STYLES: HomepageStylesConfig = {
+  promoPill: { font: "heading", size: "sm", bold: true, italic: false, color: "#FF6228" },
+  headingMain: { font: "heading", size: "lg", bold: true, italic: false, color: "#121212" },
+  headingAccentText: "DI DIGITAL VAULT",
+  headingAccent: { font: "heading", size: "lg", bold: false, italic: true, color: "#757575" },
+  subtitle: { font: "body", size: "md", bold: false, italic: false, color: "#646463" },
+  marquee: { font: "heading", size: "sm", bold: true, italic: false, color: "#FDFDFD" },
+};
+
+export function getFontClass(font?: TextStyleConfig["font"]): string {
+  switch (font) {
+    case "body":
+      return "font-sans";
+    case "serif":
+      return "font-serif";
+    case "mono":
+      return "font-mono";
+    case "heading":
+    default:
+      return "font-heading";
+  }
+}
+
+export function parseHomepageStyles(raw?: string | null): HomepageStylesConfig {
+  if (!raw || raw.trim() === "") return DEFAULT_HOMEPAGE_STYLES;
+  try {
+    const parsed = JSON.parse(raw) as Partial<HomepageStylesConfig>;
+    return {
+      promoPill: { ...DEFAULT_HOMEPAGE_STYLES.promoPill, ...(parsed.promoPill || {}) },
+      headingMain: { ...DEFAULT_HOMEPAGE_STYLES.headingMain, ...(parsed.headingMain || {}) },
+      headingAccentText:
+        typeof parsed.headingAccentText === "string"
+          ? parsed.headingAccentText
+          : DEFAULT_HOMEPAGE_STYLES.headingAccentText,
+      headingAccent: {
+        ...DEFAULT_HOMEPAGE_STYLES.headingAccent,
+        ...(parsed.headingAccent || {}),
+      },
+      subtitle: { ...DEFAULT_HOMEPAGE_STYLES.subtitle, ...(parsed.subtitle || {}) },
+      marquee: { ...DEFAULT_HOMEPAGE_STYLES.marquee, ...(parsed.marquee || {}) },
+    };
+  } catch {
+    return DEFAULT_HOMEPAGE_STYLES;
+  }
+}
+
 export interface SiteSettingsData {
   bgmEnabled: boolean;
   bgmCaption: string;
@@ -20,6 +83,7 @@ export interface SiteSettingsData {
   catalogSubtitle: string;
   instagramUrl: string;
   tiktokUrl: string;
+  homepageStyles: string | null;
 }
 
 export const DEFAULT_MARQUEE_ITEMS = [
@@ -73,11 +137,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   heroVideoUrl: null,
   marqueeItems: DEFAULT_MARQUEE_ITEMS.join("\n"),
   catalogPromoPill: "Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis",
-  catalogHeading: "YANG SERU-SERU DI DIGITAL VAULT",
+  catalogHeading: "YANG SERU-SERU",
   catalogSubtitle:
     "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.",
   instagramUrl: "https://www.instagram.com/hahaha_corp/",
   tiktokUrl: "https://www.tiktok.com/@hahaha_corp",
+  homepageStyles: null,
 };
 
 export function isMaintenanceActive(
@@ -117,6 +182,7 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
       catalogSubtitle: row.catalogSubtitle,
       instagramUrl: row.instagramUrl,
       tiktokUrl: row.tiktokUrl,
+      homepageStyles: row.homepageStyles ?? null,
     };
   } catch {
     return DEFAULT_SITE_SETTINGS;

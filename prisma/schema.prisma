@@ -188,6 +188,7 @@ model SiteSettings {
   catalogSubtitle         String    @default("Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.")
   instagramUrl            String    @default("https://www.instagram.com/hahaha_corp/")
   tiktokUrl               String    @default("https://www.tiktok.com/@hahaha_corp")
+  homepageStyles          String?
   updatedAt               DateTime  @updatedAt
 }
 

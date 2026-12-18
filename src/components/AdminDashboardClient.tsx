@@ -1554,54 +1554,63 @@ export function AdminDashboardClient({
           </p>
         </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            setActiveKpiPanel((p) => (p === "storage" ? "none" : "storage"))
-          }
-          className={`border bg-[#FFFFFF] p-5 text-left transition hover:border-[#000000] cursor-pointer ${
-            activeKpiPanel === "storage"
-              ? "border-[#000000] ring-1 ring-[#000000]"
-              : "border-[#EEEEEE]"
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#757575]">
-            <span className="font-heading text-[11px] font-bold uppercase tracking-wider">
-              Vault Storage (Live)
-            </span>
-            <HardDrive className="h-4 w-4 text-[#121212]" />
-          </div>
-          <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
-            {(data.storage?.uploadedVideoMb ?? 0) < 1024
-              ? `${data.storage?.uploadedVideoMb ?? 0} MB`
-              : `${data.storage?.uploadedVideoGb ?? 0} GB`}{" "}
-            <span className="text-sm font-normal text-[#757575]">
-              / {data.storage?.vaultCapacityGb ?? 520} GB
-            </span>
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden bg-[#EEEEEE]">
-            <div
-              className="h-full bg-[#FF6228]"
-              style={{
-                width: `${Math.min(
-                  100,
-                  Math.max(
-                    (data.storage?.uploadedVideoMb ?? 0) > 0 ? 2 : 0,
-                    Math.round(
-                      ((data.storage?.uploadedVideoGb ?? 0) /
-                        (data.storage?.vaultCapacityGb ?? 520)) *
-                        100
-                    )
-                  )
-                )}%`,
-              }}
-            />
-          </div>
-          <p className="mt-1 text-[11px] text-[#757575]">
-            {data.storage?.uploadedVideoCount ?? 0} video terupload · DB:{" "}
-            {data.storage?.dbSizeMb ?? "-"} / {data.storage?.dbCapacityMb ?? 512} MB
-          </p>
-        </button>
+        {(() => {
+          const blobCapMb = data.storage?.blobCapacityMb ?? 1000;
+          const dbCapMb = data.storage?.dbCapacityMb ?? 512;
+          const totalCapMb = blobCapMb + dbCapMb;
+          const totalUsedMb = Number(
+            (
+              (data.storage?.uploadedTotalMb ?? 0) +
+              (data.storage?.dbSizeMb ?? 0)
+            ).toFixed(2)
+          );
+          const usedPct = Math.min(
+            100,
+            Math.max(
+              totalUsedMb > 0 ? 2 : 0,
+              Math.round((totalUsedMb / totalCapMb) * 100)
+            )
+          );
+
+          return (
+            <button
+              type="button"
+              onClick={() =>
+                setActiveKpiPanel((p) => (p === "storage" ? "none" : "storage"))
+              }
+              className={`border bg-[#FFFFFF] p-5 text-left transition hover:border-[#000000] cursor-pointer ${
+                activeKpiPanel === "storage"
+                  ? "border-[#000000] ring-1 ring-[#000000]"
+                  : "border-[#EEEEEE]"
+              }`}
+            >
+              <div className="flex items-center justify-between text-[#757575]">
+                <span className="font-heading text-[11px] font-bold uppercase tracking-wider">
+                  Vault Storage (Live)
+                </span>
+                <HardDrive className="h-4 w-4 text-[#121212]" />
+              </div>
+              <p className="font-heading mt-2 text-2xl font-bold text-[#000000]">
+                {totalUsedMb >= 1024
+                  ? `${(totalUsedMb / 1024).toFixed(2)} GB`
+                  : `${totalUsedMb} MB`}{" "}
+                <span className="text-sm font-normal text-[#757575]">
+                  / {(totalCapMb / 1024).toFixed(2)} GB
+                </span>
+              </p>
+              <div className="mt-2 h-1.5 w-full overflow-hidden bg-[#EEEEEE]">
+                <div
+                  className="h-full bg-[#FF6228]"
+                  style={{ width: `${usedPct}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-[#757575]">
+                {data.stats.totalVideos} produk ({data.storage?.uploadedVideoCount ?? 0} master) · DB:{" "}
+                {data.storage?.dbSizeMb ?? "-"} / {dbCapMb} MB
+              </p>
+            </button>
+          );
+        })()}
 
         <button
           type="button"

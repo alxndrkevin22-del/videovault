@@ -15,6 +15,118 @@ import {
   Save,
   Upload,
 } from "lucide-react";
+import {
+  DEFAULT_HOMEPAGE_STYLES,
+  getFontClass,
+  parseHomepageStyles,
+  type HomepageStylesConfig,
+  type TextStyleConfig,
+} from "@/lib/site-settings";
+
+function StyleToolbar({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: TextStyleConfig;
+  onChange: (next: TextStyleConfig) => void;
+  disabled: boolean;
+}) {
+  const swatches = ["#121212", "#757575", "#FF6228", "#FDFDFD"];
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-1.5 text-[10px]">
+      <select
+        disabled={disabled}
+        value={value.font || "heading"}
+        onChange={(e) =>
+          onChange({
+            ...value,
+            font: e.target.value as TextStyleConfig["font"],
+          })
+        }
+        aria-label="Font family"
+        className="border border-[#CFCFCF] bg-white px-1.5 py-1 text-[10px] font-semibold text-[#121212] focus:outline-none"
+      >
+        <option value="heading">Heading</option>
+        <option value="body">Body</option>
+        <option value="serif">Serif</option>
+        <option value="mono">Mono</option>
+      </select>
+
+      <select
+        disabled={disabled}
+        value={value.size || "md"}
+        onChange={(e) =>
+          onChange({
+            ...value,
+            size: e.target.value as TextStyleConfig["size"],
+          })
+        }
+        aria-label="Font size"
+        className="border border-[#CFCFCF] bg-white px-1.5 py-1 text-[10px] font-semibold text-[#121212] focus:outline-none"
+      >
+        <option value="sm">SM</option>
+        <option value="md">MD</option>
+        <option value="lg">LG</option>
+        <option value="xl">XL</option>
+      </select>
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange({ ...value, bold: !value.bold })}
+        className={`border px-2 py-1 font-bold cursor-pointer ${
+          value.bold
+            ? "border-[#000000] bg-[#000000] text-white"
+            : "border-[#CFCFCF] bg-white text-[#121212]"
+        }`}
+        title="Bold"
+      >
+        B
+      </button>
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange({ ...value, italic: !value.italic })}
+        className={`border px-2 py-1 italic cursor-pointer ${
+          value.italic
+            ? "border-[#000000] bg-[#000000] text-white"
+            : "border-[#CFCFCF] bg-white text-[#121212]"
+        }`}
+        title="Italic"
+      >
+        I
+      </button>
+
+      <div className="flex items-center gap-1 pl-1">
+        <input
+          type="color"
+          disabled={disabled}
+          value={value.color || "#121212"}
+          onChange={(e) => onChange({ ...value, color: e.target.value })}
+          title="Pilih warna kustom"
+          className="h-5 w-5 cursor-pointer border border-[#CFCFCF] bg-white p-0"
+        />
+        {swatches.map((hex) => (
+          <button
+            key={hex}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange({ ...value, color: hex })}
+            title={hex}
+            style={{ backgroundColor: hex }}
+            className={`h-4 w-4 border cursor-pointer ${
+              (value.color || "").toUpperCase() === hex
+                ? "border-[#FF6228] ring-1 ring-[#FF6228]"
+                : "border-[#CCCCCC]"
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface SiteSettingsForm {
   bgmEnabled: boolean;
@@ -62,7 +174,7 @@ const DEFAULT_FORM: SiteSettingsForm = {
   heroVideoUrl: "",
   marqueeItems: DEFAULT_MARQUEE_TEXT,
   catalogPromoPill: "Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis",
-  catalogHeading: "YANG SERU-SERU DI DIGITAL VAULT",
+  catalogHeading: "YANG SERU-SERU",
   catalogSubtitle:
     "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout.",
   instagramUrl: "https://www.instagram.com/hahaha_corp/",
@@ -90,12 +202,18 @@ export function AdminSiteSettingsPanel({
   const [minimizedPromo, setMinimizedPromo] = useState(false);
   const [minimizedHomepage, setMinimizedHomepage] = useState(false);
   const [minimizedContact, setMinimizedContact] = useState(false);
+  const [styles, setStyles] = useState<HomepageStylesConfig>(DEFAULT_HOMEPAGE_STYLES);
 
   useEffect(() => {
     fetch("/api/admin/settings", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.settings) {
+          const parsedStyles = parseHomepageStyles(d.settings.homepageStyles);
+          const isLegacyHeading =
+            !d.settings.homepageStyles &&
+            d.settings.catalogHeading === "YANG SERU-SERU DI DIGITAL VAULT";
+          setStyles(parsedStyles);
           setForm({
             bgmEnabled: Boolean(d.settings.bgmEnabled),
             bgmCaption: d.settings.bgmCaption || DEFAULT_FORM.bgmCaption,
@@ -116,8 +234,9 @@ export function AdminSiteSettingsPanel({
             marqueeItems: d.settings.marqueeItems || DEFAULT_MARQUEE_TEXT,
             catalogPromoPill:
               d.settings.catalogPromoPill || DEFAULT_FORM.catalogPromoPill,
-            catalogHeading:
-              d.settings.catalogHeading || DEFAULT_FORM.catalogHeading,
+            catalogHeading: isLegacyHeading
+              ? "YANG SERU-SERU"
+              : d.settings.catalogHeading || DEFAULT_FORM.catalogHeading,
             catalogSubtitle:
               d.settings.catalogSubtitle || DEFAULT_FORM.catalogSubtitle,
             instagramUrl:
@@ -264,6 +383,7 @@ export function AdminSiteSettingsPanel({
           bgmLogoUrl: form.bgmLogoUrl.trim() || null,
           heroVideoUrl: form.heroVideoUrl.trim() || null,
           marqueeItems: form.marqueeItems.trim() || null,
+          homepageStyles: JSON.stringify(styles),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -681,7 +801,12 @@ export function AdminSiteSettingsPanel({
                 placeholder={"HAHAHA DIGITAL VAULT\nSTAND-UP COMEDY SPECIALS\nERNEST PRAKASA"}
                 className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 font-mono text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
               />
-              <p className="mt-1 text-[11px] text-[#646463]">
+              <StyleToolbar
+                disabled={!canEdit}
+                value={styles.marquee}
+                onChange={(next) => setStyles((s) => ({ ...s, marquee: next }))}
+              />
+              <p className="mt-1.5 text-[11px] text-[#646463]">
                 Setiap baris otomatis dipisahkan titik oranye di strip hitam berjalan.
               </p>
             </div>
@@ -701,22 +826,63 @@ export function AdminSiteSettingsPanel({
                   }
                   className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
                 />
+                <StyleToolbar
+                  disabled={!canEdit}
+                  value={styles.promoPill}
+                  onChange={(next) => setStyles((s) => ({ ...s, promoPill: next }))}
+                />
               </div>
 
-              <div>
-                <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
-                  Judul Utama Katalog (Heading)
-                </label>
-                <input
-                  type="text"
-                  maxLength={160}
-                  disabled={!canEdit}
-                  value={form.catalogHeading}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, catalogHeading: e.target.value }))
-                  }
-                  className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs font-bold uppercase text-[#121212] focus:border-[#000000] focus:outline-none"
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                    Judul Katalog (Teks Utama)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    disabled={!canEdit}
+                    value={form.catalogHeading}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, catalogHeading: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs font-bold uppercase text-[#121212] focus:border-[#000000] focus:outline-none"
+                  />
+                  <StyleToolbar
+                    disabled={!canEdit}
+                    value={styles.headingMain}
+                    onChange={(next) =>
+                      setStyles((s) => ({ ...s, headingMain: next }))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                    Judul Katalog (Teks Aksen)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    disabled={!canEdit}
+                    value={styles.headingAccentText}
+                    onChange={(e) =>
+                      setStyles((s) => ({
+                        ...s,
+                        headingAccentText: e.target.value,
+                      }))
+                    }
+                    placeholder="DI DIGITAL VAULT"
+                    className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs italic uppercase text-[#646463] focus:border-[#000000] focus:outline-none"
+                  />
+                  <StyleToolbar
+                    disabled={!canEdit}
+                    value={styles.headingAccent}
+                    onChange={(next) =>
+                      setStyles((s) => ({ ...s, headingAccent: next }))
+                    }
+                  />
+                </div>
               </div>
 
               <div>
@@ -724,7 +890,7 @@ export function AdminSiteSettingsPanel({
                   Subjudul / Deskripsi Katalog
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   maxLength={400}
                   disabled={!canEdit}
                   value={form.catalogSubtitle}
@@ -733,6 +899,70 @@ export function AdminSiteSettingsPanel({
                   }
                   className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
                 />
+                <StyleToolbar
+                  disabled={!canEdit}
+                  value={styles.subtitle}
+                  onChange={(next) => setStyles((s) => ({ ...s, subtitle: next }))}
+                />
+              </div>
+
+              {/* Live Typography Preview */}
+              <div className="border border-[#DDDDDD] bg-[#F5F5F5] p-3.5">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="font-heading text-[9px] font-bold uppercase tracking-wider text-[#757575]">
+                    Live Preview Header Katalog
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => {
+                      setStyles(DEFAULT_HOMEPAGE_STYLES);
+                      setForm((p) => ({
+                        ...p,
+                        catalogPromoPill: DEFAULT_FORM.catalogPromoPill,
+                        catalogHeading: DEFAULT_FORM.catalogHeading,
+                        catalogSubtitle: DEFAULT_FORM.catalogSubtitle,
+                      }));
+                    }}
+                    className="font-heading text-[9px] font-bold uppercase text-[#FF6228] hover:underline cursor-pointer"
+                  >
+                    Reset Style Awal
+                  </button>
+                </div>
+                <p
+                  style={{ color: styles.promoPill.color }}
+                  className={`${getFontClass(styles.promoPill.font)} text-[11px] uppercase tracking-[0.14em] ${
+                    styles.promoPill.bold !== false ? "font-bold" : "font-normal"
+                  } ${styles.promoPill.italic ? "italic" : ""}`}
+                >
+                  {form.catalogPromoPill}
+                </p>
+                <p className="mt-1 text-xl uppercase leading-tight">
+                  <span
+                    style={{ color: styles.headingMain.color }}
+                    className={`${getFontClass(styles.headingMain.font)} ${
+                      styles.headingMain.bold !== false ? "font-bold" : "font-normal"
+                    } ${styles.headingMain.italic ? "italic" : ""}`}
+                  >
+                    {form.catalogHeading}
+                  </span>{" "}
+                  <span
+                    style={{ color: styles.headingAccent.color }}
+                    className={`${getFontClass(styles.headingAccent.font)} ${
+                      styles.headingAccent.bold ? "font-bold" : "font-normal"
+                    } ${styles.headingAccent.italic !== false ? "italic" : ""}`}
+                  >
+                    {styles.headingAccentText}
+                  </span>
+                </p>
+                <p
+                  style={{ color: styles.subtitle.color }}
+                  className={`${getFontClass(styles.subtitle.font)} mt-1 text-xs ${
+                    styles.subtitle.bold ? "font-bold" : "font-normal"
+                  } ${styles.subtitle.italic ? "italic" : ""}`}
+                >
+                  {form.catalogSubtitle}
+                </p>
               </div>
             </div>
           </div>

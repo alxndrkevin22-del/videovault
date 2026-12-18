@@ -30,6 +30,11 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import {
+  DEFAULT_HOMEPAGE_STYLES,
+  getFontClass,
+  type HomepageStylesConfig,
+} from "@/lib/site-settings";
 import { useApp } from "./AppContext";
 import {
   calculateBundlePricing,
@@ -143,7 +148,9 @@ export interface ContactSettingsProps {
 export interface CatalogHeaderProps {
   promoPill?: string;
   heading?: string;
+  headingAccent?: string;
   subtitle?: string;
+  styles?: HomepageStylesConfig;
 }
 
 function toWaDigits(raw: string): string {
@@ -507,19 +514,79 @@ export function CatalogSection({
   return (
     <section id="catalog" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
       {/* Editorial Section Header */}
+      {(() => {
+        const st = catalogHeader?.styles ?? DEFAULT_HOMEPAGE_STYLES;
+        const promoSize =
+          st.promoPill.size === "md"
+            ? "text-sm"
+            : st.promoPill.size === "lg"
+            ? "text-base"
+            : st.promoPill.size === "xl"
+            ? "text-lg"
+            : "text-xs";
+        const headingSize =
+          st.headingMain.size === "sm"
+            ? "text-2xl sm:text-3xl"
+            : st.headingMain.size === "md"
+            ? "text-2xl sm:text-4xl"
+            : st.headingMain.size === "xl"
+            ? "text-4xl sm:text-6xl"
+            : "text-3xl sm:text-5xl";
+        const subSize =
+          st.subtitle.size === "sm"
+            ? "text-xs sm:text-sm"
+            : st.subtitle.size === "lg"
+            ? "text-base sm:text-lg"
+            : st.subtitle.size === "xl"
+            ? "text-lg sm:text-xl"
+            : "text-sm sm:text-base";
+
+        return (
       <div className="flex flex-col gap-5 border-b border-[#DDDDDD] pb-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="font-heading inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#FF6228]">
-            <Flame className="h-3.5 w-3.5" />
+          <p
+            style={{ color: st.promoPill.color || "#FF6228" }}
+            className={`${getFontClass(st.promoPill.font)} ${promoSize} inline-flex items-center gap-1.5 uppercase tracking-[0.16em] ${
+              st.promoPill.bold !== false ? "font-bold" : "font-normal"
+            } ${st.promoPill.italic ? "italic" : ""}`}
+          >
+            <Flame className="h-3.5 w-3.5 shrink-0" />
             <span>
               {catalogHeader?.promoPill ||
                 "Beli 2 Hemat 10% · Beli 3+ Hemat 20% Otomatis"}
             </span>
           </p>
-          <h2 className="font-heading mt-1.5 text-3xl font-bold uppercase leading-[1.08] tracking-tight text-[#121212] sm:text-5xl">
-            {catalogHeader?.heading || "YANG SERU-SERU DI DIGITAL VAULT"}
+          <h2
+            className={`${getFontClass(st.headingMain.font)} ${headingSize} mt-1.5 uppercase leading-[1.08] tracking-tight`}
+          >
+            <span
+              style={{ color: st.headingMain.color || "#121212" }}
+              className={`${
+                st.headingMain.bold !== false ? "font-bold" : "font-normal"
+              } ${st.headingMain.italic ? "italic" : ""}`}
+            >
+              {catalogHeader?.heading || "YANG SERU-SERU"}
+            </span>
+            {(catalogHeader?.headingAccent ?? st.headingAccentText) ? (
+              <>
+                {" "}
+                <span
+                  style={{ color: st.headingAccent.color || "#757575" }}
+                  className={`${getFontClass(st.headingAccent.font)} ${
+                    st.headingAccent.bold ? "font-bold" : "font-normal"
+                  } ${st.headingAccent.italic !== false ? "italic" : ""}`}
+                >
+                  {catalogHeader?.headingAccent ?? st.headingAccentText}
+                </span>
+              </>
+            ) : null}
           </h2>
-          <p className="mt-2.5 max-w-2xl text-sm text-[#646463] sm:text-base">
+          <p
+            style={{ color: st.subtitle.color || "#646463" }}
+            className={`${getFontClass(st.subtitle.font)} ${subSize} mt-2.5 max-w-2xl ${
+              st.subtitle.bold ? "font-bold" : "font-normal"
+            } ${st.subtitle.italic ? "italic" : ""}`}
+          >
             {catalogHeader?.subtitle ||
               "Tonton teaser langsung sebelum beli. Gabungkan beberapa special show sekaligus untuk potongan bundle otomatis di checkout."}
           </p>
@@ -1206,6 +1273,8 @@ export function CatalogSection({
           </div>
         </div>
       </div>
+        );
+      })()}
 
       {/* FLOATING CUSTOMER SERVICE BUTTON (Bottom-Left, 50% opacity icon-only until hovered) */}
       <button

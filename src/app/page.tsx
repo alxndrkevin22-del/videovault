@@ -1,7 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { evaluateCatalogLabels } from "@/lib/labels";
-import { getSiteSettings, parseMarqueeItems } from "@/lib/site-settings";
+import {
+  getFontClass,
+  getSiteSettings,
+  parseHomepageStyles,
+  parseMarqueeItems,
+} from "@/lib/site-settings";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HahahaWordmark } from "@/components/HahahaWordmark";
 import { InteractiveHero } from "@/components/InteractiveHero";
@@ -79,6 +84,26 @@ export default async function HomePage() {
     videos.reduce((sum, v) => sum + v.fileSizeMb, 0) / 1000
   );
   const marqueeItems = parseMarqueeItems(siteSettings.marqueeItems);
+  const hpStyles = parseHomepageStyles(siteSettings.homepageStyles);
+  const isLegacyCombinedHeading =
+    !siteSettings.homepageStyles &&
+    siteSettings.catalogHeading === "YANG SERU-SERU DI DIGITAL VAULT";
+  const resolvedHeadingMain = isLegacyCombinedHeading
+    ? "YANG SERU-SERU"
+    : siteSettings.catalogHeading;
+  const resolvedHeadingAccent = isLegacyCombinedHeading
+    ? "DI DIGITAL VAULT"
+    : hpStyles.headingAccentText;
+
+  const marqueeFontClass = getFontClass(hpStyles.marquee.font);
+  const marqueeSizeClass =
+    hpStyles.marquee.size === "md"
+      ? "text-sm"
+      : hpStyles.marquee.size === "lg"
+      ? "text-base"
+      : hpStyles.marquee.size === "xl"
+      ? "text-lg"
+      : "text-xs";
 
   return (
     <div className="bg-[#000000]">
@@ -93,7 +118,10 @@ export default async function HomePage() {
             {[...marqueeItems, ...marqueeItems].map((item, idx) => (
               <span
                 key={idx}
-                className="font-heading mx-6 inline-flex items-center gap-6 text-xs font-bold uppercase tracking-[0.18em] text-[#FDFDFD]"
+                style={{ color: hpStyles.marquee.color || "#FDFDFD" }}
+                className={`${marqueeFontClass} ${marqueeSizeClass} mx-6 inline-flex items-center gap-6 uppercase tracking-[0.18em] ${
+                  hpStyles.marquee.bold !== false ? "font-bold" : "font-normal"
+                } ${hpStyles.marquee.italic ? "italic" : ""}`}
               >
                 <span>{item}</span>
                 <span className="h-1.5 w-1.5 bg-[#FF6228]" />
@@ -106,8 +134,10 @@ export default async function HomePage() {
           videos={videos}
           catalogHeader={{
             promoPill: siteSettings.catalogPromoPill,
-            heading: siteSettings.catalogHeading,
+            heading: resolvedHeadingMain,
+            headingAccent: resolvedHeadingAccent,
             subtitle: siteSettings.catalogSubtitle,
+            styles: hpStyles,
           }}
           popupPromo={
             popupMatch
