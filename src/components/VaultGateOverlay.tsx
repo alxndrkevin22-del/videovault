@@ -679,7 +679,7 @@ export function VaultGateOverlay({
             <img
               src="/whytemilo-wordmark.png"
               alt="powered by whytemilo22"
-              className="h-10 w-auto select-none object-contain opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+              className="h-9 w-auto select-none object-contain opacity-95 transition-opacity duration-300 group-hover:opacity-100"
             />
           </div>
         </div>
@@ -876,7 +876,7 @@ export function VaultGateOverlay({
             <img
               src="/whytemilo-wordmark.png"
               alt="powered by whytemilo22"
-              className="h-10 w-auto object-contain opacity-95"
+              className="h-9 w-auto object-contain opacity-95"
             />
           </div>
         </div>
