@@ -179,15 +179,8 @@ export function MemberProfilePromptModal() {
       aria-label="Bantu Kami Mengenal Kamu"
       className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-xs"
     >
-      <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-white bg-[#0D0D0D]/90 text-[#FDFDFD] shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-md">
-        <div
-          className="relative border-b border-white/80 px-6 py-5"
-          style={{
-            backgroundColor: "rgba(20, 20, 20, 0.9)",
-            backgroundImage:
-              "repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 4px, transparent 4px, transparent 10px)",
-          }}
-        >
+      <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-white bg-black/90 text-[#FDFDFD] shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-md">
+        <div className="relative border-b border-white/80 bg-[#000000] px-6 py-5">
           <button
             type="button"
             onClick={handleSkip}
@@ -201,7 +194,7 @@ export function MemberProfilePromptModal() {
             <img
               src={surveyConfig.logoUrl || DEFAULT_SURVEY_CONFIG.logoUrl}
               alt="HAHAHA Corp"
-              className="-my-3 h-24 w-24 shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)] sm:h-28 sm:w-28"
+              className="-my-3 h-24 w-24 shrink-0 object-contain mix-blend-lighten sm:h-28 sm:w-28"
             />
             <div className="min-w-0 pr-5">
               <span className="inline-flex items-center gap-1 rounded-sm bg-[#FFD200] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#0A0A0A]">
