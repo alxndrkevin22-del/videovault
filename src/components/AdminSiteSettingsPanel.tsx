@@ -312,18 +312,21 @@ export function AdminSiteSettingsPanel({
     setSuccess(null);
     const current = formRef.current;
     try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...current,
-          bgmAudioUrl: current.bgmAudioUrl.trim() || null,
-          bgmLogoUrl: current.bgmLogoUrl.trim() || null,
-          heroVideoUrl: current.heroVideoUrl.trim() || null,
-          marqueeItems: current.marqueeItems.trim() || null,
-          homepageStyles: JSON.stringify(styles),
+      const [res] = await Promise.all([
+        fetch("/api/admin/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...current,
+            bgmAudioUrl: current.bgmAudioUrl.trim() || null,
+            bgmLogoUrl: current.bgmLogoUrl.trim() || null,
+            heroVideoUrl: current.heroVideoUrl.trim() || null,
+            marqueeItems: current.marqueeItems.trim() || null,
+            homepageStyles: JSON.stringify(styles),
+          }),
         }),
-      });
+        new Promise((r) => setTimeout(r, 450)),
+      ]);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "Gagal sync ke Navbar.");
@@ -433,6 +436,41 @@ export function AdminSiteSettingsPanel({
           </div>
 
           <div className="flex items-center gap-2">
+            {canEdit && (
+              <button
+                type="button"
+                disabled={syncingNavbar === "syncing"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSyncNavbar();
+                }}
+                title={
+                  syncingNavbar === "syncing"
+                    ? "Syncing ke Navbar..."
+                    : syncingNavbar === "done"
+                    ? "Tersync ke Navbar Live!"
+                    : "Sync ke Navbar Live"
+                }
+                aria-label="Sync ke Navbar Live"
+                className={`inline-flex h-8 w-8 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 disabled:opacity-70 ${
+                  syncingNavbar === "done"
+                    ? "border-emerald-500 bg-emerald-600 text-white scale-105"
+                    : syncingNavbar === "syncing"
+                    ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
+                    : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
+                }`}
+              >
+                {syncingNavbar === "done" ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${
+                      syncingNavbar === "syncing" ? "animate-spin" : ""
+                    }`}
+                  />
+                )}
+              </button>
+            )}
             <button
               type="button"
               disabled={!canEdit || togglingBgm}
@@ -671,38 +709,9 @@ export function AdminSiteSettingsPanel({
                 )}
               </div>
             </div>
-            <div className="mt-4 space-y-2.5">
-              {canEdit && (
-                <button
-                  type="button"
-                  disabled={syncingNavbar === "syncing"}
-                  onClick={handleSyncNavbar}
-                  className={`font-heading flex w-full items-center justify-center gap-2 border px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] transition cursor-pointer disabled:opacity-60 ${
-                    syncingNavbar === "done"
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-[#FF6228] bg-[#111111] text-[#FF6228] hover:bg-[#FF6228] hover:text-white"
-                  }`}
-                >
-                  {syncingNavbar === "syncing" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : syncingNavbar === "done" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {syncingNavbar === "syncing"
-                      ? "SYNCING KE NAVBAR..."
-                      : syncingNavbar === "done"
-                      ? "TERSYNC KE NAVBAR LIVE!"
-                      : "SYNC KE NAVBAR ASLI"}
-                  </span>
-                </button>
-              )}
-              <p className="text-[11px] text-[#646463] leading-relaxed">
-                Klik tombol di atas untuk langsung menerapkan logo, caption &amp; lagu ke Navbar live.
-              </p>
-            </div>
+            <p className="mt-3 text-[11px] text-[#646463] leading-relaxed">
+              Klik ikon sync di pojok kanan atas untuk langsung menerapkan perubahan ke Navbar live.
+            </p>
           </div>
         </div>
         )}
