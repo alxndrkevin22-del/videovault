@@ -23,6 +23,7 @@ import {
   type TextStyleConfig,
 } from "@/lib/site-settings";
 import { StyleToolbar } from "@/components/admin/StyleToolbar";
+import { extractYouTubeId } from "@/lib/youtube";
 
 interface SiteSettingsForm {
   bgmEnabled: boolean;
@@ -460,7 +461,7 @@ export function AdminSiteSettingsPanel({
               <div>
                 <div className="flex items-center justify-between">
                   <label className="font-heading block text-xs font-bold uppercase tracking-wider text-[#121212]">
-                    File Lagu (.MP3 / .WAV / .M4A)
+                    File Lagu (.MP3 / .M4A) atau Link YouTube (Audio-Only)
                   </label>
                   <label className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6228] hover:underline cursor-pointer">
                     <Upload className="h-3 w-3" />
@@ -484,20 +485,31 @@ export function AdminSiteSettingsPanel({
                   onChange={(e) =>
                     setForm((p) => ({ ...p, bgmAudioUrl: e.target.value }))
                   }
-                  placeholder="https://... (kosongkan untuk ambient synth preview)"
+                  placeholder="https://youtu.be/... atau link .mp3 / .m4a (kosongkan untuk ambient)"
                   className="mt-1.5 w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2.5 text-xs text-[#121212] focus:border-[#000000] focus:outline-none"
                 />
               </div>
             </div>
 
-            {form.bgmAudioUrl && (
-              <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-3">
-                <p className="font-heading mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Preview Audio Terpasang:
-                </p>
-                <audio controls src={form.bgmAudioUrl} className="w-full h-9" />
-              </div>
-            )}
+            {form.bgmAudioUrl && (() => {
+              const ytId = extractYouTubeId(form.bgmAudioUrl);
+              return (
+                <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-3">
+                  <p className="font-heading mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#646463]">
+                    Preview Audio Terpasang:
+                  </p>
+                  {ytId ? (
+                    <div className="flex items-center justify-between gap-2 border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                      <span className="font-semibold">
+                        YouTube Audio-Only Terdeteksi (ID: <code className="font-mono">{ytId}</code>) — video otomatis disembunyikan di Navbar.
+                      </span>
+                    </div>
+                  ) : (
+                    <audio controls src={form.bgmAudioUrl} className="w-full h-9" />
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="border border-[#EEEEEE] bg-[#F5F5F5] p-4 flex flex-col justify-between">

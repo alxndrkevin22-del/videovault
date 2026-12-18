@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Music2, Pause, Play } from "lucide-react";
+import { extractYouTubeId } from "@/lib/youtube";
 
 interface PublicBgmSettings {
   bgmEnabled: boolean;
@@ -26,10 +27,22 @@ export function NavbarPromoPlayer() {
   const [playing, setPlaying] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const ytReadyRef = useRef(false);
+  const pendingYtPlayRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const synthTimerRef = useRef<number | null>(null);
   const userPausedRef = useRef(false);
   const autoplayAttemptedRef = useRef(false);
+
+  const youtubeId = extractYouTubeId(settings.bgmAudioUrl);
+
+  const sendYtCommand = useCallback((func: "playVideo" | "pauseVideo") => {
+    ytIframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func, args: [] }),
+      "*"
+    );
+  }, []);
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -133,6 +146,44 @@ export function NavbarPromoPlayer() {
   }, [stopSynthFallback]);
 
   useEffect(() => {
+    ytReadyRef.current = false;
+  }, [youtubeId]);
+
+  useEffect(() => {
+    if (!youtubeId) return;
+    const onMessage = (event: MessageEvent) => {
+      if (
+        typeof event.origin === "string" &&
+        !event.origin.includes("youtube.com") &&
+        !event.origin.includes("youtube-nocookie.com")
+      ) {
+        return;
+      }
+      if (typeof event.data !== "string") return;
+      try {
+        const msg = JSON.parse(event.data);
+        const state =
+          msg?.event === "onStateChange"
+            ? msg.info
+            : msg?.event === "infoDelivery"
+            ? msg.info?.playerState
+            : undefined;
+        if (state === 1) {
+          pendingYtPlayRef.current = false;
+          setPlaying(true);
+        } else if (state === 2) {
+          setPlaying(false);
+        } else if (state === 0 && !userPausedRef.current) {
+          sendYtCommand("playVideo");
+        }
+      } catch {
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [youtubeId, sendYtCommand]);
+
+  useEffect(() => {
     return () => {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -144,10 +195,11 @@ export function NavbarPromoPlayer() {
   useEffect(() => {
     if (!settings.bgmEnabled && playing) {
       if (audioRef.current) audioRef.current.pause();
+      if (youtubeId) sendYtCommand("pauseVideo");
       stopSynthFallback();
       setPlaying(false);
     }
-  }, [settings.bgmEnabled, playing, stopSynthFallback]);
+  }, [settings.bgmEnabled, playing, youtubeId, sendYtCommand, stopSynthFallback]);
 
   useEffect(() => {
     if (!settings.bgmEnabled || userPausedRef.current || playing) return;
@@ -163,7 +215,14 @@ export function NavbarPromoPlayer() {
     };
 
     const startPlayback = async (isGesture: boolean) => {
-      if (cancelled || userPausedRef.current) return;
+      if (cancelled || userPausedRef.current) return false;
+      if (youtubeId) {
+        pendingYtPlayRef.current = true;
+        if (ytReadyRef.current) {
+          sendYtCommand("playVideo");
+        }
+        return false;
+      }
       if (settings.bgmAudioUrl && audioRef.current) {
         try {
           await audioRef.current.play();
@@ -217,11 +276,20 @@ export function NavbarPromoPlayer() {
       cancelled = true;
       cleanupListeners();
     };
-  }, [settings.bgmEnabled, settings.bgmAudioUrl, playing, startSynthFallback]);
+  }, [
+    settings.bgmEnabled,
+    settings.bgmAudioUrl,
+    youtubeId,
+    playing,
+    sendYtCommand,
+    startSynthFallback,
+  ]);
 
   const togglePlay = useCallback(async () => {
     if (playing) {
       userPausedRef.current = true;
+      pendingYtPlayRef.current = false;
+      if (youtubeId) sendYtCommand("pauseVideo");
       if (audioRef.current) audioRef.current.pause();
       stopSynthFallback();
       setPlaying(false);
@@ -229,6 +297,14 @@ export function NavbarPromoPlayer() {
     }
 
     userPausedRef.current = false;
+    if (youtubeId) {
+      stopSynthFallback();
+      if (audioRef.current) audioRef.current.pause();
+      pendingYtPlayRef.current = true;
+      sendYtCommand("playVideo");
+      setPlaying(true);
+      return;
+    }
     if (settings.bgmAudioUrl && audioRef.current) {
       stopSynthFallback();
       try {
@@ -242,7 +318,14 @@ export function NavbarPromoPlayer() {
       startSynthFallback();
       setPlaying(true);
     }
-  }, [playing, settings.bgmAudioUrl, startSynthFallback, stopSynthFallback]);
+  }, [
+    playing,
+    youtubeId,
+    settings.bgmAudioUrl,
+    sendYtCommand,
+    startSynthFallback,
+    stopSynthFallback,
+  ]);
 
   useEffect(() => {
     const broadcast = () => {
@@ -274,7 +357,27 @@ export function NavbarPromoPlayer() {
 
   return (
     <div className="flex min-w-0 flex-1 max-w-[190px] items-center gap-2.5 border-l border-white/15 pl-3 sm:max-w-[280px] md:max-w-[360px] lg:max-w-[400px] xl:max-w-[500px] 2xl:max-w-[580px]">
-      {settings.bgmAudioUrl && (
+      {youtubeId ? (
+        <iframe
+          ref={ytIframeRef}
+          src={`https://www.youtube.com/embed/${youtubeId}?enablejsapi=1&autoplay=0&controls=0&loop=1&playlist=${youtubeId}&rel=0&modestbranding=1&playsinline=1`}
+          title="Navbar background audio"
+          allow="autoplay; encrypted-media"
+          aria-hidden="true"
+          tabIndex={-1}
+          onLoad={() => {
+            ytReadyRef.current = true;
+            ytIframeRef.current?.contentWindow?.postMessage(
+              JSON.stringify({ event: "listening", id: 1 }),
+              "*"
+            );
+            if (pendingYtPlayRef.current && !userPausedRef.current) {
+              sendYtCommand("playVideo");
+            }
+          }}
+          className="pointer-events-none fixed -left-[9999px] -top-[9999px] h-px w-px opacity-0"
+        />
+      ) : settings.bgmAudioUrl ? (
         <audio
           ref={audioRef}
           src={settings.bgmAudioUrl}
@@ -282,7 +385,7 @@ export function NavbarPromoPlayer() {
           preload="none"
           onEnded={() => setPlaying(false)}
         />
-      )}
+      ) : null}
 
       <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white/5">
         {settings.bgmLogoUrl ? (
