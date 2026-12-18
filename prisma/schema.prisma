@@ -191,6 +191,7 @@ model SiteSettings {
   tiktokUrl               String    @default("https://www.tiktok.com/@hahaha_corp")
   homepageStyles          String?
   surveyConfig            String?
+  securityConfig          String?
   updatedAt               DateTime  @updatedAt
 }
 

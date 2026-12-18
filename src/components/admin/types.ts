@@ -234,6 +234,7 @@ export type TabKey =
   | "labels"
   | "promos"
   | "survey"
+  | "security"
   | "team"
   | "inbox"
   | "settings"

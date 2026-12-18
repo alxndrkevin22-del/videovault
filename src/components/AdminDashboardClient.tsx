@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import {
@@ -30,6 +30,7 @@ import {
   Infinity as InfinityIcon,
   Link2,
   Loader2,
+  Lock,
   MessageSquare,
   Music2,
   Pencil,
@@ -75,6 +76,7 @@ import { AdminExternalApiTab } from "@/components/admin/AdminExternalApiTab";
 import { AdminRevenueAnalyticsPanel } from "@/components/admin/AdminRevenueAnalyticsPanel";
 import { AdminMembersCrmPanel } from "@/components/admin/AdminMembersCrmPanel";
 import { AdminSurveySettingsTab } from "@/components/admin/AdminSurveySettingsTab";
+import { AdminSecurityTab } from "@/components/admin/AdminSecurityTab";
 
 export function AdminDashboardClient({
   adminEmail,
@@ -86,6 +88,7 @@ export function AdminDashboardClient({
   adminPermissions?: string[];
 }) {
   const [tab, setTab] = useState<TabKey>("overview");
+  const tabContentRef = useRef<HTMLDivElement | null>(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [data, setData] = useState<OverviewData | null>(null);
 
@@ -186,7 +189,7 @@ export function AdminDashboardClient({
   const [refreshStatus, setRefreshStatus] = useState<"idle" | "loading" | "done">("idle");
   const [revenueRange, setRevenueRange] = useState<"today" | "month" | "all">("all");
   const [salesRange, setSalesRange] = useState<
-    "ALL" | "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M"
+    "ALL" | "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "Y"
   >("ALL");
   const [minimizedPanels, setMinimizedPanels] = useState<Record<string, boolean>>({
     overviewOrders: true,
@@ -1012,6 +1015,8 @@ export function AdminDashboardClient({
       ).getTime();
     } else if (salesRange === "M") {
       cutoffMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    } else if (salesRange === "Y") {
+      cutoffMs = new Date(now.getFullYear(), 0, 1).getTime();
     }
     return data.orders.filter((o) => new Date(o.createdAt).getTime() >= cutoffMs);
   };
@@ -1383,6 +1388,7 @@ export function AdminDashboardClient({
           { key: "labels", label: `Label Otomatis (${data.labelRules.length})`, icon: Sparkles },
           { key: "promos", label: `Promo & Diskon (${data.promos.length})`, icon: Tag },
           { key: "survey", label: "Survey Member", icon: ClipboardList },
+          { key: "security", label: "Web Security", icon: Lock },
           ...(can("team:manage")
             ? [
                 {
@@ -1408,7 +1414,15 @@ export function AdminDashboardClient({
           return (
             <button
               key={item.key}
-              onClick={() => setTab(item.key as TabKey)}
+              onClick={() => {
+                setTab(item.key as TabKey);
+                requestAnimationFrame(() => {
+                  tabContentRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+                });
+              }}
               className={`font-heading inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] transition cursor-pointer ${
                 active
                   ? "bg-[#000000] text-[#FDFDFD]"
@@ -1422,6 +1436,8 @@ export function AdminDashboardClient({
         })}
       </div>
 
+      <div ref={tabContentRef} className="scroll-mt-24" />
+
       {formSuccess && (
         <div className="mt-5 border border-emerald-500/50 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
           {formSuccess}
@@ -1431,7 +1447,7 @@ export function AdminDashboardClient({
       {tab === "overview" && (() => {
         const filteredSalesOrders = getFilteredSalesOrders();
         const SALES_RANGES: Array<{
-          key: "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "ALL";
+          key: "1H" | "12H" | "1D" | "1W" | "1M" | "D" | "W" | "M" | "Y" | "ALL";
           label: string;
           title: string;
         }> = [
@@ -1443,6 +1459,7 @@ export function AdminDashboardClient({
           { key: "D", label: "D", title: "Today (Hari Ini)" },
           { key: "W", label: "W", title: "This Week (Minggu Ini)" },
           { key: "M", label: "M", title: "This Month (Bulan Ini)" },
+          { key: "Y", label: "Y", title: "This Year (Tahun Ini)" },
           { key: "ALL", label: "ALL", title: "All-Time (Semua)" },
         ];
         return (
@@ -1466,7 +1483,7 @@ export function AdminDashboardClient({
               <div className="flex flex-wrap items-center gap-2">
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center border border-white/15 bg-[#0C0C0C] p-0.5"
+                  className="inline-flex items-center divide-x divide-white/10 border border-white/25 bg-[#0A0A0A]"
                 >
                   {SALES_RANGES.map((r) => {
                     const active = salesRange === r.key;
@@ -1480,14 +1497,14 @@ export function AdminDashboardClient({
                             prev === r.key && r.key !== "ALL" ? "ALL" : r.key
                           )
                         }
-                        className={`font-mono inline-flex h-6 items-center justify-center px-1.5 text-[10px] font-bold uppercase transition cursor-pointer ${
+                        className={`font-heading inline-flex h-8 min-w-[30px] items-center justify-center px-2.5 text-xs font-extrabold uppercase tracking-wider transition cursor-pointer ${
                           active
                             ? "bg-[#FF6228] text-[#0A0A0A]"
-                            : "text-[#A3A3A3] hover:text-white"
+                            : "text-[#E5E5E5] hover:bg-white/10 hover:text-white"
                         }`}
                       >
                         {r.key === "ALL" ? (
-                          <InfinityIcon className="h-3.5 w-3.5" />
+                          <InfinityIcon className="h-4 w-4" />
                         ) : (
                           r.label
                         )}
@@ -3578,6 +3595,10 @@ export function AdminDashboardClient({
 
       {tab === "survey" && (
         <AdminSurveySettingsTab canEdit={can("catalog:edit")} />
+      )}
+
+      {tab === "security" && (
+        <AdminSecurityTab canEdit={can("catalog:edit")} />
       )}
 
       {tab === "team" && can("team:manage") && (
