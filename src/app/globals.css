@@ -307,57 +307,65 @@ h4,
 @keyframes hcVaultNoteLeft {
   0% {
     opacity: 0;
-    transform: translate(-50%, 6px) scale(0.35) rotate(0deg);
+    transform: translate(-50%, 6px) scale(0.45) rotate(-8deg);
   }
-  16% {
+  15% {
     opacity: 0.85;
-    transform: translate(calc(-50% - 38px), -8px) scale(0.85) rotate(-12deg);
+    transform: translate(calc(-50% - 26px), -6px) scale(0.85) rotate(-14deg);
   }
-  52% {
+  38% {
     opacity: 0.92;
-    transform: translate(calc(-50% - 92px), -36px) scale(1.05) rotate(-18deg);
+    transform: translate(calc(-50% - 54px), -24px) scale(1.02) rotate(6deg);
   }
-  82% {
-    opacity: 0.55;
-    transform: translate(calc(-50% - 128px), -68px) scale(0.92) rotate(-6deg);
+  62% {
+    opacity: 0.82;
+    transform: translate(calc(-50% - 82px), -42px) scale(1.06) rotate(-12deg);
+  }
+  84% {
+    opacity: 0.45;
+    transform: translate(calc(-50% - 104px), -64px) scale(0.95) rotate(8deg);
   }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% - 155px), -96px) scale(0.75) rotate(4deg);
+    transform: translate(calc(-50% - 122px), -82px) scale(0.8) rotate(-4deg);
   }
 }
 
 @keyframes hcVaultNoteRight {
   0% {
     opacity: 0;
-    transform: translate(-50%, 6px) scale(0.35) rotate(0deg);
+    transform: translate(-50%, 6px) scale(0.45) rotate(8deg);
   }
-  16% {
+  15% {
     opacity: 0.85;
-    transform: translate(calc(-50% + 38px), -8px) scale(0.85) rotate(12deg);
+    transform: translate(calc(-50% + 26px), -6px) scale(0.85) rotate(14deg);
   }
-  52% {
+  38% {
     opacity: 0.92;
-    transform: translate(calc(-50% + 92px), -36px) scale(1.05) rotate(18deg);
+    transform: translate(calc(-50% + 54px), -24px) scale(1.02) rotate(-6deg);
   }
-  82% {
-    opacity: 0.55;
-    transform: translate(calc(-50% + 128px), -68px) scale(0.92) rotate(6deg);
+  62% {
+    opacity: 0.82;
+    transform: translate(calc(-50% + 82px), -42px) scale(1.06) rotate(12deg);
+  }
+  84% {
+    opacity: 0.45;
+    transform: translate(calc(-50% + 104px), -64px) scale(0.95) rotate(-8deg);
   }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + 155px), -96px) scale(0.75) rotate(-4deg);
+    transform: translate(calc(-50% + 122px), -82px) scale(0.8) rotate(4deg);
   }
 }
 
 .animate-vault-note-left {
   opacity: 0;
-  animation: hcVaultNoteLeft 5.4s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation: hcVaultNoteLeft 5.2s ease-in-out infinite both;
 }
 
 .animate-vault-note-right {
   opacity: 0;
-  animation: hcVaultNoteRight 5.4s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation: hcVaultNoteRight 5.2s ease-in-out infinite both;
 }
 
 @keyframes promoBounce {
