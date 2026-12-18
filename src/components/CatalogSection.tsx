@@ -636,6 +636,8 @@ export function CatalogSection({
           </select>
         </div>
       </div>
+        );
+      })()}
 
       {/* Category Filter Pills */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -1273,8 +1275,6 @@ export function CatalogSection({
           </div>
         </div>
       </div>
-        );
-      })()}
 
       {/* FLOATING CUSTOMER SERVICE BUTTON (Bottom-Left, 50% opacity icon-only until hovered) */}
       <button
