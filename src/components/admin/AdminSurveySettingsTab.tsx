@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Eye,
   Loader2,
   Plus,
   RefreshCw,
@@ -173,6 +174,22 @@ export function AdminSurveySettingsTab({ canEdit }: { canEdit: boolean }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.dispatchEvent(
+                  new CustomEvent("hahaha:survey-preview-open", {
+                    detail: config,
+                  })
+                );
+              }}
+              title="Preview Survey Window"
+              aria-label="Preview Survey Window"
+              className="inline-flex h-8 w-8 items-center justify-center border border-white/25 bg-[#2A2A2A] text-[#FDFDFD] transition-all duration-200 hover:border-[#FFD200] hover:text-[#FFD200] active:scale-90 cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" />
+            </button>
             {canEdit && (
               <>
                 <button

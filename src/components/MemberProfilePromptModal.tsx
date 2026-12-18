@@ -24,6 +24,7 @@ export function MemberProfilePromptModal() {
   const pathname = usePathname() || "/";
 
   const [skippedThisSession, setSkippedThisSession] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
   const [surveyConfig, setSurveyConfig] = useState<SurveyConfig>(
     DEFAULT_SURVEY_CONFIG
   );
@@ -84,28 +85,50 @@ export function MemberProfilePromptModal() {
         setSurveyConfig(e.detail as SurveyConfig);
       }
     };
+    const onPreviewOpen = (e: Event) => {
+      if (e instanceof CustomEvent && e.detail) {
+        setSurveyConfig(e.detail as SurveyConfig);
+      }
+      setGender("");
+      setAgeGroup("");
+      setDomicile("");
+      setError(null);
+      setPreviewMode(true);
+    };
     window.addEventListener("hahaha:survey-config-updated", onUpdated);
-    return () =>
+    window.addEventListener("hahaha:survey-preview-open", onPreviewOpen);
+    return () => {
       window.removeEventListener("hahaha:survey-config-updated", onUpdated);
+      window.removeEventListener("hahaha:survey-preview-open", onPreviewOpen);
+    };
   }, []);
 
   if (
-    loadingAuth ||
-    !user ||
-    !surveyConfig.enabled ||
-    !isIncomplete ||
-    isExcludedRoute ||
-    skippedThisSession
+    !previewMode &&
+    (loadingAuth ||
+      !user ||
+      !surveyConfig.enabled ||
+      !isIncomplete ||
+      isExcludedRoute ||
+      skippedThisSession)
   ) {
     return null;
   }
 
-  const firstName = user.fullName.split(" ")[0] || "Teman";
+  const firstName = previewMode
+    ? "Budi"
+    : user?.fullName.split(" ")[0] || "Teman";
   const isAllAnswered = Boolean(gender && ageGroup && domicile.trim());
 
   const handleSkip = () => {
+    if (previewMode) {
+      setPreviewMode(false);
+      return;
+    }
     try {
-      sessionStorage.setItem(`vv_profile_skipped_${user.id}`, "1");
+      if (user) {
+        sessionStorage.setItem(`vv_profile_skipped_${user.id}`, "1");
+      }
     } catch {
     }
     setSkippedThisSession(true);
@@ -115,6 +138,10 @@ export function MemberProfilePromptModal() {
     e.preventDefault();
     setError(null);
     if (!isAllAnswered) {
+      return;
+    }
+    if (previewMode) {
+      setPreviewMode(false);
       return;
     }
     setSaving(true);
@@ -181,6 +208,11 @@ export function MemberProfilePromptModal() {
                 <Sparkles className="h-3 w-3" />
                 {surveyConfig.badgeText}
               </span>
+              {previewMode && (
+                <span className="ml-1.5 inline-flex items-center rounded-sm bg-[#FF6228] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                  PREVIEW
+                </span>
+              )}
               <h2 className="font-heading mt-2 text-xl font-extrabold uppercase leading-tight tracking-wide text-white sm:text-2xl">
                 {surveyConfig.headingTemplate.replace(/\{name\}/gi, firstName)}
               </h2>
