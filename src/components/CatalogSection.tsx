@@ -1,27 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  CheckCircle2,
   Clock,
   CreditCard,
   Flame,
   HardDrive,
-  Headset,
-  Loader2,
   Lock,
-  Mail,
   Maximize2,
-  MessageSquare,
   Play,
   Plus,
   Search,
-  Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -42,6 +36,10 @@ import {
   formatFileSize,
   formatIdr,
 } from "@/lib/format";
+import { TalentShowcaseGrid } from "./catalog/TalentShowcaseGrid";
+import { ContactUsSection } from "./catalog/ContactUsSection";
+import { PromoFloatingToast } from "./catalog/PromoFloatingToast";
+import { TeaserPreviewModal } from "./catalog/TeaserPreviewModal";
 
 export interface CatalogVideo {
   id: string;
@@ -59,69 +57,6 @@ export interface CatalogVideo {
   thumbnailUrl: string;
   badge?: string | null;
 }
-
-const HAHAHA_TALENTS = [
-  {
-    name: "Ernest Prakasa",
-    role: "Founder · Comic · Director",
-    filterKey: "Ernest",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ERNEST-2-600x784.png",
-  },
-  {
-    name: "Arie Kriting",
-    role: "Stand-Up Comedian",
-    filterKey: "Arie Kriting",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ARIE-2-600x784.png",
-  },
-  {
-    name: "Boah Sartika",
-    role: "Stand-Up Comedian",
-    filterKey: "Boah Sartika",
-    photo: "https://hahahacorp.com/wp-content/uploads/2024/03/BOAH-1-600x784.png",
-  },
-  {
-    name: "Ge Pamungkas",
-    role: "Comic · Actor",
-    filterKey: "Ge Pamungkas",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/GE-2-600x784.png",
-  },
-  {
-    name: "Ardit Erwandha",
-    role: "Comic · Actor",
-    filterKey: "Ardit",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ARDIT_2-600x784.png",
-  },
-  {
-    name: "Bene Dion",
-    role: "Writer · Director · Comic",
-    filterKey: "Bene",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/BENE-2-600x784.png",
-  },
-  {
-    name: "Priska Baru Segu",
-    role: "Stand-Up Comedian",
-    filterKey: "Priska",
-    photo: "https://hahahacorp.com/wp-content/uploads/2023/10/PRISKA-2-600x784.png",
-  },
-  {
-    name: "Soleh Solihun",
-    role: "Comic · Presenter",
-    filterKey: "Soleh",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/SOLEH-2-600x784.png",
-  },
-  {
-    name: "Muhadkly Acho",
-    role: "Comic · Writer · Director",
-    filterKey: "Acho",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/01/ACHO-2-600x784.png",
-  },
-  {
-    name: "Kristo Immanuel",
-    role: "Comic · Impersonator",
-    filterKey: "Kristo",
-    photo: "https://hahahacorp.com/wp-content/uploads/2021/06/KRISTO-1-600x784.png",
-  },
-];
 
 function getMerchMeta(index: number) {
   const presets = [
@@ -150,14 +85,6 @@ export interface CatalogHeaderProps {
   headingAccent?: string;
   subtitle?: string;
   styles?: HomepageStylesConfig;
-}
-
-function toWaDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("0")) {
-    return `62${digits.slice(1)}`;
-  }
-  return digits;
 }
 
 export function CatalogSection({
@@ -190,10 +117,6 @@ export function CatalogSection({
     "featured"
   );
   const [previewVideo, setPreviewVideo] = useState<CatalogVideo | null>(null);
-  const [promoDismissed, setPromoDismissed] = useState(false);
-  const [promoHovered, setPromoHovered] = useState(false);
-  const [promoDimmed, setPromoDimmed] = useState(false);
-  const [promoEndingSoon, setPromoEndingSoon] = useState(false);
   const [isSearchingPulse, setIsSearchingPulse] = useState(false);
   const [referralInput, setReferralInput] = useState("");
   const [appliedReferralCode, setAppliedReferralCode] = useState("");
@@ -211,99 +134,6 @@ export function CatalogSection({
     status: "failed" | "expired";
     orderCode?: string | null;
   } | null>(null);
-  const [liveContact, setLiveContact] = useState<ContactSettingsProps>({
-    whatsappName: contactSettings?.whatsappName || "HAHAHA Corp Official WA",
-    whatsappNumber: contactSettings?.whatsappNumber || "+62 812-3456-7890",
-    emailName: contactSettings?.emailName || "HAHAHA Digital",
-    emailAddress: contactSettings?.emailAddress || "onboarding@resend.dev",
-    instagramUrl: contactSettings?.instagramUrl || "https://www.instagram.com/hahaha_corp/",
-    tiktokUrl: contactSettings?.tiktokUrl || "https://www.tiktok.com/@hahaha_corp",
-  });
-  const [contactName, setContactName] = useState("");
-  const [contactInfo, setContactInfo] = useState("");
-  const [contactMsg, setContactMsg] = useState("");
-  const [contactSending, setContactSending] = useState(false);
-  const [contactSent, setContactSent] = useState(false);
-  const [contactError, setContactError] = useState<string | null>(null);
-  const contactSectionRef = useRef<HTMLDivElement | null>(null);
-  const [isContactInView, setIsContactInView] = useState(false);
-  const [talentZoom, setTalentZoom] = useState({ x: 50, y: 50, active: false });
-
-  useEffect(() => {
-    const el = contactSectionRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsContactInView(Boolean(entry?.isIntersecting));
-      },
-      { threshold: 0.12 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      setContactName((prev) => prev || user.fullName || "");
-      setContactInfo((prev) => prev || user.email || user.phone || "");
-    }
-  }, [user]);
-
-  useEffect(() => {
-    const onSettingsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<Partial<ContactSettingsProps & {
-        otpWhatsappSenderName?: string;
-        otpWhatsappNumber?: string;
-        otpEmailSenderName?: string;
-        otpEmailSenderAddress?: string;
-      }>>).detail;
-      if (!detail) return;
-      setLiveContact((prev) => ({
-        whatsappName:
-          detail.otpWhatsappSenderName || detail.whatsappName || prev.whatsappName,
-        whatsappNumber:
-          detail.otpWhatsappNumber || detail.whatsappNumber || prev.whatsappNumber,
-        emailName:
-          detail.otpEmailSenderName || detail.emailName || prev.emailName,
-        emailAddress:
-          detail.otpEmailSenderAddress || detail.emailAddress || prev.emailAddress,
-        instagramUrl: detail.instagramUrl || prev.instagramUrl,
-        tiktokUrl: detail.tiktokUrl || prev.tiktokUrl,
-      }));
-    };
-    window.addEventListener("hahaha:site-settings-updated", onSettingsUpdated);
-    return () =>
-      window.removeEventListener("hahaha:site-settings-updated", onSettingsUpdated);
-  }, []);
-
-  const handleSendContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setContactError(null);
-    setContactSent(false);
-    setContactSending(true);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          senderName: contactName.trim() || undefined,
-          contactInfo: contactInfo.trim(),
-          message: contactMsg.trim(),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setContactError(data.error || "Gagal mengirim pesan.");
-        return;
-      }
-      setContactSent(true);
-      setContactMsg("");
-    } catch {
-      setContactError("Koneksi terputus saat mengirim pesan.");
-    } finally {
-      setContactSending(false);
-    }
-  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -415,48 +245,6 @@ export function CatalogSection({
     const t = setTimeout(() => setIsSearchingPulse(false), 320);
     return () => clearTimeout(t);
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
-      return;
-    }
-    setPromoEndingSoon(false);
-    setPromoDimmed(false);
-    const endingTimer = setTimeout(() => {
-      setPromoEndingSoon(true);
-    }, 25_000);
-    const hideTimer = setTimeout(() => {
-      setPromoDismissed(true);
-    }, 30_000);
-    return () => {
-      clearTimeout(endingTimer);
-      clearTimeout(hideTimer);
-    };
-  }, [featuredPromo, selectedVideos.length, promoDismissed]);
-
-  useEffect(() => {
-    if (!featuredPromo || selectedVideos.length > 0 || promoDismissed) {
-      return;
-    }
-    if (promoHovered) {
-      setPromoDimmed(false);
-      return;
-    }
-    const dimTimer = setTimeout(() => {
-      setPromoDimmed(true);
-    }, 10_000);
-    return () => clearTimeout(dimTimer);
-  }, [featuredPromo, selectedVideos.length, promoDismissed, promoHovered]);
-
-  useEffect(() => {
-    if (!promoDismissed || !popupPromo?.intervalMin || popupPromo.intervalMin <= 0) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setPromoDismissed(false);
-    }, popupPromo.intervalMin * 60 * 1000);
-    return () => clearTimeout(timer);
-  }, [promoDismissed, popupPromo?.intervalMin]);
 
   const openTeaserPreview = (video: CatalogVideo) => {
     setPreviewVideo(video);
@@ -942,343 +730,15 @@ export function CatalogSection({
       </div>
       )}
 
-      <div className="mt-20 border-t border-[#DDDDDD] pt-14">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-[#FF6228]">
-              Eksplorasi Berdasarkan Komika · hahahacorp.com
-            </p>
-            <h3 className="font-heading mt-1 text-2xl font-bold uppercase text-[#121212] sm:text-4xl">
-              TALENT{" "}
-              <span className="font-normal italic text-[#757575]">
-                HAHAHA CORP
-              </span>
-            </h3>
-          </div>
-          <a
-            href="https://hahahacorp.com/talents/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-heading inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#121212] underline underline-offset-4 hover:text-[#FF6228]"
-          >
-            <span>Lihat Semua Talent</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
-        </div>
+      <TalentShowcaseGrid
+        talentFilter={talentFilter}
+        onSelectTalent={(key) => {
+          setTalentFilter(key);
+          if (!key) setSelectedCategory("All");
+        }}
+      />
 
-        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {HAHAHA_TALENTS.map((talent) => {
-            const active =
-              talentFilter === talent.filterKey && Boolean(talent.filterKey);
-            return (
-              <button
-                key={talent.name}
-                type="button"
-                onClick={() => {
-                  if (!talent.filterKey) {
-                    setTalentFilter(null);
-                    setSelectedCategory("All");
-                    return;
-                  }
-                  setTalentFilter((prev) =>
-                    prev === talent.filterKey ? null : talent.filterKey
-                  );
-                  document
-                    .getElementById("catalog")
-                    ?.scrollIntoView({ behavior: "smooth" });
-                }}
-                className={`group flex flex-col overflow-hidden border text-left transition duration-300 hover:-translate-y-1 cursor-pointer ${
-                  active
-                    ? "border-[#FF6228] bg-[#111111] text-white"
-                    : "border-[#1A1A1A] bg-[#111111] text-[#FDFDFD]"
-                }`}
-              >
-                <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-b from-[#2A2A2A] to-[#0A0A0A]">
-                  <img
-                    src={talent.photo}
-                    alt={talent.name}
-                    className="h-full w-full object-cover object-top grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-1.5 bg-[#000000] px-2.5 py-2">
-                  <div className="min-w-0">
-                    <p className="font-heading truncate text-[11px] font-bold uppercase leading-tight text-[#FDFDFD]">
-                      {talent.name}
-                    </p>
-                    <p className="mt-0.5 text-[9px] text-[#9A9A9A] line-clamp-1">
-                      {talent.role}
-                    </p>
-                  </div>
-                  <ArrowRight className="h-3 w-3 shrink-0 text-[#FF6228] transition group-hover:translate-x-0.5" />
-                </div>
-              </button>
-            );
-          })}
-
-          {(HAHAHA_TALENTS.length % 5 === 4 || HAHAHA_TALENTS.length % 2 === 1) && (
-            <div className="flex flex-col items-center justify-center border border-dashed border-[#333333] bg-[#0B0B0B] p-4 text-center text-[#FDFDFD]">
-              <Sparkles className="h-6 w-6 text-[#FF6228]" />
-              <p className="font-heading mt-2 text-xs font-bold uppercase tracking-[0.14em] text-white">
-                WHO&apos;S NEXT?
-              </p>
-              <p className="mt-1 text-[10px] text-[#9A9A9A]">
-                Talenta baru HAHAHA Corp segera hadir
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-16 grid gap-5 lg:grid-cols-12">
-        <div className="flex flex-col overflow-hidden border border-[#1A1A1A] bg-[#000000] lg:col-span-7">
-          <div
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const x = Math.max(
-                0,
-                Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
-              );
-              const y = Math.max(
-                0,
-                Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)
-              );
-              setTalentZoom({ x, y, active: true });
-            }}
-            onMouseLeave={() =>
-              setTalentZoom({ x: 50, y: 50, active: false })
-            }
-            className="relative flex min-h-[260px] flex-1 cursor-zoom-in items-center justify-center overflow-hidden bg-[#000000] sm:min-h-[320px]"
-          >
-            <img
-              src="https://hahahacorp.com/wp-content/uploads/2026/01/ALL-TALENT-1024x563.png"
-              alt="HAHAHA Corp All Talent"
-              style={{
-                transformOrigin: `${talentZoom.x}% ${talentZoom.y}%`,
-                transform: talentZoom.active ? "scale(1.55)" : "scale(1)",
-              }}
-              className="h-full w-full object-contain transition-transform duration-300 ease-out will-change-transform"
-            />
-          </div>
-          <div className="border-t border-white/10 bg-[#0A0A0A] p-6 text-[#FDFDFD]">
-            <p className="font-heading text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF6228]">
-              PT Tawa Tiada Tara
-            </p>
-            <h4 className="font-heading mt-1 text-2xl font-bold uppercase leading-tight sm:text-3xl">
-              BUKAN HANYA LUCU, TAPI JUGA BERINTEGRITAS.
-            </h4>
-            <p className="mt-2 max-w-lg text-xs leading-relaxed text-[#C4C4C4]">
-              Setiap pembelian di HAHAHA Digital mendukung langsung komika dan
-              produksi stand-up comedy original Indonesia.
-            </p>
-          </div>
-        </div>
-
-        <div
-          id="contact-us"
-          ref={contactSectionRef}
-          className="grid scroll-mt-24 gap-5 lg:col-span-5"
-        >
-          <div className="border border-[#EEEEEE] bg-[#FFFFFF] p-6 transition hover:border-[#121212]">
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center bg-[#111111] text-[#FDFDFD]">
-                <MessageSquare className="h-5 w-5" />
-              </div>
-              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#757575]">
-                01 / CONTACT US
-              </span>
-            </div>
-            <h4 className="font-heading mt-4 text-lg font-bold uppercase text-[#121212]">
-              Kirim Pesan ke Tim Kami
-            </h4>
-            <p className="mt-1 text-xs text-[#646463]">
-              Ada pertanyaan soal pembelian, akses video, atau kerja sama? Pesanmu langsung masuk ke tim HAHAHA Corp.
-            </p>
-
-            <form onSubmit={handleSendContact} className="mt-4 space-y-2.5">
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={contactName}
-                  onChange={(e) => setContactName(e.target.value)}
-                  placeholder="Nama (Opsional)"
-                  className="w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  required
-                  maxLength={120}
-                  value={contactInfo}
-                  onChange={(e) => setContactInfo(e.target.value)}
-                  placeholder="Email / No. HP (WA) *"
-                  className="w-full border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
-                />
-              </div>
-              <textarea
-                rows={2}
-                required
-                maxLength={2000}
-                value={contactMsg}
-                onChange={(e) => setContactMsg(e.target.value)}
-                placeholder="Tulis pesan kamu di sini..."
-                className="w-full resize-none border border-[#CFCFCF] bg-[#FDFDFD] px-3 py-2 text-xs text-[#121212] placeholder-[#9A9A9A] focus:border-[#000000] focus:outline-none"
-              />
-
-              {contactError && (
-                <p className="border border-red-300 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-800">
-                  {contactError}
-                </p>
-              )}
-
-              {contactSent && (
-                <div className="flex items-center gap-2 border border-emerald-400/60 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-900">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
-                  <span>
-                    Pesan terkirim ke tim HAHAHA Corp! Kami akan segera menghubungi kamu.
-                  </span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={contactSending}
-                className="font-heading flex w-full items-center justify-center gap-2 bg-[#000000] py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-[#FDFDFD] transition hover:bg-[#FF6228] disabled:opacity-60 cursor-pointer"
-              >
-                {contactSending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Send className="h-3.5 w-3.5" />
-                )}
-                <span>{contactSending ? "MENGIRIM..." : "KIRIM PESAN"}</span>
-              </button>
-            </form>
-          </div>
-
-          <div className="border border-[#1A1A1A] bg-[#111111] p-6 text-[#FDFDFD]">
-            <div className="flex items-center justify-between">
-              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
-                02 / OFFICIAL CHANNELS
-              </span>
-              <span className="font-heading text-[10px] uppercase tracking-wider text-[#9A9A9A]">
-                FAST RESPONSE
-              </span>
-            </div>
-            <h4 className="font-heading mt-3 text-lg font-bold uppercase text-white">
-              Hubungi Langsung
-            </h4>
-            <p className="mt-1 text-xs leading-relaxed text-[#C4C4C4]">
-              Butuh respon cepat? Chat langsung via WhatsApp atau kirim email lewat Gmail.
-            </p>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <a
-                href={`https://wa.me/${toWaDigits(liveContact.whatsappNumber)}?text=${encodeURIComponent("Halo tim HAHAHA Digital, saya mau tanya seputar video vault.")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#25D366] hover:bg-[#1E2A22]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center bg-[#25D366] text-black">
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-4 w-4 fill-current"
-                      aria-hidden="true"
-                    >
-                      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.59 5.96L0 24l6.31-1.65a11.86 11.86 0 0 0 5.75 1.47h.01c6.57 0 11.9-5.33 11.9-11.9 0-3.18-1.24-6.17-3.45-8.44Zm-8.46 18.32h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.85 9.85 0 0 1-1.51-5.27c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.46-4.44 9.9-9.9 9.9Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
-                    </svg>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#25D366]" />
-                </div>
-                <div className="mt-3">
-                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
-                    WhatsApp Official
-                  </p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
-                    {liveContact.whatsappNumber}
-                  </p>
-                </div>
-              </a>
-
-              <a
-                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(liveContact.emailAddress)}&su=${encodeURIComponent("Pertanyaan — HAHAHA Digital")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-between border border-white/15 bg-[#1A1A1A] p-3.5 transition hover:border-[#FF6228] hover:bg-[#241814]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center bg-[#FF6228] text-white">
-                    <Mail className="h-4 w-4" />
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#9A9A9A] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF6228]" />
-                </div>
-                <div className="mt-3">
-                  <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#9A9A9A]">
-                    Email / Gmail
-                  </p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-white">
-                    {liveContact.emailAddress}
-                  </p>
-                </div>
-              </a>
-            </div>
-
-            <div className="mt-3.5 flex items-center justify-between border-t border-white/10 pt-3">
-              <span className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A9A9A]">
-                Social Media
-              </span>
-              <div className="flex items-center gap-2">
-                <a
-                  href={liveContact.instagramUrl || "https://www.instagram.com/hahaha_corp/"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram Official HAHAHA Corp"
-                  title="Instagram @hahaha_corp"
-                  className="flex h-8 w-8 items-center justify-center border border-white/15 bg-[#1A1A1A] text-white transition hover:border-[#E1306C] hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF]"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                    <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.65 1.45a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
-                  </svg>
-                </a>
-                <a
-                  href={liveContact.tiktokUrl || "https://www.tiktok.com/@hahaha_corp"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="TikTok Official HAHAHA Corp"
-                  title="TikTok @hahaha_corp"
-                  className="flex h-8 w-8 items-center justify-center border border-white/15 bg-[#1A1A1A] text-white transition hover:border-[#00F2EA] hover:bg-[#000000] hover:text-[#00F2EA]"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.81a8.26 8.26 0 0 0 4.76 1.5v-3.4a4.85 4.85 0 0 1-1-.22Z" />
-                  </svg>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={() =>
-          contactSectionRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          })
-        }
-        aria-label="Customer Service — Hubungi HAHAHA Corp"
-        className={`group fixed bottom-4 left-4 z-30 flex items-center border border-white/20 bg-[#111111] p-2 text-[#FDFDFD] shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#FF6228] hover:bg-[#1A1A1A] sm:bottom-5 sm:left-5 cursor-pointer ${
-          isContactInView
-            ? "pointer-events-none translate-y-3 opacity-0"
-            : "translate-y-0 opacity-50 hover:opacity-100"
-        }`}
-      >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#FF6228] text-white">
-          <Headset className="h-4 w-4" />
-        </span>
-        <span className="font-heading max-w-0 overflow-hidden whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-white opacity-0 transition-all duration-300 group-hover:ml-2.5 group-hover:mr-1.5 group-hover:max-w-[140px] group-hover:opacity-100">
-          Customer Service
-        </span>
-      </button>
+      <ContactUsSection contactSettings={contactSettings} user={user} />
 
       {selectedVideos.length > 0 && !cartOpen && (
         <button
@@ -1495,198 +955,22 @@ export function CatalogSection({
         </div>
       )}
 
-      {featuredPromo && selectedVideos.length === 0 && !promoDismissed && (() => {
-        const isFullOpacity = promoHovered || promoEndingSoon || !promoDimmed;
-        return (
-        <div
-          onMouseEnter={() => setPromoHovered(true)}
-          onMouseLeave={() => setPromoHovered(false)}
-          className={`animate-promo-bounce fixed bottom-5 right-5 z-30 hidden w-80 border border-[#FF6228] bg-[#111111] p-3.5 text-[#FDFDFD] shadow-2xl transition-opacity duration-500 sm:block ${
-            isFullOpacity ? "opacity-100" : "opacity-60"
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            <img
-              src={featuredPromo.thumbnailUrl}
-              alt={featuredPromo.title}
-              className="h-14 w-14 shrink-0 border border-white/15 object-cover"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-1">
-                <span className="font-heading inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
-                  <Sparkles className="h-3 w-3" />
-                  {featuredPromoLabel}
-                </span>
-                <button
-                  onClick={() => setPromoDismissed(true)}
-                  className="text-[#9A9A9A] hover:text-white cursor-pointer"
-                  aria-label="Dismiss promo"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <p className="font-heading mt-0.5 truncate text-xs font-bold uppercase text-white">
-                {featuredPromo.title}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                {featuredPromo.youtubeId && (
-                  <button
-                    type="button"
-                    onClick={() => setPreviewVideo(featuredPromo)}
-                    className="font-heading inline-flex items-center gap-1 bg-[#FDFDFD] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#060606] hover:bg-[#E5E5E5] cursor-pointer"
-                  >
-                    <Play className="h-2.5 w-2.5 fill-current" />
-                    <span>Teaser</span>
-                  </button>
-                )}
-                <Link
-                  href={`/v/${featuredPromo.shortCode || featuredPromo.slug}`}
-                  className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#C4C4C4] underline underline-offset-4 hover:text-white"
-                >
-                  Lihat Detail →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-        );
-      })()}
+      <PromoFloatingToast
+        video={featuredPromo}
+        label={featuredPromoLabel}
+        intervalMin={popupPromo?.intervalMin}
+        hidden={selectedVideos.length > 0}
+        onPreview={setPreviewVideo}
+      />
 
-      {previewVideo && (
-        <div
-          onClick={() => setPreviewVideo(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl border border-white/20 bg-[#111111] text-[#FDFDFD] shadow-2xl"
-          >
-            <div className="flex items-center justify-between bg-[#1A1A1A] px-5 py-3.5">
-              <div>
-                <p className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6228]">
-                  Official Teaser Preview · {previewVideo.category}
-                </p>
-                <h3 className="font-heading text-base font-bold uppercase text-white">
-                  {previewVideo.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewVideo(null)}
-                className="p-1.5 text-[#C4C4C4] hover:text-white cursor-pointer"
-                aria-label="Close teaser"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="aspect-video w-full bg-black">
-              {previewVideo.youtubeId ? (
-                <iframe
-                  src={`https://www.youtube.com/embed/${previewVideo.youtubeId}?autoplay=1&rel=0&modestbranding=1`}
-                  title={previewVideo.title}
-                  allow="autoplay; encrypted-media; fullscreen"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-[#9A9A9A]">
-                  Teaser belum tersedia.
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 p-5">
-              <div>
-                <p className="text-xs text-[#9A9A9A]">
-                  {formatDuration(previewVideo.durationSec)} ·{" "}
-                  {formatFileSize(previewVideo.fileSizeMb)} ·{" "}
-                  {previewVideo.resolution}
-                </p>
-                <p className="font-heading mt-0.5 text-xl font-bold text-white">
-                  {formatIdr(previewVideo.priceIdr)}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                {ownedVideoIds.includes(previewVideo.id) ? (
-                  <Link
-                    href={`/watch/${previewVideo.id}`}
-                    className="font-heading inline-flex items-center gap-2 bg-[#FDFDFD] px-6 py-3 text-xs font-bold uppercase tracking-[0.1em] text-[#060606] hover:bg-[#E5E5E5]"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>Watch Fullscreen</span>
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!cartIds.includes(previewVideo.id)) {
-                        toggleCartItem(previewVideo.id);
-                      }
-                      setPreviewVideo(null);
-                    }}
-                    className="font-heading inline-flex items-center gap-2 bg-[#FF6228] px-6 py-3 text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-[#e5531f] cursor-pointer"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>
-                      {cartIds.includes(previewVideo.id)
-                        ? "Sudah di Keranjang"
-                        : "Pilih & Buka Full Show"}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {crossSellForPreview.length > 0 && (
-              <div className="border-t border-white/10 bg-[#0A0A0A] px-5 py-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A9A9A]">
-                  Sering Ditonton Bersama · Tambah Untuk Hemat Bundle 10%–20%
-                </p>
-                <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
-                  {crossSellForPreview.map((item) => {
-                    const inCart = cartIds.includes(item.id);
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-3 border border-white/10 bg-[#141414] p-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <img
-                            src={item.thumbnailUrl}
-                            alt={item.title}
-                            className="h-10 w-10 shrink-0 object-cover"
-                          />
-                          <div className="min-w-0">
-                            <p className="font-heading truncate text-xs font-bold uppercase text-white">
-                              {item.title}
-                            </p>
-                            <p className="text-[11px] text-[#FF6228]">
-                              {formatIdr(item.priceIdr)}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleCartItem(item.id)}
-                          className={`font-heading shrink-0 px-2.5 py-1.5 text-[10px] font-bold uppercase cursor-pointer ${
-                            inCart
-                              ? "bg-[#FF6228] text-white"
-                              : "bg-[#FDFDFD] text-[#060606] hover:bg-[#E5E5E5]"
-                          }`}
-                        >
-                          {inCart ? "✓ Added" : "+ Add"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <TeaserPreviewModal
+        video={previewVideo}
+        crossSell={crossSellForPreview}
+        ownedVideoIds={ownedVideoIds}
+        cartIds={cartIds}
+        onClose={() => setPreviewVideo(null)}
+        onToggleCart={toggleCartItem}
+      />
     </section>
   );
 }
