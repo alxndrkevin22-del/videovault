@@ -37,12 +37,17 @@ export function NavbarPromoPlayer() {
 
   const youtubeId = extractYouTubeId(settings.bgmAudioUrl);
 
-  const sendYtCommand = useCallback((func: "playVideo" | "pauseVideo") => {
-    ytIframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: "command", func, args: [] }),
-      "*"
-    );
-  }, []);
+const DEFAULT_BGM_VOLUME = 75;
+
+  const sendYtCommand = useCallback(
+    (func: "playVideo" | "pauseVideo" | "setVolume", args: unknown[] = []) => {
+      ytIframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args }),
+        "*"
+      );
+    },
+    []
+  );
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -132,7 +137,7 @@ export function NavbarPromoPlayer() {
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.01875, now + 0.35);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -219,12 +224,14 @@ export function NavbarPromoPlayer() {
       if (youtubeId) {
         pendingYtPlayRef.current = true;
         if (ytReadyRef.current) {
+          sendYtCommand("setVolume", [DEFAULT_BGM_VOLUME]);
           sendYtCommand("playVideo");
         }
         return false;
       }
       if (settings.bgmAudioUrl && audioRef.current) {
         try {
+          audioRef.current.volume = DEFAULT_BGM_VOLUME / 100;
           await audioRef.current.play();
           if (!cancelled) {
             setPlaying(true);
@@ -301,6 +308,7 @@ export function NavbarPromoPlayer() {
       stopSynthFallback();
       if (audioRef.current) audioRef.current.pause();
       pendingYtPlayRef.current = true;
+      sendYtCommand("setVolume", [DEFAULT_BGM_VOLUME]);
       sendYtCommand("playVideo");
       setPlaying(true);
       return;
@@ -308,6 +316,7 @@ export function NavbarPromoPlayer() {
     if (settings.bgmAudioUrl && audioRef.current) {
       stopSynthFallback();
       try {
+        audioRef.current.volume = DEFAULT_BGM_VOLUME / 100;
         await audioRef.current.play();
         setPlaying(true);
       } catch {
@@ -371,6 +380,7 @@ export function NavbarPromoPlayer() {
               JSON.stringify({ event: "listening", id: 1 }),
               "*"
             );
+            sendYtCommand("setVolume", [DEFAULT_BGM_VOLUME]);
             if (pendingYtPlayRef.current && !userPausedRef.current) {
               sendYtCommand("playVideo");
             }
