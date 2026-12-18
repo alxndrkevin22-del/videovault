@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ClipboardList,
   Loader2,
   Plus,
   RefreshCw,
@@ -45,40 +44,29 @@ export function AdminSurveySettingsTab({ canEdit }: { canEdit: boolean }) {
   const [config, setConfig] = useState<SurveyConfig>(DEFAULT_SURVEY_CONFIG);
   const [stats, setStats] = useState<SurveyStats>(EMPTY_STATS);
   const [loading, setLoading] = useState(true);
-  const [refreshStatus, setRefreshStatus] = useState<"idle" | "syncing" | "done">("idle");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "done">("idle");
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [minProgress, setMinProgress] = useState(true);
   const [minEditor, setMinEditor] = useState(true);
 
-  const loadSurveyData = useCallback(async (manual = false) => {
-    if (manual) setRefreshStatus("syncing");
+  const loadSurveyData = useCallback(async () => {
     try {
-      const [res] = await Promise.all([
-        fetch(`/api/admin/survey?t=${Date.now()}`, { cache: "no-store" }),
-        manual ? new Promise((r) => setTimeout(r, 420)) : Promise.resolve(),
-      ]);
+      const res = await fetch(`/api/admin/survey?t=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (!res.ok) return;
       const data = await res.json();
       if (data.config) setConfig(data.config);
       if (data.stats) setStats(data.stats);
-      if (manual) {
-        setRefreshStatus("done");
-        setTimeout(() => {
-          setRefreshStatus((p) => (p === "done" ? "idle" : p));
-        }, 1800);
-      }
     } catch {
-      if (manual) setRefreshStatus("idle");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadSurveyData(false);
+    loadSurveyData();
   }, [loadSurveyData]);
 
   const persistConfig = async (next: SurveyConfig, customSuccess?: string) => {
@@ -158,185 +146,6 @@ export function AdminSurveySettingsTab({ canEdit }: { canEdit: boolean }) {
           <span>{success}</span>
         </div>
       )}
-
-      <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => setMinProgress((p) => !p)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setMinProgress((p) => !p);
-            }
-          }}
-          className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] px-6 py-4 text-[#FDFDFD] cursor-pointer select-none hover:bg-[#222222] transition-colors"
-        >
-          <div className="flex items-center gap-2.5">
-            <ClipboardList className="h-4 w-4 text-[#FF6228]" />
-            <div>
-              <h2 className="font-heading text-sm font-bold uppercase tracking-wider">
-                Progress Pengisian Survey Member ({stats.completionRatePct}%)
-              </h2>
-              <p className="text-[11px] text-[#B8B8B8]">
-                {stats.completedCount} dari {stats.totalMembers} member sudah melengkapi profil survey.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={refreshStatus === "syncing"}
-              onClick={(e) => {
-                e.stopPropagation();
-                loadSurveyData(true);
-              }}
-              title="Refresh Progress Survey"
-              aria-label="Refresh Progress Survey"
-              className={`inline-flex h-8 w-8 items-center justify-center border transition-all duration-200 cursor-pointer active:scale-90 ${
-                refreshStatus === "done"
-                  ? "border-emerald-500 bg-emerald-600 text-white scale-105"
-                  : refreshStatus === "syncing"
-                  ? "border-[#FF6228] bg-[#FF6228]/20 text-[#FF6228]"
-                  : "border-white/25 bg-[#2A2A2A] text-[#FDFDFD] hover:border-[#FF6228] hover:text-[#FF6228]"
-              }`}
-            >
-              {refreshStatus === "done" ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : (
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${
-                    refreshStatus === "syncing" ? "animate-spin" : ""
-                  }`}
-                />
-              )}
-            </button>
-            <span className="inline-flex h-8 w-8 items-center justify-center border border-white/20 text-[#C4C4C4] hover:text-white">
-              {minProgress ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronUp className="h-4 w-4" />
-              )}
-            </span>
-          </div>
-        </div>
-
-        {!minProgress && (
-          <div className="space-y-5 p-6">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div className="border border-[#1A1A1A] bg-[#111111] p-4 text-[#FDFDFD]">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#FF6228]">
-                  Completion Rate
-                </p>
-                <p className="font-heading mt-1 text-3xl font-extrabold">
-                  {stats.completionRatePct}%
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#B8B8B8]">
-                  {stats.completedCount} / {stats.totalMembers} member
-                </p>
-              </div>
-              <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Lengkap (3/3)
-                </p>
-                <p className="font-heading mt-1 text-2xl font-bold text-emerald-700">
-                  {stats.completedCount}
-                </p>
-              </div>
-              <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Sebagian
-                </p>
-                <p className="font-heading mt-1 text-2xl font-bold text-amber-600">
-                  {stats.partialCount}
-                </p>
-              </div>
-              <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Belum Isi
-                </p>
-                <p className="font-heading mt-1 text-2xl font-bold text-[#121212]">
-                  {stats.notStartedCount}
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#525252]">
-                <span>Progress Keseluruhan</span>
-                <span className="font-mono font-bold text-[#FF6228]">
-                  {stats.completionRatePct}%
-                </span>
-              </div>
-              <div className="mt-1.5 h-3 w-full overflow-hidden rounded-sm border border-[#DDDDDD] bg-[#EEEEEE]">
-                <div
-                  className="h-full bg-gradient-to-r from-[#FF5500] to-[#FF7F32] transition-all duration-500"
-                  style={{ width: `${stats.completionRatePct}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Distribusi Rentang Umur
-                </p>
-                <div className="mt-2.5 space-y-1.5 text-xs">
-                  {config.ageGroups.map((ag) => (
-                    <div key={ag.value} className="flex items-center justify-between">
-                      <span className="text-[#121212] font-medium">
-                        {ag.value}{" "}
-                        <span className="text-[10px] text-[#757575]">({ag.desc})</span>
-                      </span>
-                      <span className="font-mono font-bold text-[#FF6228]">
-                        {stats.ageCounts[ag.value] || 0}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Distribusi Jenis Kelamin
-                </p>
-                <div className="mt-2.5 space-y-1.5 text-xs">
-                  {config.genderOptions.map((g) => (
-                    <div key={g} className="flex items-center justify-between">
-                      <span className="text-[#121212] font-medium">{g}</span>
-                      <span className="font-mono font-bold text-[#121212]">
-                        {stats.genderCounts[g] || 0}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border border-[#EEEEEE] bg-[#FAFAFA] p-4">
-                <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#646463]">
-                  Top Domisili Member
-                </p>
-                <div className="mt-2.5 space-y-1.5 text-xs">
-                  {stats.topDomiciles.length === 0 ? (
-                    <p className="text-[11px] text-[#9A9A9A]">Belum ada data domisili.</p>
-                  ) : (
-                    stats.topDomiciles.map((d) => (
-                      <div key={d.city} className="flex items-center justify-between">
-                        <span className="truncate text-[#121212] font-medium">
-                          {d.city}
-                        </span>
-                        <span className="font-mono font-bold text-[#121212]">
-                          {d.count}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
 
       <div className="border border-[#DDDDDD] bg-[#FFFFFF]">
         <div
@@ -728,9 +537,30 @@ export function AdminSurveySettingsTab({ canEdit }: { canEdit: boolean }) {
                   </div>
                 </div>
               </div>
-              <p className="mt-3 text-[11px] text-[#646463] leading-relaxed">
-                Klik ikon sync (↻) di pojok kanan atas panel ini setelah selesai mengubah teks atau rentang usia.
-              </p>
+              <div className="mt-4 space-y-3">
+                <div className="border border-[#1A1A1A] bg-[#111111] p-4 text-[#FDFDFD]">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-heading text-[10px] font-bold uppercase tracking-wider text-[#FF6228]">
+                      Completion Rate
+                    </p>
+                    <span className="text-[11px] text-[#B8B8B8]">
+                      {stats.completedCount} / {stats.totalMembers} member
+                    </span>
+                  </div>
+                  <p className="font-heading mt-1 text-3xl font-extrabold">
+                    {stats.completionRatePct}%
+                  </p>
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-xs bg-white/15">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#FF5500] to-[#FF7F32] transition-all duration-500"
+                      style={{ width: `${stats.completionRatePct}%` }}
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#646463] leading-relaxed">
+                  Klik ikon sync (↻) di pojok kanan atas panel ini setelah selesai mengubah teks atau rentang usia.
+                </p>
+              </div>
             </div>
           </div>
         )}
