@@ -694,10 +694,8 @@ export function VaultGateOverlay({
                 onClick={() => fetchMaintenanceStatus(true)}
                 disabled={checkingStatus}
                 className={`inline-flex min-w-[220px] items-center justify-center gap-2 border px-4 py-2 text-xs transition-all duration-300 disabled:opacity-80 cursor-pointer ${
-                  isScrambling
-                    ? "border-[#FF6228] bg-[#FF6228]/20 font-mono font-bold tracking-wider text-[#FF6228] shadow-[0_0_16px_rgba(255,98,40,0.3)]"
-                    : statusFeedback
-                    ? "border-[#FF6228]/50 bg-[#FF6228]/15 font-medium text-[#FFD7C7] hover:border-[#FF6228]"
+                  isScrambling || statusFeedback
+                    ? "border-[#FF6228] bg-[#FF6228]/20 font-mono font-bold tracking-wider text-[#FF6228] shadow-[0_0_16px_rgba(255,98,40,0.3)] hover:bg-[#FF6228]/25"
                     : "font-heading border-white/25 bg-white/10 font-bold uppercase tracking-[0.14em] text-[#FDFDFD] hover:border-[#FF6228] hover:bg-[#FF6228]"
                 }`}
               >
