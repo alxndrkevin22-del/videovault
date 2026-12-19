@@ -309,6 +309,12 @@ export function VaultGateOverlay({
   }, [initialMaintenance.maintenanceMessage]);
 
   useEffect(() => {
+    if (!statusFeedback) return;
+    const t = window.setTimeout(() => setStatusFeedback(null), 10_000);
+    return () => window.clearTimeout(t);
+  }, [statusFeedback]);
+
+  useEffect(() => {
     fetchMaintenanceStatus();
   }, [fetchMaintenanceStatus]);
 
@@ -635,21 +641,28 @@ export function VaultGateOverlay({
                 type="button"
                 onClick={() => fetchMaintenanceStatus(true)}
                 disabled={checkingStatus}
-                className="font-heading inline-flex items-center gap-2 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#FDFDFD] transition hover:border-[#FF6228] hover:bg-[#FF6228] disabled:opacity-60 cursor-pointer"
+                className={`inline-flex items-center justify-center gap-2 border px-4 py-2 text-xs transition-all duration-300 disabled:opacity-60 cursor-pointer ${
+                  statusFeedback && !checkingStatus
+                    ? "border-[#FF6228]/50 bg-[#FF6228]/15 font-medium text-[#FFD7C7] hover:border-[#FF6228]"
+                    : "font-heading border-white/25 bg-white/10 font-bold uppercase tracking-[0.14em] text-[#FDFDFD] hover:border-[#FF6228] hover:bg-[#FF6228]"
+                }`}
               >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
-                />
-                <span>
-                  {checkingStatus ? "Mengecek Status..." : "Cek Status Server"}
-                </span>
+                {statusFeedback && !checkingStatus ? (
+                  <>
+                    <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
+                    <span>{statusFeedback}</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
+                    />
+                    <span>
+                      {checkingStatus ? "Mengecek Status..." : "Cek Status Server"}
+                    </span>
+                  </>
+                )}
               </button>
-              {statusFeedback && (
-                <p className="mt-3 flex items-center gap-1.5 border border-[#FF6228]/35 bg-[#FF6228]/10 px-3 py-1.5 text-[11px] font-medium text-[#FFD7C7]">
-                  <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
-                  <span>{statusFeedback}</span>
-                </p>
-              )}
             </div>
           )}
 
