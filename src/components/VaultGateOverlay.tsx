@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Eye, Loader2, Lock, Music2, RefreshCw, ShieldCheck, X } from "lucide-react";
@@ -247,6 +247,9 @@ export function VaultGateOverlay({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+  const [statusDisplay, setStatusDisplay] = useState("Cek Status Server");
+  const [isScrambling, setIsScrambling] = useState(false);
+  const hasInteractedStatusRef = useRef(false);
   const [bgmEnabled, setBgmEnabled] = useState(false);
   const [bgmPlaying, setBgmPlaying] = useState(false);
 
@@ -263,11 +266,14 @@ export function VaultGateOverlay({
 
   const fetchMaintenanceStatus = useCallback(async (manual = false) => {
     try {
-      setCheckingStatus(true);
-      if (manual) setStatusFeedback(null);
+      if (manual) {
+        hasInteractedStatusRef.current = true;
+        setCheckingStatus(true);
+        setStatusFeedback(null);
+      }
       const [res] = await Promise.all([
         fetch("/api/site-settings", { cache: "no-store" }),
-        manual ? new Promise((r) => setTimeout(r, 450)) : Promise.resolve(),
+        manual ? new Promise((r) => setTimeout(r, 550)) : Promise.resolve(),
       ]);
       if (!res.ok) {
         if (manual) {
@@ -304,9 +310,55 @@ export function VaultGateOverlay({
         setStatusFeedback("Koneksi terputus saat memeriksa status server.");
       }
     } finally {
-      setCheckingStatus(false);
+      if (manual) setCheckingStatus(false);
     }
   }, [initialMaintenance.maintenanceMessage]);
+
+  useEffect(() => {
+    const glyphs = "0123456789ABCDEF#$%&*+<>/[]";
+    const randomChar = () => glyphs[Math.floor(Math.random() * glyphs.length)];
+
+    if (checkingStatus) {
+      setIsScrambling(true);
+      const iv = window.setInterval(() => {
+        const code = Array.from({ length: 12 }, randomChar).join("");
+        setStatusDisplay(`DECRYPTING :: ${code}`);
+      }, 40);
+      return () => window.clearInterval(iv);
+    }
+
+    const target = statusFeedback || "Cek Status Server";
+    if (!hasInteractedStatusRef.current) {
+      setStatusDisplay(target);
+      setIsScrambling(false);
+      return;
+    }
+
+    setIsScrambling(true);
+    let frame = 0;
+    const totalFrames = 18;
+    const iv = window.setInterval(() => {
+      frame += 1;
+      const revealCount = Math.floor((frame / totalFrames) * target.length);
+      if (frame >= totalFrames) {
+        setStatusDisplay(target);
+        setIsScrambling(false);
+        window.clearInterval(iv);
+        return;
+      }
+      const scrambled = target
+        .split("")
+        .map((ch, idx) => {
+          if (ch === " ") return " ";
+          if (idx < revealCount) return ch;
+          return randomChar();
+        })
+        .join("");
+      setStatusDisplay(scrambled);
+    }, 30);
+
+    return () => window.clearInterval(iv);
+  }, [checkingStatus, statusFeedback]);
 
   useEffect(() => {
     if (!statusFeedback) return;
@@ -641,25 +693,27 @@ export function VaultGateOverlay({
                 type="button"
                 onClick={() => fetchMaintenanceStatus(true)}
                 disabled={checkingStatus}
-                className={`inline-flex items-center justify-center gap-2 border px-4 py-2 text-xs transition-all duration-300 disabled:opacity-60 cursor-pointer ${
-                  statusFeedback && !checkingStatus
+                className={`inline-flex min-w-[220px] items-center justify-center gap-2 border px-4 py-2 text-xs transition-all duration-300 disabled:opacity-80 cursor-pointer ${
+                  isScrambling
+                    ? "border-[#FF6228] bg-[#FF6228]/20 font-mono font-bold tracking-wider text-[#FF6228] shadow-[0_0_16px_rgba(255,98,40,0.3)]"
+                    : statusFeedback
                     ? "border-[#FF6228]/50 bg-[#FF6228]/15 font-medium text-[#FFD7C7] hover:border-[#FF6228]"
                     : "font-heading border-white/25 bg-white/10 font-bold uppercase tracking-[0.14em] text-[#FDFDFD] hover:border-[#FF6228] hover:bg-[#FF6228]"
                 }`}
               >
-                {statusFeedback && !checkingStatus ? (
+                {statusFeedback && !checkingStatus && !isScrambling ? (
                   <>
                     <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF6228]" />
-                    <span>{statusFeedback}</span>
+                    <span>{statusDisplay}</span>
                   </>
                 ) : (
                   <>
                     <RefreshCw
-                      className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        checkingStatus || isScrambling ? "animate-spin" : ""
+                      }`}
                     />
-                    <span>
-                      {checkingStatus ? "Mengecek Status..." : "Cek Status Server"}
-                    </span>
+                    <span>{statusDisplay}</span>
                   </>
                 )}
               </button>
