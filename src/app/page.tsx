@@ -181,18 +181,18 @@ export default async function HomePage() {
               &copy; {new Date().getFullYear()} HAHAHA Corp. All rights reserved.
             </p>
             <div className="mt-3 flex sm:justify-end">
-              <div className="group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#060606] px-3.5 py-1.5 shadow-[0_0_20px_rgba(0,0,0,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF6228]/50 hover:bg-[#0D0D0D] hover:shadow-[0_8px_28px_rgba(255,98,40,0.28)] cursor-default">
+              <div className="group inline-flex items-center gap-1.5 transition-all duration-300 hover:-translate-y-0.5 cursor-default">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/whytemilo-dog.png"
                   alt="whytemilo22"
-                  className="h-8 w-8 shrink-0 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
+                  className="h-8 w-8 shrink-0 object-contain transition-all duration-300 group-hover:scale-110 group-hover:-rotate-6 group-hover:drop-shadow-[0_0_12px_rgba(255,98,40,0.85)]"
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/whytemilo-wordmark.png"
                   alt="powered by whytemilo22"
-                  className="h-6 w-auto select-none object-contain opacity-95 transition-opacity duration-300 group-hover:opacity-100"
+                  className="h-6 w-auto select-none object-contain opacity-95 transition-all duration-300 group-hover:opacity-100 group-hover:drop-shadow-[0_0_12px_rgba(255,98,40,0.85)]"
                 />
               </div>
             </div>
